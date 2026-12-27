@@ -33,5 +33,5 @@ void draw_window(enum app app, struct rect dirty);
 void panels(void);
 bool panel_click(void);
 void cursor(void);
-bool clear_notification(void);
+bool expire_notification(uint64_t now);
 #endif

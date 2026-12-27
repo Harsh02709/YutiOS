@@ -50,6 +50,75 @@ static void run(void *arg) {
     trace[used++] = tag;
 }
 
+enum { START = 1, STOP = 2, OTHER = 4 };
+static int stage;
+
+static void receive(void *arg) {
+    (void)arg;
+    /* Duplicate sends latch one bit, including sends before the first wait. */
+    assert(worker_wait_until(START, now+10) == START);
+    assert(!worker_wait_until(START, now));
+    assert(!worker_wait_until(START, now-1));
+    ++stage;
+    assert(worker_wait_until(START | STOP, now+10) == (START | STOP));
+    assert(worker_wait_until(UINT32_MAX, now) == OTHER);
+    ++stage;
+    uint64_t deadline = now + 5;
+    assert(!worker_wait_until(STOP, deadline) && now == deadline);
+    ++stage;
+    worker_sleep(2);
+    assert(worker_wait_until(START, now) == START);
+    ++stage;
+    assert(worker_wait_until(STOP, now+1) == STOP);
+    /* Leave OTHER pending to exercise cleanup when the slot is reused. */
+    ++stage;
+}
+
+static void empty_inbox(void *arg) {
+    (void)arg;
+    assert(!worker_wait_until(UINT32_MAX, now));
+    ++stage;
+}
+
+static void notifications(void) {
+    struct worker_info list[WORKER_LIMIT];
+    now = UINT64_MAX-2;
+    unsigned id = worker_start("receiver",receive,NULL);
+    assert(id && !worker_notify(0,START) && !worker_notify(id,0));
+    assert(!worker_notify(1,START)); /* permanent desktop */
+    assert(worker_notify(id,START) && worker_notify(id,START));
+    worker_yield();
+    assert(stage == 1 && worker_list(list) == 2);
+    assert(list[1].switches == 1 && !strcmp(list[1].state,"waiting"));
+    ++now;
+    assert(worker_notify(id,OTHER));
+    worker_yield();
+    assert(stage == 1 && worker_list(list) == 2 && list[1].switches == 1);
+    assert(worker_notify(id,START) && worker_notify(id,STOP));
+    assert(stage == 1 && worker_list(list) == 2 && !strcmp(list[1].state,"ready"));
+    worker_yield();
+    assert(stage == 2);
+    now += 4; /* wrap, one tick before expiry */
+    worker_yield();
+    assert(stage == 2);
+    ++now;
+    worker_yield();
+    assert(stage == 3 && worker_notify(id,START));
+    worker_yield();
+    assert(stage == 3); /* normal sleeps cannot be cut short */
+    now += 2;
+    worker_yield();
+    assert(stage == 4);
+    ++now;
+    assert(worker_notify(id,STOP | OTHER)); /* signal exactly at deadline */
+    worker_yield();
+    assert(stage == 5 && !allocated && !worker_notify(id,OTHER));
+    unsigned replacement = worker_start("new",empty_inbox,NULL);
+    assert(replacement > id && !worker_notify(id,OTHER));
+    worker_yield();
+    assert(stage == 6 && !allocated && worker_list(list) == 1);
+}
+
 int main(void) {
     struct worker_info list[WORKER_LIMIT];
     scheduler_init();
@@ -93,5 +162,6 @@ int main(void) {
         worker_yield();
         assert(!allocated && used == 3);
     }
-    puts("PASS scheduler: context, ordering, tick wrap, capacity and 128 stack reuses");
+    notifications();
+    puts("PASS scheduler: context, ordering, tick wrap, capacity, notifications, deadlines and stack reuse");
 }

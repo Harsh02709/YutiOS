@@ -24,6 +24,12 @@ struct rect clock_area(void) {
  * the UI can copy the entire sample and consume the expiry without a lock. */
 static struct rtc_time sample;
 static bool available, expired;
+static unsigned clock_id;
+enum { TIMER_CHANGED = 1 };
+
+static void rearm_clock(void) {
+    if (!worker_notify(clock_id,TIMER_CHANGED)) panic("clock unavailable");
+}
 
 static void clock_worker(void *unused) {
     (void)unused;
@@ -35,12 +41,21 @@ static void clock_worker(void *unused) {
             last = now;
         }
         if (timer_poll(&countdown,now)) expired = true;
-        worker_sleep(1);
+        /* Start/pause/reset can shorten or cancel the current deadline.
+         * Retain the CMOS sampling phase on every early wake. */
+        uint64_t delay = TICKS_PER_SECOND - (now-last);
+        if (countdown.running) {
+            uint64_t left = countdown.limit - timer_elapsed(&countdown,now);
+            if (left < delay) delay = left;
+        }
+        if (worker_wait_until(TIMER_CHANGED,now+delay))
+            klog("DEBUG","clock deadline updated");
     }
 }
 
 void clock_start(void) {
-    if (!worker_start("Clock",clock_worker,NULL)) panic("could not start clock");
+    clock_id = worker_start("Clock",clock_worker,NULL);
+    if (!clock_id) panic("could not start clock");
     worker_yield();  /* collect the initial sample before the first repaint */
 }
 
@@ -321,12 +336,14 @@ static void timer_view(struct ui_event e) {
     if (press(e,(struct rect){x,y+225,w,38},action,true) ||
         (key && (e.key == KEY_SPACE || e.key == KEY_ENTER || e.key == KEY_NUM_ENTER))) {
         timer_toggle(t,now);
+        if (!stopwatch) rearm_clock();
         klog("DEBUG","%s %s at %lu ticks",stopwatch ? "stopwatch" : "timer",
              t->running ? "started" : "paused",timer_elapsed(t,now));
     }
     if (press(e,(struct rect){x+CONTENT-w,y+225,w,38},"Reset",false) || (key && e.key == KEY_R)) {
         timer_reset(t,t->limit);
         if (stopwatch) split_count = 0;
+        else rearm_clock();
     }
 }
 

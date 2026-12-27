@@ -305,10 +305,8 @@ _Noreturn void desktop(void) {
         bool refresh = now != second;
         bool live_stats = windows[SYSTEM].open && !windows[SYSTEM].minimized;
         bool motion = x != pointer_x || y != pointer_y;
-        if (refresh) {
-            second = now;
-            full |= clear_notification() || clock_open;
-        }
+        second = now;
+        full |= expire_notification(tick) || (refresh && clock_open);
         /* System samples live counters during DRAW. Avoid slicing a digit
          * between two different samples when the pointer moves across it. */
         if (motion && (live_stats || y < BAR || pointer_y < BAR ||

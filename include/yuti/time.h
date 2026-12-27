@@ -15,8 +15,8 @@ bool valid_rtc(const struct rtc_time *rtc);
 void format_time(char *out, size_t cap, const struct rtc_time *rtc, bool use_24, bool seconds);
 
 /* All times are PIT ticks. Set limit to zero for a stopwatch. While running,
- * elapsed holds only previously completed intervals. Poll on the desktop
- * thread before processing input. Polling consumes a countdown expiry once. */
+ * elapsed holds only previously completed intervals. Clock polls on its
+ * own stack before desktop input. Polling consumes each expiry once. */
 struct timer {
     uint64_t start, elapsed, limit;
     bool running;

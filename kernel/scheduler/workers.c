@@ -4,7 +4,7 @@
 #include <yuti/platform.h>
 #include <yuti/scheduler.h>
 
-enum state { EMPTY, READY, RUNNING, SLEEPING, FINISHED };
+enum state { EMPTY, READY, RUNNING, SLEEPING, WAITING, FINISHED };
 enum { STACK_PAGES = 8 };
 struct worker {
     enum state state;
@@ -15,6 +15,7 @@ struct worker {
     void (*fn)(void *);
     void *arg;
     uint64_t since, delay, switches;
+    uint32_t pending, mask;
 };
 
 static struct worker workers[WORKER_LIMIT];
@@ -24,7 +25,7 @@ extern void worker_entry(void);
 extern bool check_context(void);
 
 size_t worker_list(struct worker_info out[WORKER_LIMIT]) {
-    static const char *const names[] = {"empty", "ready", "running", "sleeping", "finished"};
+    static const char *const names[] = {"empty", "ready", "running", "sleeping", "waiting", "finished"};
     size_t n = 0;
     for (unsigned i = 0; i < WORKER_LIMIT; i++) {
         struct worker *w = &workers[i];
@@ -67,7 +68,8 @@ void worker_yield(void) {
     for (unsigned offset = 1; offset <= WORKER_LIMIT; ++offset) {
         unsigned i = (current + offset) % WORKER_LIMIT;
         struct worker *w = &workers[i];
-        if (w->state == SLEEPING && now - w->since >= w->delay) w->state = READY;
+        if ((w->state == SLEEPING || w->state == WAITING) && now - w->since >= w->delay)
+            w->state = READY;
         if (w->state != READY) continue;
         w->state = RUNNING;
         if (i == current) return;
@@ -89,6 +91,37 @@ void worker_sleep(uint64_t delay) {
         w->state = SLEEPING;
     }
     worker_yield();
+}
+
+bool worker_notify(unsigned id, uint32_t flags) {
+    if (!id || !flags) return false;
+    for (unsigned i = 1; i < WORKER_LIMIT; ++i) {
+        struct worker *w = &workers[i];
+        if (w->id != id || w->state == FINISHED) continue;
+        w->pending |= flags;
+        if (w->state == WAITING && (flags & w->mask)) w->state = READY;
+        return true;
+    }
+    return false;
+}
+
+uint32_t worker_wait_until(uint32_t mask, uint64_t deadline) {
+    if (!current) panic("desktop cannot wait");
+    struct worker *w = &workers[current];
+    uint64_t now = ticks(), delay = deadline - now;
+    /* Only a cooperative peer can send. No producer can run between
+     * checking pending bits and publishing the wait at the switch. */
+    if (!(w->pending & mask) && delay && delay <= INT64_MAX) {
+        w->mask = mask;
+        w->since = now;
+        w->delay = delay;
+        w->state = WAITING;
+        worker_yield();
+        w->mask = 0;
+    }
+    uint32_t received = w->pending & mask;
+    w->pending &= ~mask;
+    return received;
 }
 
 _Noreturn void worker_run(unsigned misalignment) {

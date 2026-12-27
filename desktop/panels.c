@@ -4,16 +4,16 @@
 
 bool menu_open, big_pointer, clock_24 = true;
 static char toast[120];
-static uint64_t expires;
+static uint64_t shown_at;
 static const struct rect launcher = {0,0,105,BAR};
 
 void notify(const char *message) {
     format(toast,sizeof toast,"%s",message);
-    expires = ticks() + 2*TICKS_PER_SECOND;
+    shown_at = ticks();
 }
 
-bool clear_notification(void) {
-    if (!toast[0] || expires > ticks()) return false;
+bool expire_notification(uint64_t now) {
+    if (!toast[0] || now - shown_at < 2*TICKS_PER_SECOND) return false;
     toast[0] = 0;
     return true;
 }

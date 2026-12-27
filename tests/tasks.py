@@ -12,6 +12,7 @@ def check_workers(d):
     d.expect_text("workers", "Desktop", 1, region=(496, 300, 610, 333))
     d.expect_text("workers", "running", 0, threshold=92, region=(604, 300, 706, 333))
     first = d.expect_text("workers", "Clock", 1, region=(496, 332, 610, 365))
+    d.expect_text("workers", "waiting", 0, threshold=92, region=(604, 332, 706, 365))
     counter = (756, 335, 922, 359)
     d.key("delete")
     d.key("ret")
