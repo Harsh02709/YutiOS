@@ -12,7 +12,8 @@ The default is RAM only. Linux and WSL2 hosts can attach a dedicated
 2 MiB virtual disk with `make run-home`. A snapshot saves the contents of
 Home, excluding unsaved editor changes. See [Storage](docs/STORAGE.md).
 Search supports prefixes, quoted text, locations, validated file types
-and read-only previews. Ctrl+H in Notes replaces all exact matches.
+and read-only previews. Single-word misses can suggest an indexed word.
+Ctrl+H in Notes replaces all exact matches.
 Notes, Calculator, Terminal and Search share a guest text clipboard.
 
 Calculator supports scientific functions, angle-aware history and
@@ -21,9 +22,10 @@ includes a viewer. Clock uses cooperative timed waits for its RTC sample,
 calendar, dated Notes, stopwatch and countdown. A one-shot alarm
 follows the guest RTC even while the clock panel is closed. See [test evidence](TEST_RESULTS.md) for coverage.
 
-The eight graphical apps remain kernel code. Terminal's `run hello`
-launches one separately linked ELF64 program synchronously at ring 3.
-The loader only accepts the bundled image. Third-party apps, general
+The eight graphical apps remain kernel code. Terminal launches two
+separately linked ELF64 programs synchronously at ring 3. Try `run hello`
+and `wc /docs/memory.txt`. The word counter gets a read-only snapshot of
+one file. Only bundled images are executable. Third-party apps, general
 process isolation, networking and hardware installation remain future work.
 
 See [the checkpoint](checkpoints/LATEST.md), [Build](docs/BUILD.md),
@@ -31,5 +33,6 @@ See [the checkpoint](checkpoints/LATEST.md), [Build](docs/BUILD.md),
 runs both verification modes and a local release kit check. No binaries
 are published by the workflow.
 
-Both verification modes and the local kit passed at b4eaaca. Newer
-preview changes are under test. See [current results](TEST_RESULTS.md).
+Both verification modes and the local kit passed at 98b43ba. Recent
+work adds spelling suggestions and a visual Alt+Tab switcher. See
+[current results](TEST_RESULTS.md) for the latest checks.

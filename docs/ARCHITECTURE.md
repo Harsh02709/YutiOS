@@ -162,24 +162,34 @@ The boot check requires the starting free-frame count and a consistent
 allocator before starting the scheduler. The desktop apps still run at
 kernel privilege.
 
-## From the shell to the bundled program
+## From the shell to two bundled programs
 
-The build links [hello.c](../user/hello.c) separately at 0x400000. The
+The build links [hello.c](../user/hello.c) and [wc.c](../user/wc.c)
+separately at 0x400000. Both use [runtime.h](../user/runtime.h). The
 linker rejects writable globals and text larger than a page. Objcopy
 strips debug sections before embedding the resulting ELF as read-only
 kernel data. Keep the original ELF alongside the kernel for debugging.
 
-Terminal accepts `run hello`. The [loader](../kernel/elf.c) copies fixed
+Terminal accepts `run hello` and `wc path`. The [loader](../kernel/elf.c) copies fixed
 size ELF64 headers into aligned variables. It accepts one file-backed
 read/execute segment at the designated address and an entry within it.
 It checks the offset before subtracting from the file size. Section
 headers play no role. Validation takes constant time for this profile.
 
 The [launcher](../arch/x86_64/program.c) creates a fresh private mapping
-and guarded supervisor stack and enters ring 3 synchronously. The program
+and guarded supervisor stack and enters ring 3 synchronously. The hello program
 reads CS and the PIT ticks, converts the tick count to decimal and sends
 one printable character per call. A one-second PIT budget bounds the run.
 The desktop resumes after a clean exit, handled user fault or timeout.
 Teardown restores the kernel root and checks allocator consistency and
 the original free-page count. Boot also exercises fault and timeout
 recovery with two fixed instruction sequences.
+
+For `wc`, Terminal resolves one regular file. The launcher copies up
+to 4,095 bytes into a kernel buffer. The user program reads one byte
+per scalar call until UINT64_MAX. It counts LF, ASCII whitespace
+transitions into words and total bytes. Indices are checked at 64-bit
+width before any subscript. A bad path never starts a program. The
+program cannot follow a path or modify a file. This costs one privilege
+transition per byte, an intentional trade-off for the bounded input.
+Only one program runs at a time. Desktop apps still execute in ring 0.

@@ -1,22 +1,23 @@
-# Yuti OS 0.1 • session 09 • finals • 2026-12-27T21:10:52Z
+# Yuti OS 0.1 • session 09b • finals • 2026-12-27T21:21:27Z
 
-Latest implementation c4f3734ad1bf47a225fe6ad76a0908087f12b505.
-Last full test, build, successful boot and known working revision
-b4eaaca6977e47d82fdac19a3819cbd993e4d846.
+Implementation 9ad71487fd368ad8abd9507ccdaa900fdedab545.
+Last confirmed full verification, build, boot and known working revision
+98b43bae06a64660f5eb326b3573712de09504f0.
 
-The current head superseded the session 08 handoff. Preserve the alarm,
-Notes replace, dock motion and file filters. f759b1d fixed reboot input
-in the test driver. 936c7d1 fixed Paint Open and verified Home against
-all cells. 14e2588 and b4eaaca extended the existing parser and UI with
-bit widths and live bases. See TEST_RESULTS.md for failures and run links.
+Search preview and repeat handling passed at 61e3694. At 98b43ba the
+build links a second trusted ELF, user/wc.c, and user/runtime.h supplies
+the common wrappers. See arch/x86_64/program.c, the two public headers,
+Makefile, Terminal and the host, privilege and shutdown tests. The scalar
+input call is bounded to a single selected file. No general file API.
 
-Both debug and release builds of b4eaaca passed the host suites, ISO
-generation, SeaBIOS and OVMF boots, interrupt and allocator checks, GDB
-probe and six deliberate faults, PS/2 and GUI workflows, Home recovery
-and packaging on GitHub Actions. The Cloud executor failed to reconnect.
+At 98b43ba both GitHub Actions modes passed compilation, ISO, SeaBIOS,
+OVMF, allocator recovery, IRQ and PS/2 input, six deliberate faults,
+CPL and CR3 checks, Home, graphics and app workflows. The release kit
+passed with two matching builds. Results and limitations are recorded
+in TEST_RESULTS.md and KNOWN_BUGS.md. Images in docs/DEMO.md are crops
+from synthetic QEMU runs at b4eaaca and c4f3734.
 
-c4f3734 adds apps/search/preview.c and preview.h, extracts graphics/image.c
-from Paint, and updates the Makefile, UI, tests and synthetic captures.
-Its integration run is in progress. Check NEXT_TASK.md for capture review,
-focus handling and the next ELF task. Keep the kernel desktop cooperative,
-Home opt-in and all execution in offline QEMU. See KNOWN_BUGS.md.
+7c899c7, dbe5693 and 9ad7148 add one-edit suggestions, index occupancy,
+a query cache and desktop/switcher.c with Alt release handling. Check
+NEXT_TASK.md before treating newer code as verified. The Cloud shell
+was unavailable. Use the existing offline runners or a local VM.

@@ -238,3 +238,22 @@ excluded. The recorded handoff at 6fc97e1 was already superseded.
   recall, copying into Notes and a shift whose result depends on width.
   The release runner reported ISO SHA-256
   `c224f427506fe1007d26d6d4364c4a7a917563cf8d0acf2fb3f837d3c1f7fe66`.
+- [c4f3734](https://github.com/Harsh02709/YutiOS/actions/runs/52171820881)
+  passed both modes and packaging. Inspected the highlighted guide, a
+  restored Paint preview and Search snapped on an 800×600 display.
+- [61e3694](https://github.com/Harsh02709/YutiOS/actions/runs/52172243277)
+  passed both modes and packaging after binding repeated key makes to
+  the original focus. Notes closed cleanly after repeated Enter. Back
+  checks were scoped to result rows outside the preview heading.
+- [98b43ba](https://github.com/Harsh02709/YutiOS/actions/runs/52172370465)
+  passed both modes and the kit. The host checked both embedded ELF files
+  and truncated segments. SeaBIOS exercised seven successful launches.
+  Missing and directory inputs were refused. The full-size Notes file
+  produced 2,047 LF, 2,048 words and 4,095 bytes. OVMF ran hello, counted
+  the memory guide, then ran hello again before shutdown. Frame recovery
+  and the empty input check in hello passed. Runner ISO SHA-256
+  `84f916ee47a3c62f947ef1bd7274d50ef5c7d7d027df7118707a3be070702e02`.
+- [7c899c7](https://github.com/Harsh02709/YutiOS/actions/runs/52172660592)
+  failed a new guest spelling test. Home already contained a note with
+  the requested word, so expecting no suggestion was incorrect. dbe5693
+  uses a word initially present only in a guide.

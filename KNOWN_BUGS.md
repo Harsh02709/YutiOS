@@ -47,3 +47,17 @@ The test clicked the type filter but the captured result remained on
 Text. The harness kept the previous cursor location across a guest reset.
 Desktop.wait_reboot now restores the center coordinates. A framebuffer
 check verifies the next move before using the mouse to select Paint.
+
+## INPUT-02 • Enter across windows • regression coverage in 61e3694
+
+A held Enter can produce another key make after the first make launches
+Notes. The desktop now tracks the receiving surface per key. In
+`make test-search`, hold Enter on a preview and close Notes. Its text
+must be clean and close without a discard dialog. A held Enter that
+started in the editor still repeats there.
+
+## Bundled programs
+
+Only the two embedded ELFs run at user privilege. Both run synchronously
+under a PIT deadline. The word counter accepts a single snapshot and
+counts newline bytes, so a final unterminated line adds no newline.

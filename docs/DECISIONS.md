@@ -35,3 +35,7 @@
 - Keep the arithmetic parser common to all calculator modes. Word width
   limits bitwise operations at each step. Decimal calculations retain the
   existing fixed-point range and format. Terminal defaults to 32 bits.
+- Embed the second executable by the same static build rule. The only
+  new call indexes a read-only launch buffer. This retains the loader's
+  memory profile and avoids introducing unrestricted path lookup or a
+  user-pointer copy API. The cost is one call per byte.

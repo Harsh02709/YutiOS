@@ -40,4 +40,8 @@ in MASTER_PLAN.md is PLANNED.
 | Text and Paint filters | INTEGRATION-TESTED | f759b1d and 936c7d1, type, scope, reboot and matching pixels |
 | Paint Open after rename | HOST-TESTED | 936c7d1, exact name, conflict and suffix fallback |
 | Programmer word lengths and conversions | INTEGRATION-TESTED | b4eaaca, all byte values, width recall, clipboard and two guest sizes |
-| Text and image previews | IMPLEMENTED | c4f3734, verification in progress |
+| Text and image previews | INTEGRATION-TESTED | c4f3734 and 61e3694, scrolling, compact preview, deleted path, focus and image |
+| Held keys during focus transfer | INTEGRATION-TESTED | 61e3694, repeated Enter opens and cleanly closes a note |
+| Two bundled ELFs, read-only input and wc | INTEGRATION-TESTED | 98b43ba, BIOS and OVMF, 0 to 4,095 bytes, teardown and subsequent launch |
+| Local suggestion, index counters and revision cache | HOST-TESTED | 7c899c7, filters, case, edit types and revision changes |
+| Alt+Tab window switcher | IMPLEMENTED | 9ad7148, both verification jobs active |

@@ -50,18 +50,20 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
   single kernel event loop. A trusted ring 3 boot check verifies address
   space changes and protection faults. Desktop apps still share privilege.
   The shell, text rendering and search target ASCII.
-- In Terminal, `run hello` starts one bundled ELF64 program. It reports
-  the privilege level and tick count before returning to the prompt.
+- Terminal launches two bundled ELF64 programs at ring 3. Try
+  `run hello` to see the privilege level and tick count, then
+  `wc /docs/memory.txt` to count lines, words and bytes in a file.
 - Each RAM volume has 64 entries including directories and guides. Text files
   hold up to 4,095 bytes each. Search ranks prefixes and quoted phrases
   and filters by location and file contents. Use F3 for Text or Paint,
-  F2 to preview a result and Esc to return. In Notes, Ctrl+H replaces
+  F2 to preview a result and Esc to return. Try `in:docs keybaord` for
+  an offline spelling suggestion. In Notes, Ctrl+H replaces
   every exact match in one undoable edit.
 - Calculator uses fixed-point arithmetic with six decimal places. The
   Scientific tab includes logs, exponentials and trig functions. Choose
   degrees or radians with Ctrl+D. In Programmer, Ctrl+W cycles the
-  bitwise width. Click a hex, octal or binary value to copy it. Copy
-  results into Notes with the guest clipboard. Terminal and Search accept
+  bitwise width. Click a hex, octal or binary value to copy it, then
+  paste it into Notes. Terminal and Search accept
   single-line pastes.
 - Ctrl+Shift+Esc opens Task Manager in System. Inspect real frame usage,
   restore minimized applications or request a close. Press W for kernel

@@ -21,9 +21,15 @@ as an ordinary user. Never install this build on physical hardware.
 
 ## Bundled program boundary
 
-The sole user program is linked at build time. Terminal accepts the
-literal name `hello`. There is no path lookup or execution from Home.
-Its private address space has one executable code page and one writable
+Two trusted programs are linked at build time. The only executable
+name accepted by `run` is `hello`. The `wc` command selects a second
+embedded ELF. The shell resolves one file and gives the launcher a
+bounded snapshot of its bytes. Only this input is readable via a scalar
+index during that call. Cleanup clears the length and the copied bytes
+on return, including handled faults or timeouts. There is no general
+file access from ring 3 and no execution from Home.
+
+Each private address space has one executable code page and one writable
 non-executable user stack page. The calls accept scalars only. Execution
 is synchronous, and the PIT provides a deadline. This limited interface
 has no provision for third-party executables. The eight graphical apps

@@ -41,3 +41,9 @@
 - Added selectable bitwise widths, copyable base conversions and width
   recall to Calculator. Added in-place previews to Search and shared
   the existing Paint scaling code with the preview.
+- Restricted key repeats to the original focus during window changes.
+- Embedded a second one-page ELF for `wc path`. Added indexed reads
+  from one bounded input, launch cleanup and both firmware tests.
+- Added filtered one-edit spelling suggestions, a revision check for
+  cached hits and the `index` command for memory and bucket counts.
+- Added a visual Alt+Tab switcher for open and minimized windows.

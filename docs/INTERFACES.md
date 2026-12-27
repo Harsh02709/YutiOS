@@ -14,6 +14,9 @@
 | `app.event(e)` | Receives the full client bounds and a clipped drawing surface on DRAW. Covered clients can skip DRAW. KEY includes a repeat flag. Apps may veto CLOSE. |
 | `fs_open(path, out)` | Returns a borrowed entry. Reopen after any mutation. |
 | `fs_search` | Returns borrowed matched entries. Combine in:home or in:docs with type:text or type:paint. |
+| `fs_search_hint` | Same results as fs_search plus a possible single-word correction on a miss. No edits are applied. |
+| `fs_index_revision` | Reuse hit pointers only on the desktop thread and while this number matches. |
+| `fs_index_stats` | Live file count, occupied buckets, bucket count and allocated bytes for the two index arrays. |
 | `calc_eval_width` | Evaluate with 8, 16 or 32-bit unsigned bitwise operators. The optional forms output is empty on error or a result outside that word. |
 | `image_fit`, `image_draw` | Fit a decoded 80×48 image inside a positive area and paint it using the current clip. |
 
@@ -22,7 +25,7 @@ these functions directly.
 
 ## Bundled ELF calls
 
-Only the synchronous bundled program uses this small interface. The
+Both bundled programs use the same synchronous interface. The
 [call numbers](../include/yuti/user.h) go in RAX and one scalar argument
 goes in RDI before `int $0x80`. The return value is in RAX.
 
@@ -30,8 +33,10 @@ goes in RDI before `int $0x80`. The return value is in RAX.
 |---|---|
 | USER_TICKS | Monotonic PIT tick count |
 | USER_PUTCHAR | Append one printable ASCII byte. Return 1. Invalid input or exceeding 127 characters ends the run with a fault. |
+| USER_READ_BYTE | RDI selects a byte of the launch input. Return 0 to 255 or UINT64_MAX for any index outside that input. |
 | USER_EXIT | Zero requests successful return. Other values report failure. |
 | Other number | UINT64_MAX |
 
-There are no file, pointer or device arguments. The pointer returned to
-the kernel by `user_hello()` is for immediate use before another launch.
+No pointers, paths, handles or devices cross the gate. The kernel calls
+`user_wc(input, length)` with up to 4,095 bytes. `user_hello()` always
+gets empty input. Consume either result before another launch.

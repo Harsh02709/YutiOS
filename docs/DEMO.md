@@ -127,12 +127,17 @@ to pan and press 0 to fit. Esc returns to the canvas with its undo
 history. Edit file explicitly loads a preview after checks for unsaved
 edits and changes to the file.
 
-## Run a bundled ELF
+## Run the bundled programs
 
 Open Terminal with Alt+2. Type `run hello` twice. Each response includes
 the program's current privilege level and the tick count. Try
 `run other` to see the supported-program message. Then `calc 73+8`
 checks that control returned to the command prompt.
+
+Type `write sample.txt one two three`, then `wc sample.txt`. Expect
+`0 lines, 3 words, 13 bytes`. The line counter counts newline bytes.
+Use `wc /docs/memory.txt` for a read-only guide. A directory or a
+missing path returns a shell error before any program starts.
 
 ## Set a visual alarm
 
@@ -161,6 +166,8 @@ Reopen Clock and choose Dismiss. Alarms have no audio and reset at boot.
 4. Hover over the dock and then turn off Dock motion in Settings. The
    click target stays in place with either setting.
 
+![Search previewing the test drawing from a restored Home snapshot](screenshots/preview.png)
+
 ## Compare bit widths
 
 Choose Programmer in Calculator. Select **8 bit** and evaluate `~1`.
@@ -171,3 +178,20 @@ get 65534. History restores the width with the expression. A left shift
 drops bits that no longer fit. A shift of a full word or more is an error.
 Only bitwise operations use this width. Ordinary arithmetic keeps its
 fixed precision and the conversion rows require a fitting unsigned integer.
+
+![Programmer in QEMU at 800×600 showing the 8-bit result of ~1](screenshots/programmer.png)
+
+## Ask for an offline suggestion
+
+Search for `in:docs keybaord`. Press Enter once or click the suggested
+word to correct the spelling. The location filter stays intact. Press
+Enter again to open a result. Try a quoted miss to see the difference
+between a literal phrase and a single word. In Terminal enter `index`
+to see how many documents and prefix buckets are in use.
+
+## Switch several windows
+
+Open a few apps, minimize one with Alt+M, then hold Alt and tap Tab.
+Tab advances, Shift+Tab moves back and arrow keys change selection.
+Release Alt to switch. Click a tile to choose it immediately, including
+a minimized app. Esc cancels without raising a window.

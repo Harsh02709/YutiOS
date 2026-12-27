@@ -130,3 +130,32 @@ Each public operation still returns millionths. The expression constant
 `pi` is 3.141593. For example, `cos(pi/2)` can differ from zero by one
 millionth. Tangent rejects exact odd multiples of 90 degrees and inputs
 within one millionth of a radian of a pole.
+
+## A filtered miss and its correction
+
+[Search](../filesystem/search.c) intersects the same prefix postings for
+the GUI and the shell. One unquoted term of 4 to 32 characters is eligible
+for a hint only after full verification finds zero hits. For each permitted
+filename, then each permitted text body, skip candidates whose length
+differs by more than one. At the first unequal ASCII character, test the
+remaining suffix after one insertion, removal, substitution or adjacent
+swap. The first valid candidate wins. The implementation scans no Paint
+pixel data for corrections. Quoted phrases retain their literal meaning.
+
+For a corpus of B eligible bytes, a miss takes O(B) additional time and
+constant scratch space. This favors predictable memory and simple updates
+over frequency ranking. The desktop caches a single result set by query
+and index revision. A mutation advances the revision before borrowed
+entries can be reused. Clearing or closing Search discards the cache.
+`index` counts active postings buckets on request. On x86-64 the postings
+and file pointers reserve 8,192 × 8 + 64 × 8 = 66,048 bytes. This excludes
+file contents, result buffers and temporary storage.
+
+## Count a word across a privilege boundary
+
+[wc.c](../user/wc.c) increments a word count when a non-whitespace byte
+follows the start of the file or ASCII whitespace. It counts each LF
+separately. A last line without LF can add words without increasing the
+line counter. Time is linear in file size. Besides counters the program
+uses a bounded decimal buffer. The kernel separately reserves 4,095
+bytes of input and clears the used portion after the call.

@@ -108,3 +108,17 @@ Keep disk experiments inside the disposable fixtures in `make test-storage`.
 
 See [Algorithms](ALGORITHMS.md) for costs and [Testing](TESTING.md) for
 the full set of host and guest checks.
+
+**Why give a word counter bytes instead of a filename?** The shell already
+knows how to resolve a path and reject a directory. The embedded program
+only needs read access to a bounded byte sequence. An unsigned index
+crosses the call gate and the kernel checks it before reading. That keeps
+path traversal and shared pointers outside the interface. It costs one
+trap per byte. A production design would compare that cost to a mapped
+read-only buffer with an explicit lifetime.
+
+**How can a cached search result become unsafe?** A deleted entry can be
+reused for a different file. The Search window checks the current index
+revision before dereferencing cached hits, and a preview keeps a path
+instead of a stable row number. Try removing a previewed file, then
+creating a different hit before returning to the window.

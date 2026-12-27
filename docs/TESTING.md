@@ -4,7 +4,7 @@
 |---|---|
 | make test-unit | Host assertions on runtime, memory, input, files, editor, search, calculator and graphics |
 | make test-boot | New offline SeaBIOS guest, serial markers through desktop, one entry and no panic |
-| make test-uefi | Boot OVMF, run hello, check its output and frame recovery, then assert shutdown. Set OVMF to an OVMF_CODE_4M.fd path if needed |
+| make test-uefi | Boot OVMF, run hello, wc and hello again, check output and frame recovery, then assert shutdown. Set OVMF to an OVMF_CODE_4M.fd path if needed |
 | make test-splash | Pause at platform initialization to inspect the real splash title, credit and amber seam, then continue boot |
 | make test-exceptions | GDB on private QEMU sockets triggers guest faults and checks vector, error, instruction address and registers |
 | make test-integration | QMP injects actual key and mouse events. Checks framebuffer text against glyphs, app events, reboot and clean shutdown |
@@ -93,13 +93,14 @@ The separate kernel fault tests must still panic on all six cases.
 
 ## Desktop, user mode and packaging
 
-`make test-unit` checks the same stripped hello image that is embedded
-in the selected kernel, a truncated copy and independent malformed ELF
-fixtures. The test executable lives under build/debug/unit or
+`make test-unit` checks both stripped ELF images embedded in the
+selected kernel, truncated copies and independent malformed ELF fixtures. The test executable lives under build/debug/unit or
 build/release/unit to follow the selected image. The privilege test also
-checks refusal of an unknown program, three launches of hello and a
-subsequent calculator command. The UEFI test waits for the matching
-Terminal output row before shutdown. Keep Python assertions enabled.
+checks refusal of an unknown program, four hello launches and three
+word counts. Notes doubles a two-line document around a newline ten
+times to reach exactly 4,095 bytes. The final hello checks that no
+input bytes remain accessible. The UEFI test checks the output row
+after each of three launches before shutdown. Keep Python assertions enabled.
 Use a short local TMPDIR for QEMU and GDB sockets.
 
 The [verification workflow](../.github/workflows/verify.yml) runs debug
@@ -117,6 +118,14 @@ tree. See [Build](BUILD.md#local-qemu-test-kit) for outputs and limits.
 - `make test-search` exercises preview navigation, edits from another
   application, and deletion while a file is previewed. Compact text and
   drawing previews are covered by the resolution and Paint suites.
+  The test opens Notes with a repeated Enter and closes it immediately.
+  A stray newline would cause an unsaved-changes veto. The same suite
+  accepts corrections with Enter and mouse input and checks that an
+  unchanged query sees a new file saved in another window.
 - `make test-calculator` also exercises Programmer at both display sizes.
   The host suite round-trips all 256 byte values through three bases.
   A full-width shift must fail before executing a C shift.
+
+`make test-tasks` holds Alt down across separate PS/2 events. It checks
+the selected title, reverse traversal, cancellation, the focused app
+after release, and restoration of a minimized app by clicking its tile.
