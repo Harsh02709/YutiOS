@@ -1,4 +1,5 @@
 #include "shell.h"
+#include <yuti/clipboard.h>
 #include <yuti/log.h>
 #include <yuti/terminal.h>
 #include <yuti/home.h>
@@ -248,6 +249,7 @@ _Noreturn void desktop(void) {
     display = (struct rect){0,0,width,height};
     pointer_x = width/2;
     pointer_y = height/2;
+    clipboard_clear();
     terminal_init();
     home_init();
     if (home_state() != HOME_RAM && home_state() != HOME_RESTORED)

@@ -63,7 +63,9 @@ $(ELF): $(OBJ) arch/x86_64/linker.ld
 $(ISO): $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
 	sh scripts/iso.sh $(ELF) $@
 .PHONY: test-uefi test-exceptions
-.PHONY: test-integration test-graphics run-home test-storage
+.PHONY: test-integration test-graphics run-home test-storage test-clipboard
+test-clipboard: iso
+	python3 tests/clipboard.py $(ISO)
 test-storage: iso
 	python3 tests/storage.py $(ISO)
 test-integration: iso
@@ -82,7 +84,9 @@ test-boot: iso
 RAMFS := filesystem/ramfs.c filesystem/search.c include/yuti/fs.h filesystem/index.h
 SNAPSHOT := $(RAMFS) filesystem/snapshot.c filesystem/snapshot.h
 STORAGE := $(SNAPSHOT) filesystem/home.c include/yuti/home.h include/yuti/ide.h include/yuti/log.h
-test-unit: build/unit/snapshot build/unit/storage build/unit/files build/unit/graphics build/unit/memory build/unit/runtime build/unit/input build/unit/terminal build/unit/calc
+CLIPBOARD := desktop/clipboard.c include/yuti/clipboard.h
+build/unit/clipboard: tests/unit/clipboard.c $(CLIPBOARD) include/yuti/fs.h include/yuti/terminal.h
+test-unit: build/unit/clipboard build/unit/snapshot build/unit/storage build/unit/files build/unit/graphics build/unit/memory build/unit/runtime build/unit/input build/unit/terminal build/unit/calc
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)
 build/unit/storage: tests/unit/storage.c $(STORAGE)
@@ -98,7 +102,7 @@ clean:
 	rm -rf build
 -include $(OBJ:.o=.d)
 
-build/unit/files: tests/unit/files.c apps/explorer/explorer.c apps/notes/notes.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
+build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
 build/unit/graphics: tests/unit/graphics.c graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine
 	@mkdir -p $(@D)
 	cc -std=c17 $(WARN) -fno-builtin -Iinclude -I$(LIMINE) -O2 -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@

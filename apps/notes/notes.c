@@ -1,4 +1,5 @@
 #include "apps/dialog.h"
+#include <yuti/clipboard.h>
 #include <yuti/home.h>
 
 #define CELL 9
@@ -15,7 +16,7 @@ struct revision {
 static struct revision revisions[REVISIONS];
 static struct revision *doc = revisions;
 static int current, undo_count, redo_count;
-static char saved[FS_TEXT_MAX + 1], clipboard[FS_TEXT_MAX + 1];
+static char saved[FS_TEXT_MAX + 1];
 static char path[FS_PATH_MAX + 1], query[FS_PATH_MAX + 1];
 static bool dragging, reveal, at_wrap;
 static int first;
@@ -303,15 +304,20 @@ static void shortcut(enum key_code key, bool shift)
     case KEY_C:
     case KEY_X:
         if (end() > start()) {
-            memcpy(clipboard, doc->value + start(), end() - start());
-            clipboard[end() - start()] = '\0';
+            if (!clipboard_copy(doc->value + start(), end() - start())) {
+                notify("Selection could not be copied");
+                return;
+            }
             if (key == KEY_X)
                 replace(start(), end(), "");
+            notify(key == KEY_X ? "Text cut" : "Text copied");
         }
         break;
     case KEY_V:
-        if (*clipboard)
-            replace(start(), end(), clipboard);
+        if (*clipboard_text())
+            replace(start(), end(), clipboard_text());
+        else
+            notify("Clipboard is empty");
         break;
     case KEY_HOME: seek(0, shift); break;
     case KEY_END: seek((int)strlen(doc->value), shift); break;

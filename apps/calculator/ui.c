@@ -1,5 +1,6 @@
 #include <string.h>
 #include <yuti/calc.h>
+#include <yuti/clipboard.h>
 #include <yuti/log.h>
 #include <yuti/ui.h>
 
@@ -171,8 +172,21 @@ static void press(const char *key) {
     }
 }
 
+static bool can_copy(void) {
+    return calc.result && !*calc.error;
+}
+
+static void copy_result(void) {
+    if (can_copy() && clipboard_copy(calc.input, strlen(calc.input)))
+        notify("Result copied");
+    else
+        notify("Press = for a result to copy");
+}
+
 static void keyboard(struct ui_event e) {
-    if (e.key == KEY_TAB) {
+    if (e.key == KEY_C && (e.mods & MOD_CTRL)) {
+        copy_result();
+    } else if (e.key == KEY_TAB) {
         calc.mode = (calc.mode + 1) % 3;
         calc.history = false;
     } else if (e.key == KEY_ESC && calc.history) {
@@ -300,8 +314,20 @@ bool calculator_ui(struct ui_event e) {
                  selected ? accent : BORDER);
         }
     }
+    struct rect screen = {x + 5, y + 42, width - 10, 56};
+    if (can_copy()) {
+        struct rect copy = {screen.x, screen.y + 22, 64, 30};
+        if (e.action == CLICK && inside(copy, e.x, e.y)) {
+            copy_result();
+            return true;
+        }
+        if (e.action == DRAW)
+            button(copy, "Copy", false);
+        screen.x += copy.w + 8;
+        screen.w -= copy.w + 8;
+    }
     if (e.action == DRAW)
-        display((struct rect){x + 5, y + 42, width - 10, 56});
+        display(screen);
 
     if (calc.history) {
         history(e, keys, bar);

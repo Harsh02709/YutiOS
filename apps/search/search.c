@@ -1,4 +1,5 @@
 #include <string.h>
+#include <yuti/clipboard.h>
 #include <yuti/fs.h>
 #include <yuti/graphics.h>
 #include <yuti/log.h>
@@ -41,7 +42,14 @@ bool search_ui(struct ui_event e) {
     }
     if (e.action == KEY) {
         size_t n = strlen(query);
-        if (e.key == KEY_ESC || (e.key == KEY_L && (e.mods & MOD_CTRL))) {
+        if (e.key == KEY_V && (e.mods & MOD_CTRL)) {
+            const char *error = clipboard_paste_line(query, sizeof query, n);
+            if (error) {
+                notify(error);
+                return true;
+            }
+            selected = 0;
+        } else if (e.key == KEY_ESC || (e.key == KEY_L && (e.mods & MOD_CTRL))) {
             if (!n && e.key == KEY_ESC) close_app(SEARCH);
             query[0] = 0;
         } else if (e.key == KEY_BACKSPACE && n) query[--n] = 0;

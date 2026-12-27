@@ -1,5 +1,6 @@
 #include <string.h>
 #include <yuti/calc.h>
+#include <yuti/clipboard.h>
 #include <yuti/graphics.h>
 #include <yuti/log.h>
 #include <yuti/memory.h>
@@ -105,7 +106,13 @@ static void edit(struct ui_event e) {
         memmove(command+pos,command+pos+1,len-pos);
     } else if (e.mods & MOD_CTRL) {
         if (e.key == KEY_L) terminal_system("clear","");
-        if (e.key == KEY_C) { pos = 0; command[0] = 0; age = -1; }
+        else if ((e.mods & MOD_SHIFT) && e.key == KEY_C) {
+            notify(clipboard_copy(command, len) ? "Command copied" : "No command to copy");
+        } else if ((e.mods & MOD_SHIFT) && e.key == KEY_V) {
+            const char *error = clipboard_paste_line(command, sizeof command, pos);
+            if (error) notify(error);
+            else pos += strlen(clipboard_text());
+        } else if (e.key == KEY_C) { pos = 0; command[0] = 0; age = -1; }
     } else if (e.ascii >= ' ' && e.ascii <= '~' && len < TERMINAL_LINE_MAX) {
         memmove(command+pos+1,command+pos,len-pos+1);
         command[pos++] = e.ascii;
