@@ -21,3 +21,7 @@ Use `make run` with a graphical QEMU install. On a headless host use
 For a recording use the host's window recorder on QEMU only. Start before
 boot, use disposable test content and capture the steps above. No playback
 or special demonstration mode is built into the guest.
+
+For a second run, follow the [Home snapshot walkthrough](STORAGE.md).
+The optional storage test saves a note, reboots, reopens it through Search
+and recovers the older version after damaging the newer one.

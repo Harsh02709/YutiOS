@@ -1,4 +1,5 @@
 #include "apps/dialog.h"
+#include <yuti/home.h>
 
 #define COUNT(a) (sizeof(a) / sizeof(*(a)))
 #define ROW_HEIGHT 29
@@ -322,11 +323,16 @@ static void sidebar(struct ui_event e, int count)
     if (e.action == DRAW) {
         line(a.x + 122, a.y + 51, a.x + 122, a.y + a.h - 51, PANEL);
         text(a.x + 22, a.y + 60, SMALL, DIM, "PLACES");
-        text(a.x + 22, a.y + a.h - 100, SMALL, MUTED, "RAM only");
+        const char *storage = !home_writable() || !fs_in_home(folder()) ? "RAM only" :
+                              fs_home_dirty() ? "In RAM" :
+                              home_generation() ? "On disk" : "No snapshot";
+        text(a.x + 22, a.y + a.h - 103, SMALL, MUTED, storage);
         char status[24];
         format(status, sizeof status, "%d item%s", count, count == 1 ? "" : "s");
         text(a.x + 22, a.y + a.h - 80, SMALL, DIM, status);
     }
+    if (control(e, (struct rect){a.x + 10, a.y + a.h - 144, 102, 30}, "Storage", true))
+        open_storage();
     for (size_t i = 0; i < COUNT(links); ++i) {
         struct rect r = {a.x + 10, a.y + 84 + (int)i * 32, 102, 30};
         if (e.action == DRAW) {

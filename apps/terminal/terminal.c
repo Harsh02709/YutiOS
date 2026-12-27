@@ -1,5 +1,6 @@
 #include <yuti/terminal.h>
 #include <yuti/fs.h>
+#include <yuti/home.h>
 
 #include <string.h>
 
@@ -28,6 +29,7 @@ static const struct command commands[] = {
     {"mv", "path new-path", 2, 2},
     {"search", "words ...", 1, MAX_ARGS},
     {"disk", "", 0, 0},
+    {"snapshot", "", 0, 0},
     {"history", "[clear]", 0, 1},
     {"calc", "expression ...", 1, MAX_ARGS},
     {"clear", "", 0, 0},
@@ -290,11 +292,11 @@ void terminal_execute(const char *line)
             terminal_output(commands[i].name);
             terminal_output((i + 1) % 6 == 0 || i + 1 == COUNT(commands) ? "\n" : "  ");
         }
-        print_line("Try help <command>. RAM files disappear on reboot.");
+        print_line("Try help <command>. Use disk to check Home storage.");
     } else if (strcmp(name, "echo") == 0) {
         print_line(n ? join(args, n) : "");
     } else if (strcmp(name, "disk") == 0) {
-        terminal_output("RAM only: ");
+        terminal_output("RAM: ");
         number(fs_count());
         terminal_output("/");
         number(FS_MAX_ENTRIES);
@@ -302,7 +304,23 @@ void terminal_execute(const char *line)
         number(fs_bytes());
         terminal_output(" bytes used, ");
         number(FS_TEXT_MAX);
-        print_line(" bytes per file. Lost on reboot.");
+        print_line(" bytes per file.");
+        if (home_writable()) {
+            terminal_output("Home disk: 2 MiB. Snapshot #");
+            number(home_generation());
+            print_line(fs_home_dirty() ? " (changes in RAM)" : "");
+            print_line("Run snapshot to keep saved files under " FS_HOME ".");
+        } else {
+            print_line(home_message());
+        }
+    } else if (strcmp(name, "snapshot") == 0) {
+        if (home_save()) {
+            terminal_output("Saved " FS_HOME " snapshot #");
+            number(home_generation());
+            print_line(". Other files remain in RAM.");
+        } else {
+            print_line(home_message());
+        }
     } else if (strcmp(name, "pwd") == 0) {
         print_line(fs_cwd());
     } else if (strcmp(name, "cd") == 0) {

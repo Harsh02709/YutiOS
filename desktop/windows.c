@@ -1,9 +1,10 @@
 #include "shell.h"
 #include <yuti/log.h>
 #include <yuti/terminal.h>
+#include <yuti/home.h>
 
 const struct application apps[APP_COUNT] = {
-    [FILES] = {"Files", files_ui, 650, 404, 530, 340},
+    [FILES] = {"Files", files_ui, 650, 404, 530, 368},
     [TERMINAL] = {"Terminal", terminal_ui, 660, 360, 480, 245},
     [SEARCH] = {"Search", search_ui, 650, 428, 510, 325},
     [CALCULATOR] = {"Calculator", calculator_ui, 410, 440, 380, 410},
@@ -248,6 +249,9 @@ _Noreturn void desktop(void) {
     pointer_x = width/2;
     pointer_y = height/2;
     terminal_init();
+    home_init();
+    if (home_state() != HOME_RAM && home_state() != HOME_RESTORED)
+        notify(home_message());
     repaint(display);
     klog("INFO", "desktop ready");
     uint64_t second = ticks()/TICKS_PER_SECOND;

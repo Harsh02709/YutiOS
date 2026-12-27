@@ -37,6 +37,12 @@ struct fs_match {
  * paths independently. Call only from the main thread. Returned entries,
  * paths, text, listings and matches are borrowed until the next mutation. */
 void fs_init(void);
+/* Paths passed to fs_in_home must already be absolute and canonical. */
+bool fs_in_home(const char *path);
+struct home_usage { size_t files, folders, bytes; };
+struct home_usage fs_home_usage(void);
+bool fs_home_dirty(void);
+void fs_home_mark_clean(void);
 const char *fs_error(enum fs_status status);
 const char *fs_cwd(void);
 enum fs_status fs_cd(const char *path);

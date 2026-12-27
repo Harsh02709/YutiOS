@@ -164,6 +164,8 @@ static void test_commands(void)
 {
     terminal_init();
     run("  ", "");
+    run("snapshot", "RAM only. Files disappear on reboot.\n");
+    run("snapshot now", "Usage: snapshot\n");
     run("pwd", "/home/Harsh\n");
     run("mkdir 'New folder'", "");
     run("cd New\\ folder", "");

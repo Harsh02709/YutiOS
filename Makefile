@@ -39,6 +39,8 @@ kernel: $(ELF)
 iso: $(ISO)
 run: iso
 	$(QEMU)
+run-home: iso
+	python3 scripts/home.py $(ISO)
 debug: iso
 	$(QEMU) -S -gdb tcp:127.0.0.1:1234
 $(LIMINE)/limine:
@@ -61,7 +63,9 @@ $(ELF): $(OBJ) arch/x86_64/linker.ld
 $(ISO): $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
 	sh scripts/iso.sh $(ELF) $@
 .PHONY: test-uefi test-exceptions
-.PHONY: test-integration test-graphics
+.PHONY: test-integration test-graphics run-home test-storage
+test-storage: iso
+	python3 tests/storage.py $(ISO)
 test-integration: iso
 	python3 tests/desktop.py $(ISO)
 test-graphics: test-integration build/unit/graphics
@@ -75,10 +79,15 @@ test-exceptions: iso
 test: test-unit test-boot
 test-boot: iso
 	python3 tests/boot.py $(ISO)
-test-unit: build/unit/files build/unit/graphics build/unit/memory build/unit/runtime build/unit/input build/unit/terminal build/unit/calc
+RAMFS := filesystem/ramfs.c filesystem/search.c include/yuti/fs.h filesystem/index.h
+SNAPSHOT := $(RAMFS) filesystem/snapshot.c filesystem/snapshot.h
+STORAGE := $(SNAPSHOT) filesystem/home.c include/yuti/home.h include/yuti/ide.h include/yuti/log.h
+test-unit: build/unit/snapshot build/unit/storage build/unit/files build/unit/graphics build/unit/memory build/unit/runtime build/unit/input build/unit/terminal build/unit/calc
 	@set -e; for t in $^; do $$t; done
+build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)
+build/unit/storage: tests/unit/storage.c $(STORAGE)
 build/unit/input: tests/unit/input.c drivers/input/decode.c drivers/input/decode.h include/yuti/platform.h
-build/unit/terminal: tests/unit/terminal.c $(wildcard filesystem/*.c) apps/terminal/terminal.c include/yuti/fs.h include/yuti/terminal.h filesystem/index.h
+build/unit/terminal: tests/unit/terminal.c $(STORAGE) tests/unit/no_disk.c apps/terminal/terminal.c include/yuti/terminal.h
 build/unit/calc: tests/unit/calc.c apps/calculator/eval.c include/yuti/calc.h
 build/unit/memory: tests/unit/memory.c memory/allocator.c include/yuti/memory.h
 build/unit/runtime: tests/unit/runtime.c lib/format.c lib/string.c include/yuti/log.h include/string.h
@@ -89,7 +98,7 @@ clean:
 	rm -rf build
 -include $(OBJ:.o=.d)
 
-build/unit/files: tests/unit/files.c apps/explorer/explorer.c apps/notes/notes.c apps/dialog.h $(wildcard filesystem/*.c) lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/fs.h include/yuti/log.h filesystem/index.h include/yuti/graphics.h
+build/unit/files: tests/unit/files.c apps/explorer/explorer.c apps/notes/notes.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
 build/unit/graphics: tests/unit/graphics.c graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine
 	@mkdir -p $(@D)
 	cc -std=c17 $(WARN) -fno-builtin -Iinclude -I$(LIMINE) -O2 -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@

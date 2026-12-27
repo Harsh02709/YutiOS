@@ -32,6 +32,11 @@ framebuffer images in `build/debug/`. Press **Alt+2** to launch Terminal,
 try `sysinfo`, then follow the [demo](docs/DEMO.md). The default VM stores
 files in RAM. Restarting clears them.
 
+To keep files across restarts, use `make run-home` on Linux or WSL2.
+Save the note in Home, then choose **Files → Storage → Save snapshot**.
+Only explicit snapshots reach the dedicated 2 MiB virtual disk.
+See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
+
 ![Calculator and Terminal running in overlapping windows](docs/screenshots/calculator.png)
 
 ## What runs today

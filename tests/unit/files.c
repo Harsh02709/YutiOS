@@ -24,6 +24,7 @@ void close_app(enum app app)
     ++closed;
 }
 
+void open_storage(void) { assert(false); }
 void notify(const char *s) { assert(s); }
 bool inside(struct rect r, int x, int y)
 {

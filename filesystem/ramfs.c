@@ -14,7 +14,16 @@ struct node {
 
 static struct node nodes[FS_MAX_ENTRIES];
 static size_t cwd;
+static bool home_dirty;
 #define ROOT 0
+
+bool fs_in_home(const char *path)
+{
+    return !strncmp(path, FS_HOME "/", sizeof FS_HOME) || !strcmp(path, FS_HOME);
+}
+
+bool fs_home_dirty(void) { return home_dirty; }
+void fs_home_mark_clean(void) { home_dirty = false; }
 
 const char *fs_error(enum fs_status status)
 {
@@ -171,6 +180,7 @@ static enum fs_status create(struct location *loc, bool directory)
         node->entry.name = basename_of(node->entry.path);
         node->entry.directory = directory;
         node->entry.text = directory ? NULL : node->data;
+        home_dirty |= fs_in_home(loc->path);
         loc->id = i;
         return FS_OK;
     }
@@ -197,7 +207,8 @@ static enum fs_status write_text(const char *path, const char *text, enum write_
         return FS_TOO_LARGE;
     struct location loc;
     enum fs_status status = resolve(path, false, &loc);
-    if (status == FS_OK && mode == EXCLUSIVE)
+    bool existing = status == FS_OK;
+    if (existing && mode == EXCLUSIVE)
         return FS_EXISTS;
     if (status == FS_NOT_FOUND)
         status = create(&loc, false);
@@ -211,6 +222,10 @@ static enum fs_status write_text(const char *path, const char *text, enum write_
     size_t offset = mode == APPEND ? node->entry.size : 0;
     if (length > FS_TEXT_MAX - offset)
         return FS_TOO_LARGE;
+    if (existing && ((mode == APPEND && !length) ||
+                     (mode == REPLACE && !strcmp(node->data, text))))
+        return FS_OK;
+    home_dirty |= fs_in_home(node->entry.path);
     index_remove(loc.id);
     memmove(node->data + offset, text, length + 1);
     node->entry.size = offset + length;
@@ -257,6 +272,7 @@ enum fs_status fs_remove(const char *path)
     size_t cursor = 0;
     if (fs_next(&nodes[loc.id].entry, &cursor))
         return FS_NOT_EMPTY;
+    home_dirty |= fs_in_home(nodes[loc.id].entry.path);
     index_remove(loc.id);
     memset(&nodes[loc.id], 0, sizeof nodes[loc.id]);
     return FS_OK;
@@ -295,6 +311,7 @@ enum fs_status fs_move(const char *from, const char *to)
         if (active(i) && in_subtree(i, src.id) &&
             strlen(nodes[i].entry.path) - old_len + new_len > FS_PATH_MAX)
             return FS_TOO_LONG;
+    home_dirty |= fs_in_home(root->entry.path) || fs_in_home(dst.path);
     for (size_t i = 1; i < FS_MAX_ENTRIES; ++i) {
         if (!active(i) || !in_subtree(i, src.id))
             continue;
@@ -308,6 +325,22 @@ enum fs_status fs_move(const char *from, const char *to)
     }
     nodes[src.id].parent = dst.parent;
     return FS_OK;
+}
+
+struct home_usage fs_home_usage(void)
+{
+    struct home_usage usage = {0};
+    for (size_t i = 0; i < FS_MAX_ENTRIES; ++i) {
+        const struct fs_entry *entry = &nodes[i].entry;
+        if (!active(i) || nodes[i].pinned || !fs_in_home(entry->path))
+            continue;
+        if (entry->directory)
+            ++usage.folders;
+        else
+            ++usage.files;
+        usage.bytes += entry->size;
+    }
+    return usage;
 }
 
 size_t fs_count(void)
@@ -333,7 +366,8 @@ void fs_init(void)
     };
     static const struct { const char *path, *text; } docs[] = {
         {"/docs/start.txt", "Welcome to YUTI OS. Use help for commands and search for local guides. "
-                            "Save work in /home/Harsh. RAM files disappear on reboot."},
+                            "Use disk to check storage. With a Home disk, run snapshot to keep files in "
+                            "/home/Harsh across reboots. Other RAM files disappear on reboot."},
         {"/docs/interrupts.txt", "Keyboard interrupts let a processor react to a key without polling. "
                                  "An interrupt handler reads the scan code and acknowledges the controller."},
         {"/docs/buffer.txt", "A keyboard event queue stores input until an application can read it. "
@@ -364,4 +398,5 @@ void fs_init(void)
                                    strcmp(nodes[i].entry.path, "/temp") != 0;
     }
     fs_cd(FS_HOME);
+    fs_home_mark_clean();
 }

@@ -4,6 +4,7 @@
 #include <yuti/log.h>
 #include <yuti/memory.h>
 #include <yuti/terminal.h>
+#include <yuti/home.h>
 
 enum { LINES = 256, COLS = 160 };
 static char scrollback[LINES][COLS+1], command[TERMINAL_LINE_MAX+1], draft[sizeof command];
@@ -114,7 +115,10 @@ static void edit(struct ui_event e) {
 bool terminal_ui(struct ui_event e) {
     if (!started) {
         print("Yuti OS 0.1   /   Type help to list commands.");
-        print("This session uses RAM. Files disappear on restart.\n");
+        print("%s",home_message());
+        if (home_writable())
+            print("Run snapshot to keep Home files across reboots.");
+        terminal_output("\n");
         started = true;
     }
     if (e.action == KEY && e.key == KEY_PAGE_UP) scroll += 8;

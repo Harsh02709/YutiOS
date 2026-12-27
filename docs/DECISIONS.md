@@ -13,3 +13,9 @@
   separately. Build the font coverage atlas from DejaVu (license in assets)
   and pack full wallpaper pixels at build time to keep PNG decoding out of
   the kernel. At boot resample once to a cached surface.
+
+- The Home disk is opt-in. Explicit whole-tree snapshots fit the bounded
+  RAM volume and let the guest keep one committed copy during updates.
+  Three flushes and readback cost latency, but keep write ordering simple
+  to test. Change tracking is conservative, so undoing a change can still
+  leave the tree marked pending. The disk is a QEMU test fixture.

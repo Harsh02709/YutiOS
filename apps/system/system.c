@@ -1,5 +1,6 @@
 #include "desktop/shell.h"
 #include <yuti/fs.h>
+#include <yuti/home.h>
 #include <yuti/memory.h>
 #include <yuti/log.h>
 
@@ -35,7 +36,92 @@ bool system_ui(struct ui_event e) {
     return true;
 }
 
+static bool storage;
+
+void open_storage(void) {
+    storage = true;
+    launch(SETTINGS);
+}
+
+static void storage_view(struct ui_event e) {
+    struct rect b = e.area;
+    struct rect save = {b.x+b.w-178, b.y+b.h-63, 154, 38};
+    bool enabled = home_writable() && (fs_home_dirty() || !home_generation() ||
+                                       home_state() == HOME_RECOVERED);
+    if (enabled && ((e.action == CLICK && inside(save, e.x, e.y)) ||
+                    (e.action == KEY && e.key == KEY_S && (e.mods & MOD_CTRL)))) {
+        home_save();
+        notify(home_message());
+    }
+    if (e.action != DRAW) return;
+    int x = b.x+24, y = b.y+66, w = b.w-48;
+    text(x,b.y+22,LARGE,INK,"Home storage");
+    round_box((struct rect){x,y,w,86},10,PANEL);
+
+    // Disk outline and indicator reflect the current device state.
+    bool error = !home_writable() && home_state() != HOME_RAM;
+    uint32_t color = error ? DANGER : home_writable() ? accent : MUTED;
+    round_box((struct rect){x+19,y+28,39,30},5,color);
+    round_box((struct rect){x+21,y+30,35,26},3,PANEL);
+    fill((struct rect){x+20,y+42,37,2},color);
+    circle(x+48,y+50,2,color);
+    line(x+26,y+50,x+36,y+50,color);
+    text(x+76,y+19,BOLD,INK,home_writable() ? "Home disk   /   2 MiB" :
+         error ? "Disk unavailable" : "Temporary storage");
+    const char *detail = home_message();
+    char latest[64];
+    if (home_writable() && home_generation() && home_state() != HOME_RECOVERED) {
+        format(latest,sizeof latest,"Snapshot #%u   /   %s",home_generation(),
+               fs_home_dirty() ? "Changes in RAM" : "Up to date");
+        detail = latest;
+    }
+    text(x+76,y+48,BODY,color,detail);
+
+    struct home_usage usage = fs_home_usage();
+    const char *labels[] = {"Files", "Folders", "Text size"};
+    size_t values[] = {usage.files, usage.folders, usage.bytes};
+    for (int i=0; i<3; ++i) {
+        int col = x+i*w/3;
+        char value[24];
+        format(value,sizeof value,"%zu%s",values[i],i == 2 ? " B" : "");
+        if (i) line(col,y+110,col,y+156,BORDER);
+        text(col+16,y+108,SMALL,MUTED,labels[i]);
+        text(col+16,y+130,LARGE,INK,value);
+    }
+    line(x,y+178,x+w-1,y+178,BORDER);
+    if (home_writable()) {
+        if (enabled) {
+            text(x,save.y,SMALL,INK,"Includes saved files in " FS_HOME ".");
+            text(x,save.y+23,SMALL,MUTED,"Save edits in Notes first.");
+            button(save,"Save snapshot",true);
+        } else {
+            text(x,save.y,BODY,INK,"Your Home files will return on restart.");
+            text(x,save.y+25,SMALL,MUTED,"Take a new snapshot after making changes.");
+        }
+    } else {
+        text(x,save.y,BODY,INK,error ? "Disk writes disabled. Changes stay in RAM." :
+                                      "Start with make run-home to keep snapshots.");
+        text(x,save.y+25,SMALL,MUTED,"Only saved files in " FS_HOME " can be included.");
+    }
+}
+
 bool settings_ui(struct ui_event e) {
+    if (e.action == CLOSE) {
+        storage = false;
+        return true;
+    }
+    struct rect toggle = {e.area.x+e.area.w-150, e.area.y+17, 126, 34};
+    if (e.action == DRAW)
+        button(toggle,storage ? "Preferences" : "Storage",false);
+    if ((e.action == CLICK && inside(toggle,e.x,e.y)) ||
+        (e.action == KEY && storage && e.key == KEY_ESC)) {
+        storage = !storage;
+        return true;
+    }
+    if (storage) {
+        storage_view(e);
+        return true;
+    }
     static const uint32_t colors[] = {0xffb36b,0xf09d8b,0xadd5b6,0xc5b9ed};
     static const char *names[] = {"Accent", "Large pointer", "Mouse speed", "Clock", "About"};
     const char *choices[] = {"", big_pointer ? "On" : "Off",
@@ -44,7 +130,7 @@ bool settings_ui(struct ui_event e) {
     struct rect b = e.area;
     if (e.action == DRAW) {
         text(b.x+24,b.y+22,LARGE,INK,"Preferences");
-        text(b.x+24,b.y+b.h-33,SMALL,MUTED,"Settings and documents are stored in RAM until reboot.");
+        text(b.x+24,b.y+b.h-33,SMALL,MUTED,"Preferences reset when you restart.");
     }
     for (int i=0; i<5; i++) {
         int y = b.y+66+i*46;

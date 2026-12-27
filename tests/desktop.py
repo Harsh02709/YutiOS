@@ -60,9 +60,9 @@ class Desktop(Guest):
             frame.save(path.with_suffix(".png"))
             return frame.copy()
 
-    def expect_text(self, name, text, font=3, timeout=5):
+    def expect_text(self, name, text, font=3, timeout=5, channel='G'):
         """Match several rows of a rendered phrase against the actual boot font."""
-        # Threshold the green channel, separating text from dark window surfaces.
+        # Use a bright channel for the target text against a dark surface.
         atlas = (self.out / "assets.bin").read_bytes()[:5*95*1025]
         rows = [bytearray() for _ in range(32)]
         for ch in text:
@@ -75,7 +75,7 @@ class Desktop(Guest):
         end = time.monotonic()+timeout
         while True:
             frame = self.shot(name)
-            raw = frame.getchannel("G").point([int(i > 124) for i in range(256)]).tobytes()
+            raw = frame.getchannel(channel).point([int(i > 124) for i in range(256)]).tobytes()
             # A single exact row is enough to locate a candidate. Check the
             # whole ink pattern to tolerate different window backgrounds.
             for y, pattern in expected:

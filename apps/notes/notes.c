@@ -1,4 +1,5 @@
 #include "apps/dialog.h"
+#include <yuti/home.h>
 
 #define CELL 9
 #define LEADING 21
@@ -152,7 +153,11 @@ static void save(const char *name, bool confirmed)
     strcpy(path, file->path);
     strcpy(saved, doc->value);
     mode = EDIT;
-    notify("Saved in RAM until reboot");
+    if (home_writable() && fs_in_home(path))
+        notify(fs_home_dirty() ? "Saved in RAM. Open Storage to take a snapshot." :
+                                 "Already saved on disk");
+    else
+        notify("Saved in RAM until reboot");
 }
 
 static void find_next(void)
@@ -176,7 +181,7 @@ static void find_next(void)
 static void modal(struct ui_event e)
 {
     static const struct { const char *title, *hint, *action; } choices[] = {
-        [SAVE_AS] = {"Save as", "Use a name in Home or an absolute path. RAM only.", "Save"},
+        [SAVE_AS] = {"Save as", "Use a name in Home or an absolute path.", "Save"},
         [OVERWRITE] = {"Overwrite existing file?", "This will replace the current file contents.", "Replace"},
         [DISCARD] = {"Discard changes and open this note?", "Cancel to keep editing the current note.", "Discard"},
         [DISCARD_NEW] = {"Discard changes and start fresh?", "Cancel to keep editing the current note.", "Discard"},
@@ -382,7 +387,17 @@ static void draw(struct rect a, struct rect page)
     line(a.x, a.y + 50, a.x + a.w - 1, a.y + 50, PANEL);
     line(a.x, bottom - 34, a.x + a.w - 1, bottom - 34, PANEL);
     line(page.x - 12, page.y, page.x - 12, bottom - 45, PANEL);
-    text(a.x + a.w - 78, a.y + 18, SMALL, MUTED, "RAM only");
+    const struct fs_entry *file;
+    const char *location = "RAM only";
+    if (dirty())
+        location = "Edited";
+    else if (home_writable() && fs_in_home(path)) {
+        bool current = fs_open(path, &file) == FS_OK && !file->directory &&
+                       !strcmp(file->text, saved);
+        location = !current ? "Changed" : fs_home_dirty() ? "In RAM" : "On disk";
+    }
+    text(a.x + a.w - 15 - measure(SMALL, location), a.y + 18, SMALL,
+         dirty() ? accent : MUTED, location);
     char status[48];
     int line_start = rows[caret_row].begin;
     while (line_start && doc->value[line_start - 1] != '\n')

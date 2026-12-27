@@ -9,11 +9,12 @@ import time
 
 
 class Guest:
-    def __init__(self, iso, firmware=None):
+    def __init__(self, iso, firmware=None, *, extra_args=(), log_name=None):
         self.iso = Path(iso).resolve()
         self.out = self.iso.parent
         self.firmware = firmware
-        self.serial = self.out / ("uefi.log" if firmware else "serial.log")
+        self.extra_args = extra_args
+        self.serial = self.out / (log_name or ("uefi.log" if firmware else "serial.log"))
 
     def __enter__(self):
         self.tmp = tempfile.TemporaryDirectory(dir=self.out)
@@ -23,6 +24,7 @@ class Guest:
                "-serial", f"file:{self.serial}", "-qmp", f"unix:{path},server=on,wait=off"]
         if self.firmware:
             cmd += ["-drive", f"if=pflash,format=raw,readonly=on,file={self.firmware}"]
+        cmd.extend(self.extra_args)
         self.sock = socket.socket(socket.AF_UNIX)
         self.sock.settimeout(10)
         self.proc = subprocess.Popen(cmd)
@@ -89,5 +91,6 @@ class Guest:
 if __name__ == "__main__":
     with Guest(*sys.argv[1:]) as guest:
         guest.boot()
+        assert "Home: RAM only" in guest.log(), guest.log()
         print(guest.log(), end="")
         print("PASS QEMU boot")

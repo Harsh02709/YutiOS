@@ -53,3 +53,10 @@ interrupt handlers. The direct map still aliases physical memory. This
 protects access through the new addresses and leaves the existing kernel
 trust model in place. Pixel buffers now use this arena, so their memory
 counts toward physical usage and no longer appears in the heap counters.
+
+## Home storage
+
+After IRQ setup the desktop initializes RAM files and probes the optional
+QEMU ATA device. Loading and saving run on the same thread as the apps.
+Files and Notes keep using the RAM API. See [Home snapshots](STORAGE.md)
+for the disk format, validation, commit ordering and recovery rules.
