@@ -203,3 +203,38 @@ offline single-CPU QEMU configuration. No prior workspace drafts were applied.
   source and revision checksums. ISO SHA-256 on that runner was
   `268eaa76ba8aac32cab3fb47a8df20cbcf7e2434e7b2812e5cd87b116dbb4414`.
   The kit was temporary and stayed on the runner.
+
+## Session 09 • restored verification on finals
+
+The Cloud executor could not recover its previous session. The results
+below are from the repository's GitHub Actions jobs on Ubuntu 24.04.
+The previous local draft predates the current Paint format and was
+excluded. The recorded handoff at 6fc97e1 was already superseded.
+
+- [6329bef](https://github.com/Harsh02709/YutiOS/actions/runs/52165415813)
+  passed both jobs. Inspected the 800×600 alarm selection at 23:59 on
+  leap day and the latched state after midnight on March 1.
+- [70ea75b](https://github.com/Harsh02709/YutiOS/actions/runs/52165895275)
+  reached Paint in both builds. The saved drawing was present, but a
+  stale relative pointer missed the type button after reboot. The failing
+  capture showed Text and zero results.
+- [f759b1d](https://github.com/Harsh02709/YutiOS/actions/runs/52171061771)
+  passed both full verify runs and the release kit. Inspected the same
+  capture with Paint selected and one drawing, plus the raised dock and
+  the three-match Notes replacement dialog.
+- [936c7d1](https://github.com/Harsh02709/YutiOS/actions/runs/52171231028)
+  passed both full suites and packaging. The host suite opened a renamed
+  image, refused to substitute an image for an existing text file and
+  exercised suffix fallback. Each guest checked 3,840 cell colors on
+  disk and after reboot. Release ISO on that runner had SHA-256
+  `b12692a2f9fbef66d504526754ed4eda55e410dbcd41d651f32751405817bac8`.
+- [14e2588](https://github.com/Harsh02709/YutiOS/actions/runs/52171489510)
+  failed compilation in both modes on an undeclared NULL in eval.c.
+  b4eaaca added the required standard header.
+- [b4eaaca](https://github.com/Harsh02709/YutiOS/actions/runs/52171589435)
+  passed both full suites and the release kit. Inspected the small
+  Programmer keypad, 8-bit and 32-bit conversions and History listing
+  both 8-bit and 16-bit expressions. The two sizes exercised width
+  recall, copying into Notes and a shift whose result depends on width.
+  The release runner reported ISO SHA-256
+  `c224f427506fe1007d26d6d4364c4a7a917563cf8d0acf2fb3f837d3c1f7fe66`.

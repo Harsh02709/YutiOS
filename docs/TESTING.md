@@ -107,3 +107,16 @@ and release on separate Ubuntu 24.04 runners for code pushes to finals.
 Each job serializes guests. Release also runs `make package`. The kit
 test repeats BIOS boot, OVMF, splash and privilege checks in an extracted
 tree. See [Build](BUILD.md#local-qemu-test-kit) for outputs and limits.
+
+## Content types, previews and widths
+
+- `make test-paint` samples all 3,840 logical cell centers, independently
+  parses the XPM2 palette and rows in the temporary snapshot and checks
+  the same colors after opening through Files and Search. Use
+  `Desktop.wait_reboot()` for later boots to synchronize relative motion.
+- `make test-search` exercises preview navigation, edits from another
+  application, and deletion while a file is previewed. Compact text and
+  drawing previews are covered by the resolution and Paint suites.
+- `make test-calculator` also exercises Programmer at both display sizes.
+  The host suite round-trips all 256 byte values through three bases.
+  A full-width shift must fail before executing a C shift.

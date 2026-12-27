@@ -11,13 +11,15 @@ supports name and size sorting, plus Ctrl+I for properties.
 The default is RAM only. Linux and WSL2 hosts can attach a dedicated
 2 MiB virtual disk with `make run-home`. A snapshot saves the contents of
 Home, excluding unsaved editor changes. See [Storage](docs/STORAGE.md).
-Search supports prefixes, quoted text and Home or Guides filters.
+Search supports prefixes, quoted text, locations, validated file types
+and read-only previews. Ctrl+H in Notes replaces all exact matches.
 Notes, Calculator, Terminal and Search share a guest text clipboard.
 
-Calculator supports scientific functions and angle-aware history. Paint
+Calculator supports scientific functions, angle-aware history and
+selectable 8, 16 or 32-bit bitwise operations in Programmer. Paint
 includes a viewer. Clock uses cooperative timed waits for its RTC sample,
-calendar, dated Notes, stopwatch and countdown. A one-shot alarm was
-added in 6fc97e1. See [test evidence](TEST_RESULTS.md) for coverage.
+calendar, dated Notes, stopwatch and countdown. A one-shot alarm
+follows the guest RTC even while the clock panel is closed. See [test evidence](TEST_RESULTS.md) for coverage.
 
 The eight graphical apps remain kernel code. Terminal's `run hello`
 launches one separately linked ELF64 program synchronously at ring 3.
@@ -28,3 +30,6 @@ See [the checkpoint](checkpoints/LATEST.md), [Build](docs/BUILD.md),
 [Cloud](docs/CLOUD.md) and [Next task](NEXT_TASK.md). GitHub Actions
 runs both verification modes and a local release kit check. No binaries
 are published by the workflow.
+
+Both verification modes and the local kit passed at b4eaaca. Newer
+preview changes are under test. See [current results](TEST_RESULTS.md).

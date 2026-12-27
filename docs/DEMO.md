@@ -102,7 +102,8 @@ priority and the two clients can overlap.
    Select a swatch or use Ctrl+click to pick from the picture.
 2. Delete clears the canvas. Ctrl+Z undoes a gesture and Ctrl+Y redoes
    it. Ctrl+S saves a drawing, Ctrl+Shift+S saves a copy and Ctrl+O opens
-   one. Paint appends .xpm to a name that lacks that suffix.
+   one. Save As appends .xpm when needed. Open looks for the exact name
+   before adding the suffix, so renamed drawings still work.
 3. In Files use the Name and Size headings or F3 to change sort order.
    Folders stay first. Select the new file, then use **Info** or Ctrl+I
    for its full path, type, size, access and Home status. Esc dismisses.
@@ -144,3 +145,29 @@ Close the panel with Esc and return to work. The clock worker compares
 the emulated RTC against the target even when the panel is hidden.
 A notification appears once and a dot by the clock stays until dismissal.
 Reopen Clock and choose Dismiss. Alarms have no audio and reset at boot.
+
+## Replace and preview
+
+1. Type `rose rose rose` in Notes. Press Ctrl+H, enter `rose` and check
+   the count before entering `iris`. Ctrl+Z restores all three words.
+   Ctrl+Y repeats the edit. An empty replacement deletes the matches.
+2. Save a note. In Search, Tab changes location and F3 cycles through
+   Any file, Text and Paint. Shift reverses each cycle. Terminal accepts
+   `search in:home type:paint`. The file contents determine the type.
+3. Select a result and press F2 or click Preview. Scroll a document with
+   the wheel, arrows, Page Up, Page Down, Home or End. Back or Esc returns
+   to the query. Enter opens the file in Notes or Paint. Try removing
+   a previewed scratch file in Terminal and returning to Search.
+4. Hover over the dock and then turn off Dock motion in Settings. The
+   click target stays in place with either setting.
+
+## Compare bit widths
+
+Choose Programmer in Calculator. Select **8 bit** and evaluate `~1`.
+The decimal result is 254. HEX shows FE, OCT shows 376 and BIN shows
+11111110. Click BIN and paste in Notes to get `0b11111110`. Press
+Ctrl+W in Programmer and evaluate the same expression at 16 bits to
+get 65534. History restores the width with the expression. A left shift
+drops bits that no longer fit. A shift of a full word or more is an error.
+Only bitwise operations use this width. Ordinary arithmetic keeps its
+fixed precision and the conversion rows require a fitting unsigned integer.

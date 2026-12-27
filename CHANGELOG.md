@@ -35,3 +35,9 @@
   verification on finals and a repeatable local QEMU kit.
 - Extended the ELF tests to the embedded bytes and the OVMF session.
 - Added a visual one-time alarm that follows the guest RTC across midnight.
+- Added bulk replacement in Notes and optional dock hover motion.
+- Filtered Search by validated contents. Synchronized mouse tests after
+  reboot, fixed opening renamed drawings and checked every saved pixel.
+- Added selectable bitwise widths, copyable base conversions and width
+  recall to Calculator. Added in-place previews to Search and shared
+  the existing Paint scaling code with the preview.

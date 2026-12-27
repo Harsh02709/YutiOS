@@ -1,16 +1,20 @@
-# Continue from 6fc97e1 or later
+# Continue directly on finals
 
-Fetch finals and inspect the latest checkpoint and workflow results first.
-Check [the alarm jobs](https://github.com/Harsh02709/YutiOS/actions/runs/52164644680)
-and repeat `make test-clock` if needed. Inspect the actual compact popup
-in the alarm-midnight and alarm-latched captures.
+Fetch the latest tip. Check [the Search preview jobs](https://github.com/Harsh02709/YutiOS/actions/runs/52171820881).
+Inspect the release captures for the guide and Paint file. Keep the
+pointer reset in tests/desktop.py. Retain the full image comparison
+in tests/paint.py.
 
-Next, add Ctrl+H to apps/notes/notes.c. Use apps/dialog.h for the two
-fields and commit replacements as one revision. Preserve the original
-text and redo history on overflow or cancel. Exercise the RAM file,
-one undo and redo, held Enter, and reopen through Search in
-tests/unit/files.c and tests/desktop.py. Retain the 4,095-byte limit.
+Check that a held Enter cannot insert an extra newline as Search gives
+focus to Notes. Guard repeats at the focus boundary in desktop/windows.c
+and use repeat_key in tests/search.py. Preserve normal editor repeats.
 
-Run `make setup`, `make -j4 verify`, `make -j4 MODE=release verify`
-and `make package` from committed HEAD. See docs/BUILD.md. Keep the
-guest offline and never point the emulator at physical storage.
+Next extend the trusted ELF runtime with a second bundled program for
+word counts. Reuse user/linker.ld, kernel/elf.c, arch/x86_64/program.c,
+the guarded stack, the PIT deadline and the read-only code mapping.
+Test command parsing, missing files, a full-length input, recovery and
+a later hello launch in both firmware modes. Keep execution synchronous.
+
+Use `make setup`, `make -j4 verify`, `make -j4 MODE=release verify` and
+`make package` from committed HEAD. See docs/BUILD.md. Only use disposable
+virtual disks in QEMU. Recheck the branch before a direct push.

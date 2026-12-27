@@ -34,4 +34,10 @@ in MASTER_PLAN.md is PLANNED.
 | Private page tables and ring 3 boot probe | INTEGRATION-TESTED | 05f37d8, GDB selectors, distinct CR3, five controlled faults, clean return |
 | Embedded ELF, bounded int 0x80 calls and return | INTEGRATION-TESTED | c87c86e through 3d07e7f, linked payload, BIOS and OVMF launch, frame and timeout recovery |
 | ISO staging, splash and local QEMU kit | INTEGRATION-TESTED | 3d07e7f, two independent release builds on one runner, guest checks and file hashes |
-| RTC alarm | IMPLEMENTED | 6fc97e1, verification in progress |
+| RTC alarm | INTEGRATION-TESTED | 6329bef, cross-midnight guest and latched indicator |
+| Notes replace all | INTEGRATION-TESTED | 1e4634c through f759b1d, count, held Enter, undo, redo, save and reopen |
+| Dock motion preference | INTEGRATION-TESTED | d0028ee through f759b1d, six-pixel lift, exact restoration, motion off and click |
+| Text and Paint filters | INTEGRATION-TESTED | f759b1d and 936c7d1, type, scope, reboot and matching pixels |
+| Paint Open after rename | HOST-TESTED | 936c7d1, exact name, conflict and suffix fallback |
+| Programmer word lengths and conversions | INTEGRATION-TESTED | b4eaaca, all byte values, width recall, clipboard and two guest sizes |
+| Text and image previews | IMPLEMENTED | c4f3734, verification in progress |

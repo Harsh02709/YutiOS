@@ -39,3 +39,11 @@ A narrow display can cause two minimum-width snapped windows to overlap.
 Paint reads its own fixed eleven-color XPM2 profile. A drawing takes
 4,038 of the 4,095 bytes in a RAM file. General XPM files and other
 image formats are unsupported.
+
+## TEST-01 • stale QMP pointer after reboot • resolved in f759b1d
+
+At 70ea75b both modes failed `make test-paint` after restoring Home.
+The test clicked the type filter but the captured result remained on
+Text. The harness kept the previous cursor location across a guest reset.
+Desktop.wait_reboot now restores the center coordinates. A framebuffer
+check verifies the next move before using the mouse to select Paint.

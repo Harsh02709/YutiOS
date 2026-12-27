@@ -13,7 +13,9 @@
 | `input_poll(out)` | Take one queued keyboard or mouse event on the desktop thread. |
 | `app.event(e)` | Receives the full client bounds and a clipped drawing surface on DRAW. Covered clients can skip DRAW. KEY includes a repeat flag. Apps may veto CLOSE. |
 | `fs_open(path, out)` | Returns a borrowed entry. Reopen after any mutation. |
-| `fs_search` | Returns borrowed matched entries. Queries are local. |
+| `fs_search` | Returns borrowed matched entries. Combine in:home or in:docs with type:text or type:paint. |
+| `calc_eval_width` | Evaluate with 8, 16 or 32-bit unsigned bitwise operators. The optional forms output is empty on error or a result outside that word. |
+| `image_fit`, `image_draw` | Fit a decoded 80×48 image inside a positive area and paint it using the current clip. |
 
 See include/yuti for lengths, types and error values. The desktop calls
 these functions directly.

@@ -28,3 +28,10 @@
 - Put task controls in System so monitoring uses a single existing window.
   The window table describes live applications. Reporting per-process
   figures must wait until processes exist.
+- Derive the drawing flag from the complete XPM2 profile at mutation
+  time. A rename cannot change the file type. Search previews own a path
+  and reacquire the current hit on each event, so a removed file cannot
+  silently redirect Enter to its old result position.
+- Keep the arithmetic parser common to all calculator modes. Word width
+  limits bitwise operations at each step. Decimal calculations retain the
+  existing fixed-point range and format. Terminal defaults to 32 bits.

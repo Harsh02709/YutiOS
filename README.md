@@ -54,10 +54,13 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
   the privilege level and tick count before returning to the prompt.
 - Each RAM volume has 64 entries including directories and guides. Text files
   hold up to 4,095 bytes each. Search ranks prefixes and quoted phrases
-  and can filter results to Home or Guides.
+  and filters by location and file contents. Use F3 for Text or Paint,
+  F2 to preview a result and Esc to return. In Notes, Ctrl+H replaces
+  every exact match in one undoable edit.
 - Calculator uses fixed-point arithmetic with six decimal places. The
   Scientific tab includes logs, exponentials and trig functions. Choose
-  degrees or radians with Ctrl+D. History remembers the unit. Copy
+  degrees or radians with Ctrl+D. In Programmer, Ctrl+W cycles the
+  bitwise width. Click a hex, octal or binary value to copy it. Copy
   results into Notes with the guest clipboard. Terminal and Search accept
   single-line pastes.
 - Ctrl+Shift+Esc opens Task Manager in System. Inspect real frame usage,
