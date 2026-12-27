@@ -1,0 +1,36 @@
+name: Verify Yuti OS
+on:
+  push:
+    branches: [finals]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/screenshots/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [debug, release]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential binutils \
+            nasm xorriso qemu-system-x86 seabios gdb ovmf python3 python3-pil fonts-dejavu-core
+      - name: Compile and test offline QEMU guests
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          export PATH="/usr/bin:$PATH"
+          make setup
+          make -j4 verify
