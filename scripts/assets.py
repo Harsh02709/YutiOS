@@ -64,18 +64,23 @@ def icon(index):
         stroke(10, 27, 22, 27)
         stroke(16, 22, 16, 27)
         stroke(7, 15, 11, 15, 14, 10, 18, 18, 21, 13, 25, 13, w=1.5)
-    else:  # Settings
+    elif index == 6:  # Settings
         for x, y in ((8, 11), (16, 21), (24, 14)):
             stroke(x, 5, x, y-3)
             stroke(x, y+3, x, 27)
             ring(x, y, 3.5)
+    else:  # Paint, diagonal pencil and finish stroke
+        stroke(5, 22, 6, 16, 20, 3, 22, 3, 27, 8, 27, 10, 13, 23, 4, 25, 5, 22)
+        stroke(17, 6, 24, 13)
+        stroke(6, 16, 13, 23)
+        stroke(17, 27, 28, 27)
     return image.resize((32, 32), Image.Resampling.LANCZOS).tobytes()
 
 
 with open(sys.argv[1], "wb") as out:
     for face, size in FONTS:
         out.writelines(glyphs(face, size))
-    for app in range(7):
+    for app in range(8):
         out.write(icon(app))
     wallpaper = Image.open("assets/eclipse.png")
     out.write(struct.pack("<II", *wallpaper.size))

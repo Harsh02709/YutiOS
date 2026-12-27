@@ -1,0 +1,114 @@
+"""Draw in QEMU, inspect the canvas, then restore the drawing from Home."""
+from pathlib import Path
+import sys
+import tempfile
+import time
+
+from desktop import Desktop
+from storage import SIZE, guest
+
+INK = (36, 33, 42)
+PAPER = (255, 247, 233)
+GOLD = (236, 187, 77)
+
+
+def expect_pixels(d, name, samples):
+    deadline = time.monotonic() + 6
+    while True:
+        frame = d.shot(name)
+        actual = {pos: frame.getpixel(pos) for pos in samples}
+        if actual == samples:
+            return
+        if time.monotonic() >= deadline:
+            raise AssertionError((name, samples, actual, d.log()))
+        time.sleep(0.05)
+
+
+def draw(d):
+    d.click(836, 676)  # Paint is the rightmost dock item
+    d.wait("focus Paint")
+    d.move(1100, 560)
+    expect_pixels(d, "paint-blank", {(550, 300): PAPER})
+    d.click(500, 300, (650, 300))
+    expect_pixels(d, "paint-pencil", {(550, 300): INK})
+    d.key("ctrl-z")
+    expect_pixels(d, "paint-undo", {(550, 300): PAPER})
+    d.key("ctrl-y")
+    expect_pixels(d, "paint-redo", {(550, 300): INK})
+    d.key("alt-f4")
+    d.expect_text("paint-veto", "Close without saving?", 2)
+    d.key("esc")
+    d.key("delete")
+    expect_pixels(d, "paint-clear", {(550, 300): PAPER})
+    # Draw a mountain skyline. The guest rasterizes strokes and flood fill.
+    d.key("l")
+    ridge = [(433, 403), (561, 270), (663, 384), (764, 293), (943, 403)]
+    for start, end in zip(ridge, ridge[1:]):
+        d.click(*start, drag=end)
+    d.key("f")
+    d.key("5")
+    d.click(650, 234)
+    d.key("1")
+    d.click(650, 432)
+    d.move(1120, 540)
+    expect_pixels(d, "paint-mountains", {(650, 245): GOLD, (650, 410): INK})
+    d.key("ctrl-s")
+    d.expect_text("paint-save", "Save drawing", 2)
+    d.type("ridge\n")
+    d.expect_text("paint", "ridge.xpm", 0, threshold=92)
+    d.key("alt-f4")
+    d.wait("close Paint")
+    assert d.log().count("close Paint") == 1
+
+
+def persist(iso):
+    with tempfile.TemporaryDirectory() as tmp:
+        image = Path(tmp) / "test.raw"
+        image.write_bytes(bytes(SIZE))
+        with guest(iso, image, "paint") as d:
+            d.boot()
+            draw(d)
+            assert not any(image.read_bytes())
+            d.key("alt-1")
+            d.expect_text("paint-files", "ridge.xpm", 1)
+            d.key("home")
+            d.key("ret")
+            d.wait("drawing opened")
+            expect_pixels(d, "paint-reopen", {(676, 271): GOLD, (676, 436): INK})
+            d.key("alt-2")
+            d.type("snapshot\n")
+            d.wait("Home: saved")
+            d.type("reboot\n")
+            d.wait("desktop ready", 2)
+            d.wait("Home: restored")
+            d.key("ctrl-spc")
+            d.type("ridge")
+            d.expect_text("paint-search", "ridge.xpm", 2)
+            d.expect_text("paint-search", "Paint drawing", 0, threshold=92)
+            d.key("ret")
+            d.wait("drawing opened", 2)
+            expect_pixels(d, "paint-restored", {(676, 271): GOLD, (676, 436): INK})
+            assert "ridge" not in d.log()
+        assert b"! XPM2\n80 48 11 1\n" in image.read_bytes()
+    print("PASS Paint gestures, undo/redo, close veto, Files, Home reboot and Search", flush=True)
+
+
+def compact(iso):
+    with Desktop(iso, resolution=(800, 600), log_name="paint-small.log") as d:
+        d.boot()
+        d.key("alt-8")
+        d.key("alt-right")
+        d.move(80, 400)
+        d.expect_text("paint-small", "80 x 48", 0, threshold=92)
+        d.click(450, 270, (710, 270))
+        expect_pixels(d, "paint-small-stroke", {(568, 270): INK})
+        d.key("e")
+        d.click(568, 270)
+        d.move(120, 480)
+        expect_pixels(d, "paint-small-erase", {(568, 270): PAPER, (600, 270): INK})
+    print("PASS compact Paint snapped to minimum width and eraser")
+
+
+if __name__ == "__main__":
+    persist(sys.argv[1])
+    compact(sys.argv[2])

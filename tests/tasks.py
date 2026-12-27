@@ -67,5 +67,23 @@ def workflow(iso):
         print("PASS task list, mouse restore, unsaved close veto, cancel and close")
 
 
+def compact(iso):
+    with Desktop(iso, resolution=(800, 600), log_name="tasks-small.log") as d:
+        d.boot()
+        for i in range(1, 9):
+            d.key(f"alt-{i}")
+        d.wait("focus Paint")
+        d.key("ctrl-shift-esc")
+        d.key("alt-right")
+        d.expect_text("tasks-full", "8 open", 0, threshold=92)
+        d.expect_text("tasks-full", "Paint", 1, region=(342, 426, 440, 476))
+        d.key("up")  # wrap from Files to Paint
+        d.key("delete")
+        d.wait("close Paint")
+        d.expect_text("tasks-seven", "7 open", 0, threshold=92)
+        print("PASS eight windows and last-row close in compact Task Manager")
+
+
 if __name__ == "__main__":
     workflow(sys.argv[1])
+    compact(sys.argv[2])

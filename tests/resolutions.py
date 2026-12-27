@@ -12,7 +12,7 @@ def check(iso):
         d.boot()
         frame = d.shot("desktop")
         assert frame.getpixel((width // 2, height // 2)) == (245, 242, 236)
-        d.click(width // 2 + 112, height - 43)  # System dock icon
+        d.click(width // 2 + 84, height - 43)  # System dock icon
         d.wait("focus System")
         d.move(width - 56, height // 2)
         d.expect_text("system", f"{width} x {height}   RGB32", 1)

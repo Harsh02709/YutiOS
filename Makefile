@@ -67,6 +67,11 @@ RESOLUTIONS := 800x600 1024x768 1920x1080
 TEST_ISOS := $(addprefix $(OUT)/yuti-,$(addsuffix .iso,$(RESOLUTIONS)))
 $(TEST_ISOS): $(OUT)/yuti-%.iso: $(ISO_INPUTS)
 	sh scripts/iso.sh $(ELF) $@ $*
+.PHONY: test-snap test-paint
+test-snap: $(ISO) $(OUT)/yuti-800x600.iso
+	python3 tests/snap.py $^
+test-paint: $(ISO) $(OUT)/yuti-800x600.iso
+	python3 tests/paint.py $^
 .PHONY: test-clock
 test-clock: $(ISO) $(OUT)/yuti-800x600.iso
 	python3 tests/clock.py $^
@@ -75,8 +80,8 @@ test-resolutions: $(TEST_ISOS)
 	python3 tests/resolutions.py $^
 .PHONY: test-uefi test-exceptions
 .PHONY: test-integration test-graphics run-home test-storage test-clipboard test-search test-tasks
-test-tasks: iso
-	python3 tests/tasks.py $(ISO)
+test-tasks: $(ISO) $(OUT)/yuti-800x600.iso
+	python3 tests/tasks.py $^
 test-search: iso
 	python3 tests/search.py $(ISO)
 test-clipboard: iso
@@ -97,7 +102,7 @@ test-exceptions: iso
 # guest and some use the same default serial log.
 .PHONY: verify
 verify: iso test-unit
-	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions; do \
+	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint; do \
 		$(MAKE) --no-print-directory $$suite; \
 	done
 
@@ -111,7 +116,9 @@ CLIPBOARD := desktop/clipboard.c include/yuti/clipboard.h
 build/unit/clipboard: tests/unit/clipboard.c $(CLIPBOARD) include/yuti/fs.h include/yuti/terminal.h
 build/unit/search: tests/unit/search.c $(SNAPSHOT)
 build/unit/time: tests/unit/time.c apps/clock/time.c lib/format.c include/yuti/time.h include/yuti/platform.h include/yuti/log.h
-UNIT_SUITES := scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
+build/unit/snap: tests/unit/snap.c desktop/snap.c desktop/snap.h desktop/shell.h include/yuti/ui.h include/yuti/platform.h
+build/unit/paint: tests/unit/paint.c apps/paint/paint.c apps/dialog.h $(RAMFS) lib/format.c include/yuti/ui.h include/yuti/graphics.h include/yuti/home.h include/yuti/log.h
+UNIT_SUITES := paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
 test-unit: $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)

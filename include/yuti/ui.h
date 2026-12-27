@@ -3,7 +3,7 @@
 
 #include <yuti/platform.h>
 
-enum app { FILES, TERMINAL, SEARCH, CALCULATOR, NOTES, SYSTEM, SETTINGS, APP_COUNT };
+enum app { FILES, TERMINAL, SEARCH, CALCULATOR, NOTES, SYSTEM, SETTINGS, PAINT, APP_COUNT };
 struct rect { int x, y, w, h; };
 enum font { SMALL, BODY, BOLD, MONO, LARGE }; /* pixel heights 13, 15, 15, 14 (advance 9), 24 */
 enum color {
@@ -36,11 +36,14 @@ struct ui_event {
     char ascii;
 };
 /* Handle one event. Return false only to veto CLOSE. State persists across draws. */
+bool paint_ui(struct ui_event e);
+bool paint_recognizes(const char *path);
+bool paint_load(const char *path);
 bool calculator_ui(struct ui_event e);
 bool files_ui(struct ui_event e);
 bool notes_ui(struct ui_event e);
 bool notes_load(const char *path); /* NULL for new document, false if unsaved or invalid */
-void open_document(const char *path); /* desktop raises Notes and calls notes_load */
+void open_document(const char *path); /* routes Paint drawings and text documents */
 void open_storage(void);
 void launch(enum app app);
 void close_app(enum app app);

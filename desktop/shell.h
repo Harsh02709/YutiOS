@@ -9,7 +9,8 @@ struct application {
     int w, h, min_w, min_h;
 };
 struct window {
-    struct rect frame, saved;
+    struct rect frame, saved, floating;
+    int snapped;
     bool open, minimized, maximized;
 };
 extern const struct application apps[APP_COUNT];

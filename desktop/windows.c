@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "snap.h"
 #include <yuti/scheduler.h>
 #include <yuti/clipboard.h>
 #include <yuti/log.h>
@@ -12,7 +13,8 @@ const struct application apps[APP_COUNT] = {
     [CALCULATOR] = {"Calculator", calculator_ui, 410, 440, 380, 410},
     [NOTES] = {"Notes", notes_ui, 620, 400, 530, 340},
     [SYSTEM] = {"System", system_ui, 560, 412, 510, 390},
-    [SETTINGS] = {"Settings", settings_ui, 504, 354, 460, 340}
+    [SETTINGS] = {"Settings", settings_ui, 504, 354, 460, 340},
+    [PAINT] = {"Paint", paint_ui, 650, 415, 530, 340}
 };
 struct window windows[APP_COUNT];
 int pointer_x, pointer_y, sensitivity = 1;
@@ -22,7 +24,7 @@ static int visible;
 static enum app capture = APP_COUNT;
 static enum { CONTENT, MOVE, SIZE } operation;
 static int grab_x, grab_y;
-static bool can_hover;
+static bool can_hover, moved;
 static struct rect display;
 
 static int clamp(int value, int low, int high) {
@@ -69,6 +71,11 @@ void launch(enum app app) {
 }
 
 void open_document(const char *path) {
+    if (paint_recognizes(path)) {
+        launch(PAINT);
+        if (paint_load(path)) klog("DEBUG","drawing opened");
+        return;
+    }
     launch(NOTES);
     if (notes_load(path)) klog("DEBUG", "document opened");
 }
@@ -154,6 +161,7 @@ static void repaint(struct rect dirty) {
             dirty.x+dirty.w > r.x-12 && dirty.y+dirty.h > r.y-12)
             draw_window(order[i]);
     }
+    if (capture != APP_COUNT && operation == MOVE && moved) snap_preview(capture);
     can_hover = true;
     panels();
     cursor();
@@ -163,14 +171,21 @@ static void repaint(struct rect dirty) {
 
 static void key(struct input_event k) {
     enum app app = focused();
-    if (k.key == KEY_LALT || k.key == KEY_RALT) return;
+    /* Keep an in-progress drag bound to its original window and frame. */
+    if (capture != APP_COUNT || k.key == KEY_LALT || k.key == KEY_RALT) return;
+    if (k.repeat && (k.mods & MOD_ALT)) return;
     if ((k.mods & MOD_ALT) && k.key == KEY_C) {
-        if (!k.repeat) toggle_clock();
+        toggle_clock();
         return;
     }
     if (k.mods & MOD_ALT) {
+        if (k.key == KEY_LEFT || k.key == KEY_RIGHT || k.key == KEY_UP || k.key == KEY_DOWN) {
+            if (!menu_open && !clock_open && app != APP_COUNT)
+                snap_key(app,k.key);
+            return;
+        }
         clock_open = false;
-        if (k.ascii >= '1' && k.ascii <= '7') launch(k.ascii-'1');
+        if (k.ascii >= '1' && k.ascii < '1'+APP_COUNT) launch(k.ascii-'1');
         else if (k.key == KEY_TAB && visible > 1) launch(order[visible-2]);
         else if (app != APP_COUNT && k.key == KEY_F4) close_app(app);
         else if (app != APP_COUNT && k.key == KEY_M) minimize(app);
@@ -184,7 +199,7 @@ static void key(struct input_event k) {
     }
     if (menu_open) {
         if (k.key == KEY_ESC) menu_open = false;
-        else if (k.ascii >= '1' && k.ascii <= '7') launch(k.ascii-'1');
+        else if (k.ascii >= '1' && k.ascii < '1'+APP_COUNT) launch(k.ascii-'1');
         return;
     }
     if ((k.mods & MOD_CTRL) && k.key == KEY_SPACE) launch(SEARCH);
@@ -220,6 +235,7 @@ static void click(struct input_event mouse) {
     if (inside(control(r,0),x,y)) { close_app(app); return; }
     if (inside(control(r,1),x,y)) { maximize(app); return; }
     if (inside(control(r,2),x,y)) { minimize(app); return; }
+    moved = false;
     capture = app;
     grab_x = x-r.x;
     grab_y = y-r.y;
@@ -245,16 +261,20 @@ static void mouse_event(struct input_event e) {
         struct rect *r = &windows[app].frame;
         if (!pointer_down) {
             capture = APP_COUNT;
+            if (operation == MOVE && moved) snap_drop(app);
             if (operation == CONTENT) pointer_event(app, RELEASE, e);
             else klog("DEBUG", "%s %s %d,%d %dx%d", operation == MOVE ? "move" : "resize",
                       apps[app].name, r->x,r->y,r->w,r->h);
-        } else if (operation == MOVE) {
+        } else if (operation == MOVE && (e.dx || e.dy)) {
+            if (!moved) snap_detach(app,&grab_x);
+            moved = true;
             r->x = clamp(pointer_x-grab_x, 0, width-r->w);
             r->y = clamp(pointer_y-grab_y, BAR, height-DOCK-r->h);
-        } else if (operation == SIZE) {
+        } else if (operation == SIZE && (e.dx || e.dy)) {
+            windows[app].snapped = 0;
             r->w = clamp(pointer_x-r->x+grab_x, apps[app].min_w, width-r->x);
             r->h = clamp(pointer_y-r->y+grab_y, apps[app].min_h+TITLE, height-DOCK-r->y);
-        } else pointer_event(app, DRAG, e);
+        } else if (operation == CONTENT) pointer_event(app, DRAG, e);
     }
     if (e.wheel && !menu_open && !clock_open && focused() != APP_COUNT && under_pointer() == focused())
         pointer_event(focused(), SCROLL, e);

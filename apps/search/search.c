@@ -137,7 +137,8 @@ bool search_ui(struct ui_event e) {
         }
         if (e.action != DRAW) continue;
         if (i == selected || hovered(r)) round_box(r,7,i == selected ? RAISED : PANEL);
-        icon(NOTES,r.x+10,r.y+13,i == selected ? accent : MUTED);
+        bool drawing = paint_recognizes(hits[i].file->path);
+        icon(drawing ? PAINT : NOTES,r.x+10,r.y+13,i == selected ? accent : MUTED);
         struct rect old = clip_to((struct rect){r.x+52,r.y,r.w-64,r.h});
         const char *path = hits[i].file->path;
         int left = r.x+52;
@@ -148,7 +149,8 @@ bool search_ui(struct ui_event e) {
                 ++path;
         }
         text(left,r.y+9,BOLD,INK,path);
-        snippet((struct rect){r.x+52,r.y+33,r.w-64,20},hits[i]);
+        if (drawing) text(r.x+52,r.y+33,SMALL,MUTED,"Paint drawing    80 x 48    XPM2");
+        else snippet((struct rect){r.x+52,r.y+33,r.w-64,20},hits[i]);
         restore_clip(old);
     }
     return true;

@@ -116,7 +116,7 @@ def workflow(iso):
         assert frame.size == (1280,720)
         assert frame.getpixel((640,360)) == (245,242,236)
         assert frame.getpixel((100,90))[0] > 200
-        d.click(528,675)
+        d.click(500,675)
         d.wait("focus Terminal")
         d.move(1160,355)
         d.type("sysinfo\nmemory\ncalc 2+3*4\n")
@@ -134,7 +134,7 @@ def workflow(iso):
         d.wait("focus Terminal",2)
         d.key("alt-m")
         d.wait("minimize Terminal")
-        d.click(528,675)
+        d.click(500,675)
         d.wait("focus Terminal",3)
         d.key("alt-ret")
         d.wait("maximize Terminal")
