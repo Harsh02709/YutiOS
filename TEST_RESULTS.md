@@ -113,3 +113,13 @@ and no unresolved symbols. xorriso reported both BIOS and UEFI entries
 for the ISO. SHA-256 for the tested release ISO was
 `3828d5f6e5075b99ce2279d107b04fc32de8eeecb7f8c9bb7438a0f1f0c3cf72`.
 Rebuilt ISO timestamps can change this digest.
+
+## df7600b • Clock and Calendar
+
+Recovered finals at e8c66e1 and passed make setup and make -j4 verify
+before extending it. At df7600b the debug ISO and all twelve host suites,
+test-integration, test-clock and test-resolutions passed. Checked actual
+QEMU calendar, stopwatch and timer captures including 800x600. The mouse
+initially obscured the Open note label in the matcher, so the test moves
+the pointer away before checking text. The QEMU clock fixture uses the
+leap day 29 February 2024. The 1366-wide mode remains host-only (DISP-01).

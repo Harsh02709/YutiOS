@@ -19,3 +19,6 @@ in MASTER_PLAN.md is PLANNED.
 | Guest clipboard | INTEGRATION-TESTED | db0553d, four apps, rejected multiline command, reset |
 | Phrase search and location filters | INTEGRATION-TESTED | 5856221, shell, graphical filters, index changes and reload |
 | Task Manager in System | INTEGRATION-TESTED | effbc79, restore, close, dirty Notes veto and cancellation |
+| Clock, calendar and dated Home notes | INTEGRATION-TESTED | RTC, 12/24-hour display, leap day and Notes at 800x600 and 1280x720 |
+| Stopwatch and countdown | INTEGRATION-TESTED | Host tick fixtures and QEMU background operation, split, pause and one expiry |
+| Display sizes | INTEGRATION-TESTED | QEMU 800x600, 1024x768, 1280x720 and 1920x1080. 1366x768 HOST-TESTED only |

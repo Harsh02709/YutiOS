@@ -57,6 +57,9 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
 - Ctrl+Shift+Esc opens Task Manager in System. Inspect real frame usage,
   restore minimized applications or request a close.
 
+- Click the top-bar time or use Alt+C for daily notes, a calendar,
+  stopwatch splits and a countdown that runs while other apps have focus.
+
 Run the complete suite with `make -j4 verify`. The [walkthrough](docs/CODE_WALKTHROUGH.md)
 traces a note from the keyboard through the filesystem to a search result.
 See the [learning path](docs/LEARNING_PATH.md) for exercises and source links.

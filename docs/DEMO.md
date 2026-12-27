@@ -61,3 +61,26 @@ an edited note minimized using Alt+M. Cancel the discard prompt to verify
 the note is still present. The memory bar shows allocated physical frames
 as a share of all frames managed by the kernel. All apps share one address
 space, so memory is reported for the whole system.
+
+## Clock, calendar and daily notes
+
+Click the time in the top bar or press **Alt+C**. Tab and Shift+Tab cycle
+through Calendar, Stopwatch and Timer. Esc closes the panel. Alt+7 opens
+Settings, where Clock switches between 12-hour and 24-hour time.
+
+- Use the arrow keys to move by day or week. Page Up and Page Down change
+  months. Home or **Today** follows the current date again.
+- Select a day and press Enter or click **New note**. This creates an empty
+  Home file named YYYY-MM-DD.txt if necessary and opens it in Notes. Save
+  your edits with Ctrl+S. A dot marks the file on the calendar. Reopening
+  the day uses the same file. Its contents are searchable. Like any Home
+  file it requires an explicit snapshot on the optional disk to persist.
+- Space starts, pauses or resumes a duration. R resets it. L records a
+  stopwatch split. The last three splits are shown. Before starting the
+  timer or while paused, choose a preset or use Left/Right for seconds
+  and Up/Down for minutes. Changing the duration resets progress.
+- Switch to another app. Elapsed time keeps advancing. A finished timer
+  shows one notification even when the panel is closed. Restarting the
+  OS clears both durations.
+
+![The native Calendar panel on an 800 by 600 QEMU desktop](screenshots/calendar.png)

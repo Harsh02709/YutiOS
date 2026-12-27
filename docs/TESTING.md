@@ -25,3 +25,19 @@ checks bounded encoding and invalid records. The second injects failures
 at each operation of a multi-sector save, including partial sector writes.
 These simulate disk errors. The separate QEMU test alters disposable raw
 files with the guest stopped. It never opens your usual Home image.
+
+## Clock and display sizes
+
+`make test-clock` uses the virtual RTC set to 29 February 2024 and boots
+1280x720 and 800x600 ISOs. It checks the visible date, rollover, daily note
+round trip, Settings toggle, split and reset, background timing, one expiry,
+input returning to Terminal and shutdown. The time host suite additionally
+checks all 4,800 months in a Gregorian cycle, invalid dates, paused spans,
+counter rollover and missed polls.
+
+`make -j4 test-resolutions` builds separate Limine ISOs for 800x600,
+1024x768 and 1920x1080. It checks serial resolution, actual frame size,
+cursor, dock clicks, System display text and maximized window controls.
+Alternate builds keep separate staging directories, serial logs and captures.
+The normal ISO stays at 1280x720. The host graphics suite also covers
+1366x768, including padded stride. See [display limits](../KNOWN_BUGS.md).

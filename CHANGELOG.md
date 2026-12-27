@@ -13,3 +13,5 @@
   single-line paste in Terminal and Search.
 - Added quoted phrase matching, Home and Guides filters, a Task Manager
   view in System and a combined verification target.
+- Added a live clock and calendar with daily Home notes, stopwatch splits,
+  a countdown and tests for minimum through Full HD desktop sizes.

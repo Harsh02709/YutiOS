@@ -11,8 +11,9 @@ Home, excluding unsaved editor changes. See [Storage](docs/STORAGE.md).
 Search supports prefixes, quoted text and Home or Guides filters.
 Notes, Calculator, Terminal and Search share a guest text clipboard.
 
-The latest implementation is effbc79. See [the checkpoint](checkpoints/LATEST.md)
-and [test evidence](TEST_RESULTS.md). Build prerequisites are in
-[Build](docs/BUILD.md) and [Cloud](docs/CLOUD.md). The next priority is a
-clock and calendar. Processes, user-mode isolation, networking, permanent
-installation and physical hardware support remain outside the tested scope.
+The clock panel now includes Gregorian date navigation, dated Notes,
+stopwatch splits and a countdown. See [the checkpoint](checkpoints/LATEST.md)
+and [test evidence](TEST_RESULTS.md). Prerequisites are in [Build](docs/BUILD.md)
+and [Cloud](docs/CLOUD.md). Next comes cooperative kernel scheduling.
+All applications still run on the same kernel thread. User-mode isolation,
+networking, permanent installation and physical hardware remain future work.
