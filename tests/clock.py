@@ -115,6 +115,35 @@ def workflow(iso, resolution):
         print(f"PASS {width}x{height} 12-hour clock, split, hidden and visible timer notifications")
 
 
+def expect_notice(d, text):
+    """Check the complete small-font mask against the actual toast background."""
+    atlas = (d.out / "assets.bin").read_bytes()
+    glyphs = [(ord(c) - 32) * 1025 for c in text]
+    advance = sum(atlas[g] for g in glyphs)
+    width = advance + 4
+    rows = 19
+    expected = bytearray([50]) * (width * rows)  # green channel of RAISED
+    x = 0
+    for g in glyphs:
+        for y in range(rows):
+            for u in range(min(32, width - x)):
+                alpha = atlas[g + 1 + y*32 + u]
+                weight = alpha + (alpha >> 7)
+                i = y*width + x + u
+                expected[i] = (expected[i]*(256-weight) + 242*weight) >> 8
+        x += atlas[g]
+    # Right margin 14, horizontal padding 16, glyph overhang one pixel.
+    left = d.width - 14 - 16 - advance - 1
+    end = time.monotonic() + 4
+    while True:
+        frame = d.shot("alarm-notice")
+        actual = frame.crop((left, 58, left+width, 58+rows)).getchannel("G").tobytes()
+        if actual == expected:
+            return
+        assert time.monotonic() < end, ("alarm pixels", sum(a != b for a, b in zip(expected, actual)))
+        time.sleep(0.04)
+
+
 def alarm(iso):
     # The worker samples the real emulated RTC. Let it cross midnight with
     # Terminal in front and check a single, persistent visual reminder.
@@ -146,7 +175,7 @@ def alarm(iso):
         d.type("echo waiting\n")
         d.wait("terminal command complete")
         d.wait("wall alarm reached", timeout=60)
-        d.expect_text("alarm-notice", "Alarm reached", 0)
+        expect_notice(d, "Alarm reached")
         time.sleep(2.3)
         d.key("alt-c")
         d.expect_text("alarm-latched", "Dismiss to set another alarm", 1)

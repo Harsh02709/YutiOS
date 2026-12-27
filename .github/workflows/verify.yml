@@ -35,20 +35,27 @@ jobs:
           make setup
           make -j4 verify
       - name: Inspect synthetic guest controls
-        if: matrix.mode == 'release'
+        if: always() && matrix.mode == 'release'
         run: |
           /usr/bin/python3 - <<'PY'
           import base64
           from io import BytesIO
+          from pathlib import Path
           from PIL import Image
 
           # Compact visual checks from test inputs only.
           for name, box in [
+              ("800x600-alarm-midnight", (418, 46, 788, 508)),
+              ("800x600-alarm-notice", (610, 39, 800, 92)),
+              ("800x600-alarm-latched", (418, 46, 788, 508)),
               ("800x600-motion-off", (148, 82, 652, 474)),
               ("800x600-motion-raised", (155, 480, 645, 591)),
               ("notes-count", (435, 260, 929, 466)),
           ]:
-              with Image.open(f"build/release/{name}.png") as frame:
+              path = Path(f"build/release/{name}.png")
+              if not path.exists():
+                  continue
+              with Image.open(path) as frame:
                   buffer = BytesIO()
                   frame.crop(box).save(buffer, format="PNG")
                   print(f"::group::{name}")
