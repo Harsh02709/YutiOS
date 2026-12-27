@@ -13,3 +13,4 @@ in MASTER_PLAN.md is PLANNED.
 | Terminal, Calculator, System | INTEGRATION-TESTED | Real commands, arithmetic, live statistics |
 | Settings | BOOT-TESTED | Preferences window displayed |
 | Reboot and shutdown | INTEGRATION-TESTED | Second boot and QEMU process exit |
+| Guarded kernel data mappings and desktop buffers | INTEGRATION-TESTED | 6c2641e, BIOS and UEFI, QEMU guard and NX faults |

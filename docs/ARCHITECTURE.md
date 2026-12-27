@@ -36,3 +36,20 @@ content rectangle and copies rows using the bootloader pitch. The native
 renderer reads coverage masks generated from DejaVu and vector dock symbols.
 The original sketch is resampled during initialization. Storage, input,
 display and power behavior is targeted to the QEMU PC configuration.
+
+## Guarded kernel mappings
+
+After frame initialization the kernel checks four-level paging and EFER.NXE.
+It attaches one supervisor-only subtree to an unused PML4 entry in Limine's
+active address space. A permanent 66-frame run holds the PDPT, directory and
+64 leaf tables. The first 128 MiB at 0xffffc00000000000 is available to
+vm_alloc. Each run maps zeroed, independently allocated frames as writable,
+non-executable kernel data. Unmapped pages flank the rounded run. Adjacent
+allocations may share a guard. A software bit identifies valid run starts.
+
+vm_free removes translations and invalidates each TLB entry before releasing
+the underlying frame. The single-CPU desktop calls these functions outside
+interrupt handlers. The direct map still aliases physical memory. This
+protects access through the new addresses and leaves the existing kernel
+trust model in place. Pixel buffers now use this arena, so their memory
+counts toward physical usage and no longer appears in the heap counters.

@@ -5,3 +5,4 @@
   host-side application engines and offline QEMU tests.
 - Rendered the boot emblem, sketched eclipse wallpaper and native window
   manager. Integrated seven apps and QMP workflow tests through shutdown.
+- Added guarded, non-executable kernel data pages and exercised hardware faults in QEMU.

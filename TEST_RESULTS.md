@@ -33,3 +33,18 @@ and Settings, rebooted into the desktop then shut down. No guest NIC.
 The first text assertion missed a visible folder on a selected background.
 Fixed the host matcher and reran successfully. Search results can appear on
 prefixes before the final character is painted. No persistence claimed here.
+
+## 6c2641e • guarded virtual memory
+
+Reproduced the 327b673 baseline with make setup, test, test-uefi,
+test-exceptions and test-integration. Rebuilt with paging. Debug and
+MODE=release passed make test, test-uefi and test-exceptions. The debug
+desktop workflow passed through shutdown. An initial BIOS guest exceeded
+15 seconds with many concurrent QEMU instances and no serial output.
+Separate reruns passed. The existing #UD and #GP tests still pass.
+
+At 1280x720, the lower write, upper read and NX fetch each reached the
+real page fault handler. CR2 was 0xffffc00000000fff, 0xffffc00000385000
+and 0xffffc00000001000. Error codes were 2, 0 and 0x11 respectively.
+Each successful boot also validates HHDM aliases, rejected invalid frees,
+remapping, zeroing, free page counts and memory_check().
