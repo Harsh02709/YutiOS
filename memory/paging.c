@@ -12,11 +12,18 @@
 enum {
     ENTRIES = PAGE_SIZE / sizeof(uint64_t),
     TABLES = 64, PAGES = TABLES * ENTRIES,
-    PRESENT = 1, WRITE = 2, FIRST = 1 << 9  /* software bit in leaf entries */
+    PRESENT = 1, WRITE = 2, USER = 4, FIRST = 1 << 9  /* software bit in leaf entries */
 };
 
 static volatile uint64_t *leaf;
 static uintptr_t direct;
+static uint64_t kernel_root;
+
+static uint64_t active_root(void) {
+    uint64_t cr3;
+    __asm__ volatile("mov %%cr3, %0" : "=r"(cr3) :: "memory");
+    return cr3 & FRAME;
+}
 
 static void invalidate(uintptr_t address) {
     __asm__ volatile("invlpg (%0)" :: "r"(address) : "memory");
@@ -80,6 +87,75 @@ void *vm_alloc(size_t pages) {
     return NULL;
 }
 
+/* Disposable lower half for a one-page program and a single stack page.
+ * Track ownership separately from the tables so we never free shared
+ * upper directories or follow mutable page entries during teardown. */
+enum { ROOT, PDPT, PD, PT, CODE, STACK, PROBE_FRAMES };
+static uint64_t probe[PROBE_FRAMES];
+#define STACK_BASE (VM_PROBE_STACK_TOP - PAGE_SIZE)
+_Static_assert(VM_PROBE_CODE % PAGE_SIZE == 0 && STACK_BASE % PAGE_SIZE == 0 &&
+               VM_PROBE_CODE + 2*PAGE_SIZE <= STACK_BASE &&
+               VM_PROBE_CODE >> 21 == STACK_BASE >> 21 && STACK_BASE < (UINT64_C(1) << 47),
+               "probe needs aligned, guarded pages within one low-half PT");
+
+static void release_probe(void) {
+    for (unsigned i = PROBE_FRAMES; i-- > 0;) {
+        if (!probe[i]) continue;
+        memset((void *)(direct + probe[i]), 0, PAGE_SIZE);
+        if (!page_free(probe[i], 1))
+            panic("probe frame ownership lost");
+        probe[i] = 0;
+    }
+}
+
+static uint64_t build_probe(uint64_t active, const void *text, size_t length) {
+    if (!kernel_root || active != kernel_root || probe[ROOT] ||
+        !text || !length || length > PAGE_SIZE)
+        return 0;
+
+    uint64_t *page[PROBE_FRAMES];
+    for (unsigned i = 0; i < PROBE_FRAMES; ++i) {
+        uint64_t frame = page_alloc(1);
+        if (!frame || (frame & ~FRAME)) {
+            if (frame && !page_free(frame, 1)) panic("invalid probe frame");
+            release_probe();
+            return 0;
+        }
+        probe[i] = frame;
+        page[i] = (uint64_t *)(direct + frame);
+        memset(page[i], 0, PAGE_SIZE);
+    }
+    memcpy(page[CODE], text, length);
+
+    /* A cleared U/S bit at level four restricts the entire shared half to
+     * supervisors. Never alter Limine's entries or any shared lower table. */
+    const volatile uint64_t *kernel = (const volatile uint64_t *)(direct + kernel_root);
+    for (unsigned i = ENTRIES/2; i < ENTRIES; ++i)
+        page[ROOT][i] = kernel[i] & ~(uint64_t)USER;
+
+    const uint64_t link = PRESENT | USER | WRITE;
+    page[ROOT][VM_PROBE_CODE >> 39]            = probe[PDPT] | link;
+    page[PDPT][(VM_PROBE_CODE >> 30) & 511]   = probe[PD] | link;
+    page[PD][(VM_PROBE_CODE >> 21) & 511]     = probe[PT] | link;
+    page[PT][(VM_PROBE_CODE >> 12) & 511]     = probe[CODE] | PRESENT | USER;
+    page[PT][(STACK_BASE >> 12) & 511]        = probe[STACK] | link | NX;
+    return probe[ROOT];
+}
+
+static bool destroy_probe(uint64_t active, uint64_t root) {
+    if (!root || root != probe[ROOT] || active != kernel_root) return false;
+    release_probe();
+    return true;
+}
+
+uint64_t vm_probe_create(const void *text, size_t length) {
+    return build_probe(active_root(), text, length);
+}
+
+bool vm_probe_destroy(uint64_t root) {
+    return destroy_probe(active_root(), root);
+}
+
 static void self_test(void) {
     size_t free = memory_stats().free_pages;
     uint8_t *a = vm_alloc(2), *b = vm_alloc(1);
@@ -117,8 +193,7 @@ static void self_test(void) {
 }
 
 void paging_init(uintptr_t hhdm) {
-    uint64_t cr3, cr4;
-    __asm__ volatile("mov %%cr3, %0" : "=r"(cr3));
+    uint64_t cr4;
     __asm__ volatile("mov %%cr4, %0" : "=r"(cr4));
     if (cr4 & (1u << 12))  /* LA57 */
         panic("paging requires four levels");
@@ -128,7 +203,8 @@ void paging_init(uintptr_t hhdm) {
         panic("paging requires NX enabled");
 
     direct = hhdm;
-    volatile uint64_t *root = (volatile uint64_t *)(direct + (cr3 & FRAME));
+    kernel_root = active_root();
+    volatile uint64_t *root = (volatile uint64_t *)(direct + kernel_root);
     size_t slot = (BASE >> 39) & (ENTRIES - 1);
     if (root[slot])
         panic("paging arena conflicts with boot mappings");

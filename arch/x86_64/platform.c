@@ -1,6 +1,7 @@
 #include <yuti/platform.h>
 #include <yuti/log.h>
 #include "io.h"
+#include "trap.h"
 #include "../../drivers/input/ps2.h"
 
 struct descriptor_ptr {
@@ -24,21 +25,22 @@ struct task_state {
 _Static_assert(sizeof(struct gate) == 16, "IDT gate size");
 _Static_assert(sizeof(struct task_state) == 104, "TSS layout");
 
-/* Pushed in reverse order by vectors.asm, followed by the CPU frame. */
-struct interrupt_frame {
-    uint64_t r15, r14, r13, r12, r11, r10, r9, r8;
-    uint64_t rbp, rdi, rsi, rdx, rcx, rbx, rax;
-    uint64_t vector, error, rip, cs, flags, rsp, ss;
-};
+static _Alignas(16) struct task_state tss;
+
+void user_entry_stack(uintptr_t top) {
+    tss.rsp[0] = top;
+}
 
 extern const uintptr_t vector_table[256];
 extern void load_tables(const struct descriptor_ptr *gdtr, const struct descriptor_ptr *idtr);
-void dispatch_interrupt(const struct interrupt_frame *frame);
+void dispatch_interrupt(struct interrupt_frame *frame);
 
 static void init_tables(void) {
-    /* Ring 0 long code, flat data, then the two-word available 64-bit TSS. */
-    static _Alignas(16) uint64_t gdt[5] = {0, 0x00af9a000000ffff, 0x00cf92000000ffff};
-    static _Alignas(16) struct task_state tss;
+    /* Kernel code/data, two TSS words, then ring 3 data and long code. */
+    static _Alignas(16) uint64_t gdt[7] = {
+        0, 0x00af9a000000ffff, 0x00cf92000000ffff, 0, 0,
+        0x00cff2000000ffff, 0x00affa000000ffff
+    };
     static _Alignas(16) uint8_t fault_stack[16384];
     static _Alignas(16) struct gate idt[256];
 
@@ -58,6 +60,7 @@ static void init_tables(void) {
             .high = (uint32_t)(addr >> 32)
         };
     }
+    idt[USER_CALL].attributes = 0xee;  /* only gate callable from CPL 3 */
     struct descriptor_ptr gdtr = {sizeof gdt - 1, (uintptr_t)gdt};
     struct descriptor_ptr idtr = {sizeof idt - 1, (uintptr_t)idt};
     load_tables(&gdtr, &idtr);
@@ -112,7 +115,9 @@ static _Noreturn void exception(const struct interrupt_frame *f) {
           f->vector, f->error, f->rip, f->cs, f->flags, cr2);
 }
 
-void dispatch_interrupt(const struct interrupt_frame *f) {
+void dispatch_interrupt(struct interrupt_frame *f) {
+    if ((f->vector == USER_CALL || f->vector < PIC_BASE) && f->cs == USER_CS &&
+        probe_trap(f)) return;
     if (f->vector < PIC_BASE || f->vector >= PIC_BASE + 16)
         exception(f);
 

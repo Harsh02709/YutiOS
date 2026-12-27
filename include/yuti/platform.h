@@ -9,6 +9,7 @@
 /* Single bootstrap CPU. Call once with interrupts disabled and logging available.
  * Returns with timer and available input IRQs enabled. */
 void platform_init(void);
+void user_self_test(void); /* trusted boot image, before worker scheduling */
 uint64_t ticks(void);
 uint64_t irq_count(unsigned irq); /* PIC line 0..15 */
 void wait_ticks(uint64_t n);     /* requires interrupts enabled */

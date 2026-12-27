@@ -99,13 +99,16 @@ OVMF ?= $(firstword $(wildcard $(TOOLS)/share/OVMF/OVMF_CODE_4M.fd /usr/share/OV
 test-uefi: iso
 	test -f "$(OVMF)"
 	python3 tests/shutdown.py $(ISO) "$(OVMF)"
+.PHONY: test-privilege
+test-privilege: iso
+	python3 tests/privilege.py $(ISO)
 test-exceptions: iso
 	python3 tests/exception.py $(ISO)
 # Keep QEMU runs serial even under parallel Make. Each test starts a fresh
 # guest and some use the same default serial log.
 .PHONY: verify
 verify: iso test-unit
-	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint test-calculator; do \
+	@set -e; for suite in test-boot test-uefi test-privilege test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint test-calculator; do \
 		$(MAKE) --no-print-directory $$suite; \
 	done
 
@@ -121,11 +124,15 @@ build/unit/search: tests/unit/search.c $(SNAPSHOT)
 build/unit/time: tests/unit/time.c apps/clock/time.c lib/format.c include/yuti/time.h include/yuti/platform.h include/yuti/log.h
 build/unit/snap: tests/unit/snap.c desktop/snap.c desktop/snap.h desktop/shell.h include/yuti/ui.h include/yuti/platform.h
 build/unit/paint: tests/unit/paint.c apps/paint/paint.c apps/dialog.h $(RAMFS) lib/format.c include/yuti/ui.h include/yuti/graphics.h include/yuti/home.h include/yuti/log.h
-UNIT_SUITES := paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
+UNIT_SUITES := probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
 test-unit: $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)
 build/unit/storage: tests/unit/storage.c $(STORAGE)
+# This host test includes paging.c so the test can supply simulated CR3s.
+build/unit/probe: tests/unit/probe.c memory/allocator.c memory/paging.c include/yuti/paging.h include/yuti/memory.h include/yuti/log.h
+	@mkdir -p $(@D)
+	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude tests/unit/probe.c memory/allocator.c -o $@
 build/unit/scheduler: tests/unit/scheduler.c kernel/scheduler/workers.c $(OUT)/arch/x86_64/assembly/switch.o include/yuti/scheduler.h
 	@mkdir -p $(@D)
 	cc -std=c17 $(WARN) -O2 -fno-omit-frame-pointer -Iinclude $(filter %.c %.o,$^) -o $@

@@ -52,6 +52,7 @@ _Noreturn void kernel_main(void) {
     platform_init();
     wait_ticks(2);
     klog("INFO", "timer live, kernel ready");
+    user_self_test();
     scheduler_init();
     prepare_wallpaper();
     klog("INFO", "wallpaper ready");
