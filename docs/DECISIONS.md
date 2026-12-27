@@ -7,3 +7,9 @@
   second bootloader. Keep diagnostic text off the splash through COM1.
 - Preserve the original directive verbatim. Mutable evidence and immediate
   work live in separate files so the next session can identify changes.
+- Harsh requested a sketch instead of the initial photorealistic wallpaper.
+  Use assets/eclipse.png, an original generated illustration with a graphite
+  eclipse and amber strokes on warm paper. Preserve the sparse boot identity
+  separately. Build the font coverage atlas from DejaVu (license in assets)
+  and pack full wallpaper pixels at build time to keep PNG decoding out of
+  the kernel. At boot resample once to a cached surface.

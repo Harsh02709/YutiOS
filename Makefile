@@ -24,14 +24,15 @@ KFLAGS += -Og
 else
 $(error MODE must be release or debug)
 endif
-CSRC := $(wildcard kernel/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c)
+CSRC := $(wildcard kernel/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c graphics/*.c)
 ASM := $(wildcard arch/x86_64/*.asm)
-OBJ := $(CSRC:%.c=$(OUT)/%.o) $(ASM:%.asm=$(OUT)/%.o)
+OBJ := $(CSRC:%.c=$(OUT)/%.o) $(ASM:%.asm=$(OUT)/%.o) $(OUT)/assets.o
 QEMU = sh scripts/qemu.sh -cdrom $(ISO) -serial stdio
 
 .PHONY: all setup kernel iso run debug clean test test-boot test-unit
 all: iso
 setup:
+	python3 -c "from PIL import Image, ImageFont"
 	@for t in git make cc $(KCC) $(KLD) nasm xorriso qemu-system-x86_64 python3; do command -v $$t || exit 1; done
 	sh scripts/limine.sh
 kernel: $(ELF)
@@ -48,11 +49,24 @@ $(OUT)/%.o: %.c | $(LIMINE)/limine
 $(OUT)/%.o: %.asm
 	@mkdir -p $(@D)
 	nasm -f elf64 -g -F dwarf -Werror $< -o $@
+$(OUT)/assets.bin: scripts/assets.py assets/eclipse.png
+	@mkdir -p $(@D)
+	python3 scripts/assets.py $@
+$(OUT)/assets.o: $(OUT)/assets.bin
+	cd $(OUT) && $(KLD) -r -b binary assets.bin -o assets.o
+	$(CROSS)objcopy --rename-section .data=.rodata,alloc,load,readonly,data,contents $@
 $(ELF): $(OBJ) arch/x86_64/linker.ld
 	$(KLD) -static -z max-page-size=0x1000 -z noexecstack --fatal-warnings -T arch/x86_64/linker.ld -o $@ $(OBJ)
 	@test -z "$$(nm -u $@)"
 $(ISO): $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
 	sh scripts/iso.sh $(ELF) $@
+.PHONY: test-uefi test-exceptions
+OVMF ?= $(firstword $(wildcard $(TOOLS)/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE_4M.fd))
+test-uefi: iso
+	test -f "$(OVMF)"
+	python3 tests/boot.py $(ISO) "$(OVMF)"
+test-exceptions: iso
+	python3 tests/exception.py $(ISO)
 test: test-unit test-boot
 test-boot: iso
 	python3 tests/boot.py $(ISO)

@@ -1,0 +1,47 @@
+#ifndef YUTI_UI_H
+#define YUTI_UI_H
+
+#include <yuti/platform.h>
+
+enum app { FILES, TERMINAL, SEARCH, CALCULATOR, NOTES, SYSTEM, SETTINGS, APP_COUNT };
+struct rect { int x, y, w, h; };
+enum font { SMALL, BODY, BOLD, MONO, LARGE }; /* pixel heights 13, 15, 15, 14 (advance 9), 24 */
+enum color {
+    BG = 0x19191b, PANEL = 0x242427, RAISED = 0x323236, BORDER = 0x424244,
+    INK = 0xf5f2ec, MUTED = 0xb8b5af, DIM = 0x919194, DANGER = 0xff9382
+};
+extern uint32_t accent;
+
+bool inside(struct rect box, int x, int y);
+void fill(struct rect box, uint32_t rgb);
+void round_box(struct rect box, int radius, uint32_t rgb);
+void line(int x, int y, int x2, int y2, uint32_t rgb);
+void circle(int x, int y, int radius, uint32_t rgb);
+int measure(enum font font, const char *s);
+void text(int x, int y, enum font font, uint32_t rgb, const char *s); /* top left */
+void label(struct rect box, enum font font, uint32_t rgb, const char *s); /* centered */
+void button(struct rect box, const char *s, bool primary);
+bool hovered(struct rect box);
+struct rect clip_to(struct rect box); /* intersect and return previous clip */
+void restore_clip(struct rect previous);
+
+enum action { DRAW, KEY, CLICK, SCROLL, DRAG, RELEASE, CLOSE };
+struct ui_event {
+    enum action action;
+    struct rect area; /* absolute content area, already clipped and filled BG on draw */
+    int x, y;         /* absolute pointer, CLICK on left down */
+    int wheel;
+    enum key_code key;
+    unsigned mods;
+    char ascii;
+};
+/* Handle one event. Return false only to veto CLOSE. State persists across draws. */
+bool calculator_ui(struct ui_event e);
+bool files_ui(struct ui_event e);
+bool notes_ui(struct ui_event e);
+bool notes_load(const char *path); /* NULL for new document, false if unsaved or invalid */
+void open_document(const char *path); /* desktop raises Notes and calls notes_load */
+void launch(enum app app);
+void close_app(enum app app);
+void notify(const char *message);
+#endif

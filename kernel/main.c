@@ -1,3 +1,4 @@
+#include <yuti/graphics.h>
 #include <limine.h>
 #include <string.h>
 #include <yuti/log.h>
@@ -42,8 +43,16 @@ _Noreturn void kernel_main(void) {
     if (!display.response || !display.response->framebuffer_count) panic("no framebuffer");
     const struct limine_framebuffer *fb = display.response->framebuffers[0];
     klog("INFO", "framebuffer %lux%lux%u pitch=%lu", fb->width, fb->height, fb->bpp, fb->pitch);
+    display_init(fb);
+    splash();
+    klog("INFO", "splash presented");
     platform_init();
     wait_ticks(2);
     klog("INFO", "timer live, kernel ready");
+    prepare_wallpaper();
+    struct rect full = {0, 0, width, height};
+    wallpaper(full);
+    present(full);
+    klog("INFO", "wallpaper ready");
     for (;;) platform_idle();
 }
