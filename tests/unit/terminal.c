@@ -1,5 +1,6 @@
 #include <yuti/fs.h>
 #include <yuti/terminal.h>
+#include <yuti/xpm.h>
 
 #include <assert.h>
 #include <stdio.h>
@@ -182,6 +183,12 @@ static void test_commands(void)
     run("search in:home \"cat dog\"", "No local matches.\n");
     run("search in:docs \"cat  dog\"", "No local matches.\n");
     assert(strcmp(terminal_history(0), "rm 'my note'") == 0);
+    struct xpm_image art = {0};
+    char data[FS_TEXT_MAX + 1];
+    assert(xpm_encode(&art, data));
+    assert(fs_write("note", data) == FS_OK);
+    run("search type:paint in:home", "/home/Harsh/New folder/note\n  Paint drawing    80 x 48    XPM2\n");
+    run("search in:home type:text", "No local matches.\n");
     run("write note ''", "");
     run("cat note", "\n");
     run("rm note", "");

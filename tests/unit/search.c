@@ -1,4 +1,5 @@
 #include "filesystem/snapshot.h"
+#include <yuti/xpm.h>
 
 #include <assert.h>
 #include <stdio.h>
@@ -86,6 +87,49 @@ static void filters(void)
     assert(!search("\"blue moon/test\""));
 }
 
+static void file_types(void)
+{
+    fs_init();
+    struct xpm_image art = {0};
+    char data[FS_TEXT_MAX + 1];
+    art.pixels[0] = XPM_COLORS;
+    assert(!xpm_encode(&art, data));
+    art.pixels[0] = XPM_COLORS - 1;
+    assert(xpm_encode(&art, data));
+    assert(fs_write("ridge.txt", data) == FS_OK);
+    assert(fs_write("note.xpm", "type:paint") == FS_OK);
+    assert(fs_touch("empty") == FS_OK);
+    assert(search("in:home type:text") == 2);
+    assert(search("TyPe:PAINT") == 1 && hits[0].file->drawing);
+    assert(!hits[0].length && hits[0].offset == strlen(data));
+    assert(search("in:home ridge type:paint type:paint \"XPM2\"") == 1);
+    assert(search("in:home \"type:paint\" type:text") == 1);
+    assert(!strcmp(hits[0].file->name, "note.xpm"));
+    assert(!search("in:docs type:paint"));
+    assert(!search("type:text type:paint"));
+    assert(!search("type:paint type:text"));
+    assert(!search("type:") && !search("type:paints") && !search("type:txt"));
+
+    assert(fs_copy("ridge.txt", "copy") == FS_OK);
+    assert(fs_search("type:paint", hits, 1) == 1 && search("type:paint") == 2);
+    assert(fs_append("copy", "x") == FS_OK && search("type:paint") == 1);
+    data[strlen(data)-2] = '?';
+    assert(fs_write("ridge.txt", data) == FS_OK && !search("type:paint"));
+    assert(search("in:home type:text") == 4);
+    assert(fs_remove("ridge.txt") == FS_OK);
+    assert(xpm_encode(&art, data));
+    assert(fs_write("new", data) == FS_OK);
+    assert(fs_move("new", "photo") == FS_OK && search("type:paint photo") == 1);
+    static uint8_t saved[SNAPSHOT_MAX];
+    size_t len = snapshot_encode(saved);
+    fs_init();
+    assert(!search("type:paint"));
+    assert(snapshot_restore(saved, len));
+    assert(search("type:paint photo") == 1 && search("in:home type:text") == 3);
+    assert(fs_remove("photo") == FS_OK && fs_touch("photo") == FS_OK);
+    assert(!search("type:paint"));
+}
+
 static void boundaries(void)
 {
     fs_init();
@@ -116,6 +160,7 @@ int main(void)
 {
     phrases();
     filters();
+    file_types();
     boundaries();
-    puts("PASS exact phrases, ranking, Home and docs filters, reindexing and limits");
+    puts("PASS exact phrases, ranking, location and content type filters, reindexing and limits");
 }

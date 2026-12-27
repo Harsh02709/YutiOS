@@ -10,7 +10,7 @@ def workflow(iso):
         d.key("alt-2")
         d.type("write first.txt keyboard interrupts today\n")
         d.type("write second.txt keyboard and interrupts\n")
-        d.type('search in:home "keyboard interrupts"\n')
+        d.type('search type:text in:home "keyboard interrupts"\n')
         d.wait("terminal command complete", 3)
         d.expect_text("search-terminal", "/home/Harsh/first.txt")
         d.key("alt-f4")
@@ -33,7 +33,7 @@ def workflow(iso):
         d.wait("document opened")
         d.expect_text("search-opened", "keyboard interrupts today")
         assert "keyboard" not in d.log().split("desktop ready", 1)[1].lower()
-        print("PASS shell phrases, two scopes, mouse and keyboard selection, Notes")
+        print("PASS shell phrases and file type, two scopes, mouse and keyboard selection, Notes")
 
 
 if __name__ == "__main__":

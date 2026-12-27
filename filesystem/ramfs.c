@@ -1,4 +1,5 @@
 #include <yuti/fs.h>
+#include <yuti/xpm.h>
 #include "index.h"
 
 #include <string.h>
@@ -229,6 +230,7 @@ static enum fs_status write_text(const char *path, const char *text, enum write_
     index_remove(loc.id);
     memmove(node->data + offset, text, length + 1);
     node->entry.size = offset + length;
+    node->entry.drawing = xpm_decode(&node->entry, NULL);
     index_insert(loc.id, &node->entry);
     return FS_OK;
 }
@@ -379,7 +381,8 @@ void fs_init(void)
         {"/docs/search.txt", "Offline search indexes filenames, directories in paths and file text. "
                              "Use word prefixes together, such as search key inter. "
                              "Double quotes match an exact phrase. Limit results with in:home or in:docs. "
-                             "Press Tab in Search to switch between All, Home and Guides."}
+                             "Press Tab for location and F3 for file type. Combine type:paint "
+                             "or type:text with words or a location."}
     };
     index_reset();
     memset(nodes, 0, sizeof nodes);

@@ -6,7 +6,8 @@
 
 static char query[96];
 static int selected;
-static unsigned scope;
+static unsigned scope, file_type;
+static const char *const types[] = {"", "type:text ", "type:paint "};
 static const char *const filters[] = {"", "in:home ", "in:docs "};
 
 static void scopes(struct ui_event e) {
@@ -22,6 +23,14 @@ static void scopes(struct ui_event e) {
             round_box(tab,6,scope == i ? RAISED : PANEL);
         label(tab,SMALL,scope == i ? accent : MUTED,names[i]);
     }
+    static const char *const labels[] = {"Any file", "Text", "Paint"};
+    struct rect type = {e.area.x+244,e.area.y+79,82,28};
+    if ((e.action == CLICK && inside(type,e.x,e.y)) ||
+        (e.action == KEY && e.key == KEY_F3)) {
+        file_type = (file_type + ((e.mods & MOD_SHIFT) ? 2 : 1)) % 3;
+        selected = 0;
+    }
+    if (e.action == DRAW) button(type,labels[file_type],file_type != 0);
 }
 
 static void snippet(struct rect r, struct fs_match hit) {
@@ -64,7 +73,7 @@ bool search_ui(struct ui_event e) {
     struct rect clear = {field.x+field.w-69,field.y+9,59,34};
     if (e.action == CLOSE || (e.action == CLICK && inside(clear,e.x,e.y))) {
         query[0] = 0;
-        selected = scope = 0;
+        selected = scope = file_type = 0;
         return true;
     }
     if (e.action == KEY) {
@@ -80,8 +89,8 @@ bool search_ui(struct ui_event e) {
             }
             selected = 0;
         } else if (e.key == KEY_ESC || (e.key == KEY_L && (e.mods & MOD_CTRL))) {
-            if (!n && !scope && e.key == KEY_ESC) close_app(SEARCH);
-            selected = scope = 0;
+            if (!n && !scope && !file_type && e.key == KEY_ESC) close_app(SEARCH);
+            selected = scope = file_type = 0;
             query[0] = 0;
         } else if (e.key == KEY_BACKSPACE && n) query[--n] = 0;
         else if (e.ascii >= ' ' && e.ascii <= '~' && n+1 < sizeof query) {
@@ -93,8 +102,8 @@ bool search_ui(struct ui_event e) {
     }
     scopes(e);
     struct fs_match hits[FS_MAX_ENTRIES];
-    char terms[sizeof query + sizeof "in:home "];
-    format(terms,sizeof terms,"%s%s",filters[scope],query);
+    char terms[sizeof query + sizeof "in:home type:paint "];
+    format(terms,sizeof terms,"%s%s%s",filters[scope],types[file_type],query);
     int count = fs_search(terms, hits, FS_MAX_ENTRIES);
     if (e.action == SCROLL) selected -= e.wheel;
     if (selected >= count) selected = count - 1;
@@ -124,7 +133,7 @@ bool search_ui(struct ui_event e) {
                   *terms ? "Try a shorter word or change the filter." :
                            "Use quotes for exact phrases like \"keyboard interrupts\".");
         }
-        text(b.x+26,b.y+b.h-28,SMALL,DIM,"Tab   Filter       Up / Down   Select       Enter   Open       Esc   Clear");
+        text(b.x+26,b.y+b.h-28,SMALL,DIM,"Tab   Place     F3   Type     Up / Down   Select     Enter   Open     Esc   Clear");
     }
     int rows = (b.h-153)/62;
     int first = selected >= rows ? selected-rows+1 : 0;
@@ -137,7 +146,7 @@ bool search_ui(struct ui_event e) {
         }
         if (e.action != DRAW) continue;
         if (i == selected || hovered(r)) round_box(r,7,i == selected ? RAISED : PANEL);
-        bool drawing = paint_recognizes(hits[i].file->path);
+        bool drawing = hits[i].file->drawing;
         icon(drawing ? PAINT : NOTES,r.x+10,r.y+13,i == selected ? accent : MUTED);
         struct rect old = clip_to((struct rect){r.x+52,r.y,r.w-64,r.h});
         const char *path = hits[i].file->path;

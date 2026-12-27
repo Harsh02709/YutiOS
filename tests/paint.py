@@ -114,9 +114,18 @@ def persist(iso):
             d.wait("desktop ready", 2)
             d.wait("Home: restored")
             d.key("ctrl-spc")
+            d.move(1100, 420)
             d.type("ridge")
             d.expect_text("paint-search", "ridge.xpm", 2)
             d.expect_text("paint-search", "Paint drawing", 0, threshold=92)
+            d.key("f3")  # Text excludes the drawing
+            d.expect_text("paint-excluded", "No matches", 4)
+            d.click(590, 237)  # Cycle to Paint
+            d.move(1100, 420)
+            d.expect_text("paint-filter", "Paint drawing", 0, threshold=92)
+            d.key("shift-f3")
+            d.expect_text("paint-excluded-again", "No matches", 4)
+            d.key("f3")
             d.key("ret")
             d.wait("drawing opened", 2)
             expect_pixels(d, "paint-restored", {(676, 271): GOLD, (676, 436): INK})
@@ -136,7 +145,7 @@ def persist(iso):
             d.expect_text("paint-safe", "Home saved to disk", 1)
             assert "ridge" not in d.log()
         assert b"! XPM2\n80 48 11 1\n" in image.read_bytes()
-    print("PASS Paint gestures, undo/redo, close veto, Properties, Home reboot, Search and held Enter", flush=True)
+    print("PASS Paint gestures, undo/redo, close veto, Properties, Home reboot, Search type filters and held Enter", flush=True)
 
 
 def compact(iso):

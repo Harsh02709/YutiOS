@@ -45,12 +45,11 @@ jobs:
 
           # Compact visual checks from test inputs only.
           for name, box in [
-              ("800x600-alarm-midnight", (418, 46, 788, 508)),
-              ("800x600-alarm-notice", (610, 39, 800, 92)),
-              ("800x600-alarm-latched", (418, 46, 788, 508)),
+              ("paint-filter", (315, 105, 965, 440)),
+              ("search-guides", (315, 105, 965, 440)),
               ("800x600-motion-off", (148, 82, 652, 474)),
               ("800x600-motion-raised", (155, 480, 645, 591)),
-              ("notes-count", (435, 260, 929, 466)),
+              ("notes-count", (365, 220, 940, 510)),
           ]:
               path = Path(f"build/release/{name}.png")
               if not path.exists():

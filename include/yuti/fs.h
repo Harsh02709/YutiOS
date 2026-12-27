@@ -24,6 +24,7 @@ struct fs_entry {
     size_t size;
     bool directory;
     bool read_only;
+    bool drawing; /* Derived from validated contents on every write. */
 };
 
 struct fs_match {
@@ -62,7 +63,8 @@ enum fs_status fs_move(const char *from, const char *to);
 size_t fs_count(void);
 size_t fs_bytes(void);
 /* ASCII word prefixes and double-quoted literal substrings, highest score
- * first. All terms required. Optional in:home or in:docs restricts the tree. */
+ * first. All terms required. Combine in:home or in:docs with
+ * type:text or type:paint. Filters alone list matching files. */
 size_t fs_search(const char *query, struct fs_match *matches, size_t capacity);
 
 #endif

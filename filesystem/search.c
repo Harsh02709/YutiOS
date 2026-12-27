@@ -99,7 +99,7 @@ static bool has_prefix(struct word word, struct word prefix)
            equal_bytes(word.start, prefix.start, prefix.length);
 }
 
-enum token { END, PREFIX, PHRASE, IN_HOME, IN_DOCS, INVALID };
+enum token { END, PREFIX, PHRASE, IN_HOME, IN_DOCS, TYPE_TEXT, TYPE_PAINT, INVALID };
 
 static bool space(char c)
 {
@@ -128,13 +128,22 @@ static enum token next_term(const char *query, const char **cursor, struct word 
         *cursor = p + 1;
         return PHRASE;
     }
-    if ((p == query || space(p[-1])) &&
-        fold(p[0]) == 'i' && fold(p[1]) == 'n' && p[2] == ':') {
-        p += 3;
+    bool location = fold(p[0]) == 'i' && fold(p[1]) == 'n' && p[2] == ':';
+    bool type = fold(p[0]) == 't' && fold(p[1]) == 'y' && fold(p[2]) == 'p' &&
+                fold(p[3]) == 'e' && p[4] == ':';
+    if ((p == query || space(p[-1])) && (location || type)) {
+        p += location ? 3 : 5;
         const char *name = p;
         while (*p && !space(*p))
             ++p;
         *cursor = p;
+        if (type) {
+            if (p - name == 4 && equal_bytes(name, "text", 4))
+                return TYPE_TEXT;
+            if (p - name == 5 && equal_bytes(name, "paint", 5))
+                return TYPE_PAINT;
+            return INVALID;
+        }
         if (p - name == 4 && equal_bytes(name, "home", 4))
             return IN_HOME;
         if (p - name == 4 && equal_bytes(name, "docs", 4))
@@ -227,9 +236,10 @@ static size_t rank_prefix(struct fs_match *hit, struct word term)
 }
 
 static struct fs_match rank_file(const struct fs_entry *file, const char *query,
-                                 enum token scope)
+                                 enum token scope, enum token type)
 {
-    if ((scope == IN_HOME && !fs_in_home(file->path)) ||
+    if ((type != END && file->drawing != (type == TYPE_PAINT)) ||
+        (scope == IN_HOME && !fs_in_home(file->path)) ||
         (scope == IN_DOCS && strncmp(file->path, "/docs/", sizeof "/docs")))
         return (struct fs_match){0};
 
@@ -238,15 +248,15 @@ static struct fs_match rank_file(const struct fs_entry *file, const char *query,
     enum token kind;
     struct word term;
     while ((kind = next_term(query, &cursor, &term)) != END) {
-        if (kind == IN_HOME || kind == IN_DOCS)
+        if (kind != PREFIX && kind != PHRASE)
             continue;
         size_t best = kind == PHRASE ? rank_phrase(&hit, term) : rank_prefix(&hit, term);
         if (!best)
             return (struct fs_match){0};
         hit.score += best;
     }
-    if (!hit.score && scope != END)
-        hit.score = 1; /* A filter alone lists all files in that tree. */
+    if (!hit.score && (scope != END || type != END))
+        hit.score = 1; /* Filters alone list all matching files. */
     return hit;
 }
 
@@ -256,7 +266,7 @@ size_t fs_search(const char *query, struct fs_match *matches, size_t capacity)
         return 0;
     struct word term;
     const char *cursor = query;
-    enum token kind, scope = END;
+    enum token kind, scope = END, type = END;
     uint64_t candidates = UINT64_MAX;
     while ((kind = next_term(query, &cursor, &term)) != END) {
         if (kind == INVALID)
@@ -265,6 +275,10 @@ size_t fs_search(const char *query, struct fs_match *matches, size_t capacity)
             if (scope != END && scope != kind)
                 return 0;
             scope = kind;
+        } else if (kind == TYPE_TEXT || kind == TYPE_PAINT) {
+            if (type != END && type != kind)
+                return 0;
+            type = kind;
         } else {
             candidates &= candidates_for(term, kind);
             if (!candidates)
@@ -276,7 +290,7 @@ size_t fs_search(const char *query, struct fs_match *matches, size_t capacity)
     for (size_t id = 0; id < FS_MAX_ENTRIES; ++id) {
         if (!(candidates & (UINT64_C(1) << id)) || !documents[id])
             continue;
-        struct fs_match hit = rank_file(documents[id], query, scope);
+        struct fs_match hit = rank_file(documents[id], query, scope, type);
         if (!hit.score)
             continue;
         size_t pos = count;

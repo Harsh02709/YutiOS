@@ -133,7 +133,8 @@ verify: iso test-unit
 test: test-unit test-boot
 test-boot: iso
 	python3 tests/boot.py $(ISO)
-RAMFS := filesystem/ramfs.c filesystem/search.c include/yuti/fs.h filesystem/index.h
+RAMFS := filesystem/ramfs.c filesystem/search.c include/yuti/fs.h filesystem/index.h \
+         lib/xpm.c include/yuti/xpm.h lib/format.c include/yuti/log.h
 SNAPSHOT := $(RAMFS) filesystem/snapshot.c filesystem/snapshot.h
 STORAGE := $(SNAPSHOT) filesystem/home.c include/yuti/home.h include/yuti/ide.h include/yuti/log.h
 CLIPBOARD := desktop/clipboard.c include/yuti/clipboard.h
@@ -141,7 +142,7 @@ build/unit/clipboard: tests/unit/clipboard.c $(CLIPBOARD) include/yuti/fs.h incl
 build/unit/search: tests/unit/search.c $(SNAPSHOT)
 build/unit/time: tests/unit/time.c apps/clock/time.c lib/format.c include/yuti/time.h include/yuti/platform.h include/yuti/log.h
 build/unit/snap: tests/unit/snap.c desktop/snap.c desktop/snap.h desktop/shell.h include/yuti/ui.h include/yuti/platform.h
-build/unit/paint: tests/unit/paint.c apps/paint/paint.c apps/dialog.h $(RAMFS) lib/format.c include/yuti/ui.h include/yuti/graphics.h include/yuti/home.h include/yuti/log.h
+build/unit/paint: tests/unit/paint.c apps/paint/paint.c apps/dialog.h $(RAMFS) include/yuti/ui.h include/yuti/graphics.h include/yuti/home.h include/yuti/log.h
 # Mode-specific so switching back to debug cannot use the release user image.
 $(OUT)/unit/elf: tests/unit/elf.c kernel/elf.c $(OUT)/hello-image.o include/yuti/elf.h include/yuti/memory.h include/yuti/paging.h
 	@mkdir -p $(@D)
@@ -171,7 +172,7 @@ clean:
 	rm -rf build
 -include $(OBJ:.o=.d) $(OUT)/user/hello.d
 
-build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/paint/paint.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
+build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/paint/paint.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
 build/unit/graphics: tests/unit/graphics.c tests/unit/compositor.c desktop/compositor.c desktop/shell.h graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine
 	@mkdir -p $(@D)
 	cc -std=c17 $(WARN) -fno-builtin -Iinclude -I$(LIMINE) -O2 -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@

@@ -27,7 +27,7 @@ static const struct command commands[] = {
     {"rm", "path", 1, 1},
     {"cp", "file new-path", 2, 2},
     {"mv", "path new-path", 2, 2},
-    {"search", "[in:home|in:docs] words or \"phrase\"", 1, 1},
+    {"search", "[in:home|in:docs] [type:text|type:paint] words or \"phrase\"", 1, 1},
     {"disk", "", 0, 0},
     {"snapshot", "", 0, 0},
     {"history", "[clear]", 0, 1},
@@ -233,6 +233,10 @@ static void search(const char *query)
     for (size_t i = 0; i < count; ++i) {
         const struct fs_match *hit = &matches[i];
         print_line(hit->file->path);
+        if (hit->file->drawing) {
+            print_line("  Paint drawing    80 x 48    XPM2");
+            continue;
+        }
         if (!hit->file->size)
             continue;
         char preview[57];

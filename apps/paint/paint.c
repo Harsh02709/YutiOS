@@ -1,20 +1,9 @@
 #include "apps/dialog.h"
 #include <yuti/home.h>
+#include <yuti/xpm.h>
 
-/* Plain XPM2 keeps even a worst-case drawing within a RAM text file.
- * Read exactly this profile: 80 x 48, one symbol per pixel, fixed palette. */
-enum { W = 80, H = 48, HISTORY = 16 };
-static const uint32_t palette[] = {
-    0xfff7e9, 0x24212a, 0x78727a, 0xaf453e, 0xe87842, 0xecbb4d,
-    0x78985e, 0x25817e, 0x456897, 0x87649f, 0xd78392
-};
-static const char symbols[] = ".+-:;=*@&%$";
-enum { COLORS = sizeof symbols - 1 };
-_Static_assert(COLORS == sizeof palette / sizeof *palette, "palette symbols");
-_Static_assert(32 + COLORS * 12 + (W + 1) * H <= FS_TEXT_MAX, "XPM2 size");
-
-struct image { uint8_t pixels[W * H]; };
-static struct image history[HISTORY], pending, saved;
+enum { W = XPM_WIDTH, H = XPM_HEIGHT, COLORS = XPM_COLORS, HISTORY = 16 };
+static struct xpm_image history[HISTORY], pending, saved;
 static int current, back, forward;
 static char path[FS_PATH_MAX + 1];
 static char file[FS_TEXT_MAX + 1];
@@ -120,46 +109,14 @@ static void bucket(int start) {
     }
 }
 
-static size_t header(void) {
-    size_t n = format(file, sizeof file, "! XPM2\n%d %d %d 1\n", W, H, COLORS);
-    for (int i = 0; i < COLORS; ++i)
-        n += format(file+n, sizeof file-n, "%c c #%06x\n", symbols[i], palette[i]);
-    return n;
-}
-
-static void encode(const struct image *image) {
-    size_t n = header();
-    for (int y = 0; y < H; ++y) {
-        for (int x = 0; x < W; ++x)
-            file[n++] = symbols[image->pixels[y*W+x]];
-        file[n++] = '\n';
-    }
-    file[n] = 0;
-}
-
-static bool decode(const struct fs_entry *entry, struct image *out) {
-    if (entry->directory || strncmp(entry->text, "! XPM2\n", 7)) return false;
-    size_t n = header();
-    if (entry->size != n + (W+1)*H || memcmp(file, entry->text, n)) return false;
-    for (int y = 0; y < H; ++y) {
-        for (int x = 0; x < W; ++x) {
-            const char *symbol = strchr(symbols, entry->text[n++]);
-            if (!symbol || !*symbol) return false;
-            if (out) out->pixels[y*W+x] = (uint8_t)(symbol - symbols);
-        }
-        if (entry->text[n++] != '\n') return false;
-    }
-    return true;
-}
-
 /* A foreign XPM or a plain note with the same first line belongs in Notes.
  * Probing must leave in-progress strokes and unsaved canvases alone. */
 bool paint_recognizes(const char *name) {
     const struct fs_entry *entry;
-    return name && fs_open(name, &entry) == FS_OK && decode(entry, NULL);
+    return name && fs_open(name, &entry) == FS_OK && entry->drawing;
 }
 
-static bool read_image(const char *name, bool confirmed, const struct image *expected) {
+static bool read_image(const char *name, bool confirmed, const struct xpm_image *expected) {
     const struct fs_entry *entry;
     enum fs_status status = fs_open(name, &entry);
     if (status != FS_OK || entry->directory) {
@@ -169,13 +126,12 @@ static bool read_image(const char *name, bool confirmed, const struct image *exp
     /* Preview and discard decisions apply to a specific drawing. Recheck
      * the canonical bytes in case another app replaced it in the meantime. */
     if (expected) {
-        encode(expected);
-        if (strcmp(file,entry->text)) {
+        if (!xpm_encode(expected, file) || strcmp(file,entry->text)) {
             notify("Drawing changed. Reopen it to review the latest version.");
             return false;
         }
     }
-    if (!decode(entry, &pending)) {
+    if (!xpm_decode(entry, &pending)) {
         notify("Expected an 80 x 48 Yuti Paint XPM2 drawing");
         return false;
     }
@@ -203,7 +159,7 @@ static void save_as(void) {
 
 static void save(const char *name, bool confirmed) {
     /* Another app can edit the target while Replace is on screen.
-     * Keep an independent copy since Search also uses the XPM buffer. */
+     * Compare against the exact bytes present when we asked. */
     static char replace_text[FS_TEXT_MAX + 1];
     const struct fs_entry *entry;
     enum fs_status status = fs_open(name, &entry);
@@ -215,7 +171,10 @@ static void save(const char *name, bool confirmed) {
         return;
     }
     if (status == FS_OK) {
-        if (!confirmed) encode(&saved);
+        if (!confirmed && !xpm_encode(&saved, file)) {
+            notify("Invalid saved palette index");
+            return;
+        }
         if ((!confirmed && strcmp(path, entry->path)) ||
             strcmp(confirmed ? replace_text : file, entry->text)) {
             strcpy(replace_text, entry->text);
@@ -226,8 +185,7 @@ static void save(const char *name, bool confirmed) {
         }
     }
     if (status == FS_OK || status == FS_NOT_FOUND) {
-        encode(&history[current]);
-        status = fs_write(name, file);
+        status = xpm_encode(&history[current], file) ? fs_write(name, file) : FS_INVALID;
     }
     if (status != FS_OK) {
         if (mode != SAVE_AS) save_as();
@@ -332,7 +290,7 @@ static int edge(int index, int extent, int cells) {
     return (index*extent + cells-1)/cells;
 }
 
-static void draw_image(struct rect r, const struct image *image) {
+static void draw_image(struct rect r, const struct xpm_image *image) {
     fill((struct rect){r.x-1,r.y-1,r.w+2,r.h+2}, BORDER);
     for (int y = 0; y < H; ++y) {
         const uint8_t *row = &image->pixels[y*W];
@@ -342,7 +300,7 @@ static void draw_image(struct rect r, const struct image *image) {
             int end = x+1;
             while (end < W && row[end] == row[x]) ++end;
             int left = edge(x,r.w,W);
-            fill((struct rect){r.x+left, r.y+top, edge(end,r.w,W)-left, h}, palette[row[x]]);
+            fill((struct rect){r.x+left, r.y+top, edge(end,r.w,W)-left, h}, xpm_palette[row[x]]);
             x = end;
         }
     }
@@ -351,7 +309,7 @@ static void draw_image(struct rect r, const struct image *image) {
 /* Keep previews independent of the editing history. A preview owns its pixels
  * and canonical path so a change in another app cannot invalidate a borrow. */
 static struct {
-    struct image image;
+    struct xpm_image image;
     char name[FS_PATH_MAX+1];
     int zoom, x, y, start_x, start_y;
     bool dragging;
@@ -394,7 +352,7 @@ static void browse(bool next) {
     size_t cursor = 0;
     int direction = next ? 1 : -1;
     while ((item = fs_next(dir,&cursor))) {
-        if (!decode(item,NULL)) continue;
+        if (!item->drawing) continue;
         if (!wrap || direction*strcmp(item->path,wrap->path) < 0) wrap = item;
         if (direction*strcmp(item->path,from) > 0 &&
             (!best || direction*strcmp(item->path,best->path) < 0))
@@ -405,7 +363,7 @@ static void browse(bool next) {
         notify("No saved Paint drawings in this folder");
         return;
     }
-    decode(best,&view.image);
+    xpm_decode(best,&view.image);
     strcpy(view.name,best->path);
     reset_view();
 }
@@ -565,7 +523,7 @@ static void toolbar(struct ui_event e) {
         if (e.action == DRAW) {
             if (ink == i || hovered(r)) circle(cx,cy,14,ink == i ? accent : DIM);
             circle(cx,cy,12,ink == i || hovered(r) ? BG : BORDER);
-            circle(cx,cy,10,palette[i]);
+            circle(cx,cy,10,xpm_palette[i]);
         } else if (inside(r,e.x,e.y)) select_ink(i);
     }
     struct rect view_button = {b.x+b.w-90,b.y+b.h-41,76,30};
