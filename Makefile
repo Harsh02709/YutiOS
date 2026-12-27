@@ -72,6 +72,9 @@ test-snap: $(ISO) $(OUT)/yuti-800x600.iso
 	python3 tests/snap.py $^
 test-paint: $(ISO) $(OUT)/yuti-800x600.iso
 	python3 tests/paint.py $^
+.PHONY: test-calculator
+test-calculator: $(ISO) $(OUT)/yuti-800x600.iso
+	python3 tests/calculator.py $^
 .PHONY: test-clock
 test-clock: $(ISO) $(OUT)/yuti-800x600.iso
 	python3 tests/clock.py $^
@@ -102,7 +105,7 @@ test-exceptions: iso
 # guest and some use the same default serial log.
 .PHONY: verify
 verify: iso test-unit
-	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint; do \
+	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint test-calculator; do \
 		$(MAKE) --no-print-directory $$suite; \
 	done
 

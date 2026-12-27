@@ -41,7 +41,8 @@ class Desktop(Guest):
                       for down in (True, True, False)))
 
     def type(self, text):
-        names = {" ": "spc", ".": "dot", "/": "slash", "\n": "ret", "-": "minus",
+        names = {"(": "shift-9", ")": "shift-0",
+                 " ": "spc", ".": "dot", "/": "slash", "\n": "ret", "-": "minus",
                  "+": "shift-equal", "*": "shift-8", '"': "shift-apostrophe", ":": "shift-semicolon"}
         for c in text:
             self.key(names.get(c, c))

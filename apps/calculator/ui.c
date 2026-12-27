@@ -4,9 +4,9 @@
 #include <yuti/log.h>
 #include <yuti/ui.h>
 
-enum mode { BASIC, ADVANCED, PROGRAMMER };
+enum mode { BASIC, SCIENTIFIC, PROGRAMMER };
 enum { ROWS = 6, HISTORY = 6 };
-static const char *const tabs[] = { "Standard", "Advanced", "Programmer", "History" };
+static const char *const tabs[] = { "Standard", "Scientific", "Programmer", "History" };
 static const char *const memory_keys[] = { "MC", "MR", "M-", "M+" };
 static const char *const basic[ROWS][4] = {
     { "AC", "CE", "%", "Del" },
@@ -16,7 +16,14 @@ static const char *const basic[ROWS][4] = {
     { "1", "2", "3", "+" },
     { "0", ".", "Ans", "=" },
 };
-static const char *const extra[ROWS] = { "sqrt", "cbrt", "^", "!", "pi", "abs" };
+static const char *const science[ROWS][3] = {
+    { "sin", "cos", "tan" },
+    { "asin", "acos", "atan" },
+    { "ln", "log", "exp" },
+    { "sqrt", "cbrt", "^" },
+    { "pi", "e", "!" },
+    { "abs", "Rad", "Deg" },
+};
 static const char *const programmer[ROWS][6] = {
     { "0x", "0b", "0o", "AC", "CE", "Del" },
     { "A", "B", "C", "(", ")", "~" },
@@ -28,12 +35,14 @@ static const char *const programmer[ROWS][6] = {
 
 struct calculation {
     char expr[256], value[64];
+    enum mode mode;
+    bool degrees;
 };
 
 /* One calculator window per desktop. History and memory live until reboot. */
 static struct {
     enum mode mode;
-    bool result, history;
+    bool result, history, degrees;
     char input[256], error[64], memory[64];
     struct calculation log[HISTORY];
     unsigned count;
@@ -103,7 +112,7 @@ static void recall(const char *value) {
 
 static void calculate(const char *key) {
     char value[64];
-    if (!calc_eval(*calc.input ? calc.input : "0", value)) {
+    if (!calc_eval_angle(*calc.input ? calc.input : "0", calc.degrees, value)) {
         strcpy(calc.error, value);
         return;
     }
@@ -122,10 +131,38 @@ static void calculate(const char *key) {
     if (calc.count < HISTORY)
         ++calc.count;
     memmove(calc.log + 1, calc.log, (calc.count - 1) * sizeof calc.log[0]);
+    calc.log[0].mode = calc.mode;
+    calc.log[0].degrees = calc.degrees;
     strcpy(calc.log[0].expr, calc.input);
     strcpy(calc.log[0].value, value);
     strcpy(calc.input, value);
     calc.result = true;
+}
+
+static bool uses_angle(const char *expr) {
+    return strstr(expr, "sin") || strstr(expr, "cos") || strstr(expr, "tan");
+}
+
+static void set_angle(bool degrees) {
+    if (calc.degrees == degrees) return;
+    /* Reopen a displayed trig expression for a new preview. The original
+     * evaluation and its unit remain available in History. */
+    if (calc.result && calc.count && uses_angle(calc.log[0].expr)) {
+        strcpy(calc.input, calc.log[0].expr);
+        calc.result = false;
+    }
+    calc.degrees = degrees;
+    *calc.error = 0;
+}
+
+static bool function_key(const char *key) {
+    static const char *const names[] = {
+        "sin", "cos", "tan", "asin", "acos", "atan",
+        "ln", "log", "exp", "sqrt", "cbrt", "abs"
+    };
+    for (unsigned i = 0; i < sizeof names / sizeof *names; ++i)
+        if (!strcmp(key, names[i])) return true;
+    return false;
 }
 
 static void press(const char *key) {
@@ -158,14 +195,19 @@ static void press(const char *key) {
         recall(calc.count ? calc.log[0].value : "0");
     } else if (!strcmp(key, "M+") || !strcmp(key, "M-") || !strcmp(key, "=")) {
         calculate(key);
-    } else if (!strcmp(key, "sqrt") || !strcmp(key, "cbrt") || !strcmp(key, "abs")) {
-        char expression[264];
+    } else if (!strcmp(key, "Rad") || !strcmp(key, "Deg")) {
+        set_angle(*key == 'D');
+    } else if (function_key(key)) {
         if (calc.result) {
+            /* A finished decimal result occupies fewer than 64 bytes. */
+            char expression[72];
             format(expression, sizeof expression, "%s(%s)", key, calc.input);
             strcpy(calc.input, expression);
             calc.result = false;
         } else {
-            append(!strcmp(key, "sqrt") ? "sqrt(" : !strcmp(key, "abs") ? "abs(" : "cbrt(");
+            char prefix[8];
+            format(prefix, sizeof prefix, "%s(", key);
+            append(prefix);
         }
     } else {
         append(!strcmp(key, "xor") ? " xor " : key);
@@ -186,6 +228,8 @@ static void copy_result(void) {
 static void keyboard(struct ui_event e) {
     if (e.key == KEY_C && (e.mods & MOD_CTRL)) {
         copy_result();
+    } else if (e.key == KEY_D && (e.mods & MOD_CTRL)) {
+        if (!e.repeat) set_angle(!calc.degrees);
     } else if (e.key == KEY_TAB) {
         calc.mode = (calc.mode + 1) % 3;
         calc.history = false;
@@ -221,11 +265,16 @@ static void aligned(struct rect box, enum font font, uint32_t color, const char 
 static void display(struct rect area) {
     const char *shown = *calc.input ? calc.input : "0";
     char preview[64], note[72] = "";
-    if (!calc.result && *calc.input && calc_eval(calc.input, preview) && strcmp(preview, calc.input))
+    if (!calc.result && *calc.input && calc_eval_angle(calc.input, calc.degrees, preview) && strcmp(preview, calc.input))
         format(note, sizeof note, "= %s", preview);
     bool failed = *calc.error;
     const char *small = failed ? shown : calc.result && calc.count ? calc.log[0].expr : note;
-    aligned((struct rect){area.x, area.y, area.w, 19}, BODY, MUTED, small);
+    int indent = 0;
+    if (calc.mode == SCIENTIFIC || uses_angle(shown) || uses_angle(small)) {
+        text(area.x, area.y+1, SMALL, accent, calc.degrees ? "DEG" : "RAD");
+        indent = 42;
+    }
+    aligned((struct rect){area.x+indent, area.y, area.w-indent, 19}, BODY, MUTED, small);
     if (failed)
         shown = calc.error;
     enum font face = measure(LARGE, shown) <= area.w ? LARGE : BOLD;
@@ -236,6 +285,13 @@ static void display(struct rect area) {
 static void keycap(struct rect box, const char *key) {
     if (!strcmp(key, "=")) {
         button(box, key, true);
+        return;
+    }
+    if (!strcmp(key, "Rad") || !strcmp(key, "Deg")) {
+        bool active = calc.degrees == (*key == 'D');
+        round_box(box, 6, active ? RAISED : hovered(box) ? BORDER : PANEL);
+        label(box, SMALL, active ? accent : MUTED, key);
+        if (active) fill((struct rect){box.x+9,box.y+box.h-4,box.w-18,2},accent);
         return;
     }
     bool digit = *key >= '0' && *key <= '9' && !key[1];
@@ -272,6 +328,8 @@ static void history(struct ui_event e, struct rect keys, struct rect bar) {
     for (unsigned i = 0; i < calc.count; ++i) {
         struct rect row = cell(keys, 0, 1, (int)i, HISTORY, 3);
         if (e.action == CLICK && inside(row, e.x, e.y)) {
+            calc.mode = calc.log[i].mode;
+            calc.degrees = calc.log[i].degrees;
             strcpy(calc.input, calc.log[i].expr);
             calc.result = calc.history = false;
             *calc.error = 0;
@@ -280,9 +338,13 @@ static void history(struct ui_event e, struct rect keys, struct rect bar) {
         if (e.action == DRAW) {
             round_box(row, 5, hovered(row) ? RAISED : PANEL);
             int split = row.x + row.w - 12 - measure(BOLD, calc.log[i].value);
-            struct rect old = clip_to((struct rect){row.x + 10, row.y, split - row.x - 22, row.h});
-            int y = row.y + (row.h - 15) / 2;
-            text(row.x + 10, y, BODY, MUTED, calc.log[i].expr);
+            int x = row.x + 10, y = row.y + (row.h - 15) / 2;
+            if (uses_angle(calc.log[i].expr)) {
+                text(x, y+1, SMALL, accent, calc.log[i].degrees ? "DEG" : "RAD");
+                x += 42;
+            }
+            struct rect old = clip_to((struct rect){x, row.y, split - x - 12, row.h});
+            text(x, y, BODY, MUTED, calc.log[i].expr);
             restore_clip(old);
             text(split, y, BOLD, INK, calc.log[i].value);
         }
@@ -349,13 +411,13 @@ bool calculator_ui(struct ui_event e) {
         format(value, sizeof value, "M  %s", calc.memory);
         aligned((struct rect){x + 180, bar.y + 6, width - 184, 20}, SMALL, accent, value);
     }
-    int cols = calc.mode == PROGRAMMER ? 6 : calc.mode == ADVANCED ? 5 : 4;
+    int cols = calc.mode == PROGRAMMER ? 6 : calc.mode == SCIENTIFIC ? 7 : 4;
     for (int row = 0; row < ROWS; ++row) {
         for (int col = 0; col < cols; ++col) {
             struct rect box = cell(keys, col, cols, row, ROWS, 5);
             const char *key = calc.mode == PROGRAMMER ? programmer[row][col]
-                            : calc.mode == ADVANCED && !col ? extra[row]
-                            : basic[row][col - (calc.mode == ADVANCED)];
+                            : calc.mode == SCIENTIFIC && col < 3 ? science[row][col]
+                            : basic[row][col - (calc.mode == SCIENTIFIC ? 3 : 0)];
             if (e.action == DRAW)
                 keycap(box, key);
             else if (inside(box, e.x, e.y)) {

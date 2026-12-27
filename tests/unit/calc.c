@@ -13,7 +13,82 @@ static void check(const char *expr, const char *expected) {
     }
 }
 
+static void degrees(const char *expr, const char *expected) {
+    char out[64];
+    bool ok = calc_eval_angle(expr, true, out);
+    if (ok != (expected != NULL) || (ok && strcmp(out, expected)) || !out[0]) {
+        fprintf(stderr, "degrees '%s' returned '%s', expected '%s'\n",
+                expr, out, expected ? expected : "error");
+        assert(0);
+    }
+}
+
+static void scientific(void) {
+    check("exp(0)", "1");
+    check("exp(1)", "2.718282");
+    check("exp(-1)", "0.367879");
+    check("exp(-14.508657)", "0.000001");
+    check("exp(-14.508658)", "0");
+    check("exp(-9223372036854.775807)", "0");
+    check("exp(29.852761)", "9223364498482.624091");
+    check("exp(29.852762)", NULL);
+    check("exp(9223372036854.775807)", NULL);
+    check("ln(1)", "0");
+    check("ln(2)", "0.693147");
+    check("ln(.000001)", "-13.815511");
+    check("ln(9223372036854.775807)", "29.852762");
+    check("log(0.01)", "-2");
+    check("log10 (1000)", "3");
+    check("ln(exp(2))", "2");
+    check("ln(-1)", NULL);
+    check("log(0)", NULL);
+    check("exp()", NULL);
+    check("ex", NULL);
+
+    check("sin(pi/6)", "0.5");
+    check("sin(pi/2)", "1");
+    check("cos(pi)", "-1");
+    check("tan(-pi/4)", "-1");
+    check("tan(pi/2)", NULL);
+    check("tan(-1.570796)", NULL);
+    check("tan(1.570795)", "753695.995174");
+    check("sin(9223372036854.775807)", "0.003852");
+    check("cos(-9223372036854.775807)", "0.999993");
+    check("tan(8600964705694.760989)", "-941426.547619");
+    check("asin(-1)", "-1.570796");
+    check("acos(1)", "0");
+    check("atan(1)", "0.785398");
+    check("atan(-9223372036854.775807)", "-1.570796");
+    check("asin(-1.000001)", NULL);
+    check("acos(1.000001)", NULL);
+    check("atan(1/0)", NULL);
+    check("sin 0", NULL);
+    check("cos(0", NULL);
+
+    degrees("sin(30)", "0.5");
+    degrees("cos(-60)", "0.5");
+    degrees("sin(-450)", "-1");
+    degrees("tan(45+90)", "-1");
+    degrees("tan(90)", NULL);
+    degrees("tan(-270)", NULL);
+    degrees("tan(89.999999)", "57295779.513082");
+    degrees("tan(90.000001)", "-57295779.513082");
+    degrees("sin(9223372036854.775807)", "0.816901");
+    degrees("asin(.5)", "30");
+    degrees("acos(-.5)", "120");
+    degrees("atan(-1)", "-45");
+    degrees("asin(.999999)", "89.918972");
+    degrees("acos(-1)", "180");
+    degrees("atan(9223372036854.775807)", "90");
+    degrees("sin(acos(0))", "1");
+    degrees("atan(1)+asin(.5)", "75");
+    degrees("acos(-2)", NULL);
+    check("sin(30)", "-0.988032"); /* a UI evaluation never changes shell units */
+    assert(!calc_eval_angle("sin(0)", true, NULL));
+}
+
 int main(void) {
+    scientific();
     /* Section 28 acceptance cases */
     check("2 + 3 * 4", "14");
     check("(2 + 3) * 4", "20");
@@ -82,6 +157,6 @@ int main(void) {
     limit[255] = 0;
     check(limit, "0");
     check(NULL, NULL);
-    puts("calc: arithmetic, roots, powers, factorial, bitwise, bounds and errors passed");
+    puts("calc: arithmetic, scientific functions, degrees, radians, bitwise and bounds passed");
     return 0;
 }
