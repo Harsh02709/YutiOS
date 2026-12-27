@@ -96,10 +96,18 @@ def workflow(iso, resolution):
         assert d.log().count("countdown completed") == 1
         d.key("r")
         d.expect_text("timer-reset", "00:00:04", 4, similarity=0.99)
+        # A second expiry while visible must update the panel and the toast.
+        d.key("left")
+        d.key("left")
+        d.key("ret")
+        d.wait("countdown completed", 2)
+        d.expect_text("timer-visible", "Time is up", 1, threshold=92)
+        d.expect_text("timer-visible", "Timer finished", 0)
+        assert d.log().count("countdown completed") == 2
         d.click(20, 275)
         d.type("shutdown\n")
         assert d.proc.wait(timeout=10) == 0 and "Shutdown via" in d.log()
-        print(f"PASS {width}x{height} 12-hour clock, split, background timer, one notification and reset")
+        print(f"PASS {width}x{height} 12-hour clock, split, hidden and visible timer notifications")
 
 
 if __name__ == "__main__":

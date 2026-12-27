@@ -79,7 +79,7 @@ static void bar(void) {
     if (hovered(region) || clock_open) fill(region,RAISED);
     struct rtc_time time;
     char clock[32] = "Clock";
-    if (rtc_read(&time) && valid_rtc(&time)) {
+    if (clock_read(&time)) {
         char stamp[16];
         format_time(stamp,sizeof stamp,&time,clock_24,false);
         const char *m = month_name(time.month);

@@ -1,4 +1,5 @@
 #include "shell.h"
+#include <yuti/scheduler.h>
 #include <yuti/clipboard.h>
 #include <yuti/log.h>
 #include <yuti/terminal.h>
@@ -266,6 +267,7 @@ _Noreturn void desktop(void) {
     clipboard_clear();
     terminal_init();
     home_init();
+    clock_start();
     if (home_state() != HOME_RAM && home_state() != HOME_RESTORED)
         notify(home_message());
     repaint(display);
@@ -274,7 +276,8 @@ _Noreturn void desktop(void) {
     for (;;) {
         struct input_event e;
         int x = pointer_x, y = pointer_y;
-        bool full = clock_poll(ticks());
+        worker_yield();
+        bool full = clock_expired();
         while (input_poll(&e)) {
             if (e.type == INPUT_MOUSE) {
                 full |= pointer_down || e.buttons || e.wheel || visible || menu_open || clock_open;

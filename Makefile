@@ -24,8 +24,8 @@ KFLAGS += -Og
 else
 $(error MODE must be release or debug)
 endif
-CSRC := $(wildcard kernel/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c graphics/*.c desktop/*.c filesystem/*.c apps/*/*.c)
-ASM := $(wildcard arch/x86_64/*.asm)
+CSRC := $(wildcard kernel/*.c kernel/scheduler/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c graphics/*.c desktop/*.c filesystem/*.c apps/*/*.c)
+ASM := $(wildcard arch/x86_64/*.asm arch/x86_64/assembly/*.asm)
 OBJ := $(CSRC:%.c=$(OUT)/%.o) $(ASM:%.asm=$(OUT)/%.o) $(OUT)/assets.o
 QEMU = sh scripts/qemu.sh -cdrom $(ISO) -serial stdio
 
@@ -111,11 +111,14 @@ CLIPBOARD := desktop/clipboard.c include/yuti/clipboard.h
 build/unit/clipboard: tests/unit/clipboard.c $(CLIPBOARD) include/yuti/fs.h include/yuti/terminal.h
 build/unit/search: tests/unit/search.c $(SNAPSHOT)
 build/unit/time: tests/unit/time.c apps/clock/time.c lib/format.c include/yuti/time.h include/yuti/platform.h include/yuti/log.h
-UNIT_SUITES := time search clipboard snapshot storage files graphics memory runtime input terminal calc
+UNIT_SUITES := scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
 test-unit: $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)
 build/unit/storage: tests/unit/storage.c $(STORAGE)
+build/unit/scheduler: tests/unit/scheduler.c kernel/scheduler/workers.c $(OUT)/arch/x86_64/assembly/switch.o include/yuti/scheduler.h
+	@mkdir -p $(@D)
+	cc -std=c17 $(WARN) -O2 -fno-omit-frame-pointer -Iinclude $(filter %.c %.o,$^) -o $@
 build/unit/input: tests/unit/input.c drivers/input/decode.c drivers/input/decode.h include/yuti/platform.h
 build/unit/terminal: tests/unit/terminal.c $(STORAGE) tests/unit/no_disk.c apps/terminal/terminal.c include/yuti/terminal.h
 build/unit/calc: tests/unit/calc.c apps/calculator/eval.c include/yuti/calc.h

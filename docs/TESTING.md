@@ -41,3 +41,14 @@ cursor, dock clicks, System display text and maximized window controls.
 Alternate builds keep separate staging directories, serial logs and captures.
 The normal ISO stays at 1280x720. The host graphics suite also covers
 1366x768, including padded stride. See [display limits](../KNOWN_BUGS.md).
+
+## Cooperative scheduling
+
+The scheduler host test links the same NASM switch as the kernel with
+a controlled tick source. It checks register preservation, first-entry ABI,
+capacity, failed allocation, sleep across wrap, ordering and 128 reuse
+cycles. At boot two guarded probe workers must bring the physical page
+count back to its starting value. The exception suite additionally checks
+the low guard of Clock's stack. Use Ctrl+Shift+Esc then W for the live
+worker table. The task test checks updating counts and read-only behavior.
+The clock test checks a second countdown with the panel visible.

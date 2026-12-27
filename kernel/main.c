@@ -1,4 +1,5 @@
 #include <yuti/graphics.h>
+#include <yuti/scheduler.h>
 #include <limine.h>
 #include <string.h>
 #include <yuti/log.h>
@@ -51,6 +52,7 @@ _Noreturn void kernel_main(void) {
     platform_init();
     wait_ticks(2);
     klog("INFO", "timer live, kernel ready");
+    scheduler_init();
     prepare_wallpaper();
     klog("INFO", "wallpaper ready");
     desktop();

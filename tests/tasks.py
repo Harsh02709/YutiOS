@@ -1,7 +1,34 @@
-"""Exercise the real window table, including a veto from minimized Notes."""
+"""Exercise read-only kernel workers, app switching and close vetoes."""
 import sys
+import time
 
 from desktop import Desktop
+
+
+def check_workers(d):
+    # The only other visible window is Terminal. System opens at (386,139).
+    d.key("w")
+    d.expect_text("workers", "Kernel workers", 4)
+    d.expect_text("workers", "Desktop", 1, region=(496, 300, 610, 333))
+    d.expect_text("workers", "running", 0, threshold=92, region=(604, 300, 706, 333))
+    first = d.expect_text("workers", "Clock", 1, region=(496, 332, 610, 365))
+    counter = (756, 335, 922, 359)
+    d.key("delete")
+    d.key("ret")
+    # Verify the Clock worker still runs and the live view refreshes.
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline:
+        time.sleep(0.25)
+        frame = d.shot("workers-live")
+        if frame.crop(counter).tobytes() != first.crop(counter).tobytes():
+            break
+    else:
+        raise AssertionError("Clock switch count failed to refresh")
+    d.expect_text("workers-live", "Clock", 1, region=(496, 332, 610, 365))
+    assert "close Terminal" not in d.log()
+    d.click(714, 211)  # Apps (W)
+    d.expect_text("tasks-again", "Restore", 1)
+    print("PASS worker names, state, live switches and read-only controls", flush=True)
 
 
 def workflow(iso):
@@ -16,6 +43,7 @@ def workflow(iso):
         d.wait("focus System")
         d.move(1120, 390)
         d.expect_text("tasks", "Restore", 1)
+        check_workers(d)
         d.click(805, 330)  # Second row, Notes
         d.wait("focus Notes", 2)
         d.expect_text("tasks-restored", "preserve487")

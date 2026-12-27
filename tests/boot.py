@@ -82,7 +82,7 @@ class Guest:
         self.wait("timer live, kernel ready")
         self.wait("desktop ready")
         for token in ["kernel entry", "memory ready:", "paging ready: 4 levels",
-                      "framebuffer ", "keyboard=ready",
+                      "scheduler ready: cooperative", "framebuffer ", "keyboard=ready",
                       "mouse=wheel", "GDT TSS IDT PIC ready"]:
             assert token in self.log(), self.log()
         assert self.log().count("kernel entry") == 1

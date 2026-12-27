@@ -76,3 +76,27 @@ to decide. No per-process scheduling or resource accounting exists yet.
 The QEMU PC power path checks the PIIX4 function at PCI 00:01.3 and reads
 the firmware-configured power I/O base. The PM1 control register is four
 bytes above that base. Shutdown tests require the emulator process to exit.
+
+## Cooperative kernel workers
+
+The boot CPU becomes worker 1 (Desktop) after the PIT starts. Two short-lived
+probe workers verify the ABI and reclaim their stacks. The Clock worker
+samples CMOS once a second and checks countdown expiry on each waking tick.
+The desktop yields before handling input. It consumes the worker's cached
+time and one-shot expiry flag and owns all painting and notifications.
+
+The fixed eight-slot table in kernel/scheduler/workers.c holds scheduling
+state. Advancing to the next ready slot takes at most eight checks. Sleep
+uses unsigned elapsed ticks so a single counter wrap during a wait is safe.
+Returning from a worker marks it finished. The next stack frees its guarded
+32 KiB mapping. The permanent desktop stays runnable and uses HLT to wait
+for interrupts. A blocking foreground handler delays other workers until
+the next yield. There is no timer-driven preemption.
+
+The NASM switch saves RBP, RBX and R12 through R15 on the outgoing stack.
+Saving RSP therefore captures both those six registers and the return
+address. A new zeroed stack ends with the same seven-word frame. Its first
+return reaches worker_entry, which calls C with the SysV alignment. The
+kernel uses integer registers only. IRQ entry preserves the interrupted
+context independently. Scheduling is forbidden inside handlers or with
+interrupts disabled. All workers share CR3, kernel privilege and memory.

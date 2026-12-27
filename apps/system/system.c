@@ -3,29 +3,70 @@
 #include <yuti/home.h>
 #include <yuti/memory.h>
 #include <yuti/log.h>
+#include <yuti/scheduler.h>
 
-static bool tasks;
+static enum { OVERVIEW, APPLICATIONS, WORKERS } view;
 
 void open_tasks(void) {
-    tasks = true;
+    view = APPLICATIONS;
     launch(SYSTEM);
+}
+
+/* Kernel IDs and application slots are separate namespaces. This view
+ * reads a scheduler snapshot and never dispatches any window actions. */
+static void workers_view(struct rect b) {
+    struct worker_info workers[WORKER_LIMIT];
+    size_t count = worker_list(workers);
+    int x = b.x+26, right = b.x+b.w-26, y = b.y+98;
+    text(x,b.y+22,LARGE,INK,"Kernel workers");
+    text(x,b.y+63,BODY,MUTED,"Cooperative scheduler   /   Read only");
+    text(x,y,SMALL,DIM,"ID");
+    text(x+94,y,SMALL,DIM,"WORKER");
+    text(x+202,y,SMALL,DIM,"STATE");
+    text(right-measure(SMALL,"SWITCHES"),y,SMALL,DIM,"SWITCHES");
+    line(x,y+22,right,y+22,BORDER);
+    for (size_t i = 0; i < count; ++i) {
+        char id[12], switches[24];
+        format(id,sizeof id,"%u",workers[i].id);
+        format(switches,sizeof switches,"%lu",workers[i].switches);
+        int top = y+32+30*(int)i;
+        text(x,top,SMALL,accent,id);
+        struct rect previous = clip_to((struct rect){x+94,top,102,22});
+        text(x+94,top,BODY,INK,workers[i].name);
+        restore_clip(previous);
+        text(x+202,top,SMALL,MUTED,workers[i].state);
+        text(right-measure(SMALL,switches),top,SMALL,INK,switches);
+    }
 }
 
 bool system_ui(struct ui_event e) {
     struct rect b = e.area;
     struct rect toggle = {b.x+b.w-166,b.y+17,140,34};
+    struct rect workers = {toggle.x-118,toggle.y,110,34};
     if (e.action == CLOSE) {
-        tasks = false;
+        view = OVERVIEW;
         return true;
     }
-    if (e.action == DRAW)
-        button(toggle,tasks ? "Overview" : "Task Manager",false);
+    if (e.action == DRAW) {
+        button(toggle,view == OVERVIEW ? "Task Manager" : "Overview",false);
+        if (view != OVERVIEW)
+            button(workers,view == WORKERS ? "Apps (W)" : "Workers (W)",false);
+    }
+    if (view != OVERVIEW && ((e.action == CLICK && inside(workers,e.x,e.y)) ||
+                             (e.action == KEY && e.key == KEY_W))) {
+        view = view == WORKERS ? APPLICATIONS : WORKERS;
+        return true;
+    }
     if ((e.action == CLICK && inside(toggle,e.x,e.y)) ||
-        (e.action == KEY && (e.key == KEY_TAB || (tasks && e.key == KEY_ESC)))) {
-        tasks = !tasks;
+        (e.action == KEY && (e.key == KEY_TAB || (view != OVERVIEW && e.key == KEY_ESC)))) {
+        view = view == OVERVIEW ? APPLICATIONS : OVERVIEW;
         return true;
     }
-    if (tasks) {
+    if (view == WORKERS) {
+        if (e.action == DRAW) workers_view(b);
+        return true;
+    }
+    if (view == APPLICATIONS) {
         tasks_view(e);
         return true;
     }

@@ -2,6 +2,7 @@
 #include <yuti/fs.h>
 #include <yuti/log.h>
 #include <yuti/time.h>
+#include <yuti/scheduler.h>
 
 /* The popup owns input while visible. Its durations outlive the popup,
  * and only the monotonic tick counter contributes to them. */
@@ -19,13 +20,38 @@ struct rect clock_area(void) {
     return (struct rect){width-WIDTH-12, BAR+10, WIDTH, HEIGHT};
 }
 
-static bool today(struct rtc_time *date) {
-    return rtc_read(date) && valid_rtc(date);
+/* Only the worker reads CMOS for the desktop. Cooperative dispatch means
+ * the UI can copy the entire sample and consume the expiry without a lock. */
+static struct rtc_time sample;
+static bool available, expired;
+
+static void clock_worker(void *unused) {
+    (void)unused;
+    uint64_t last = ticks()-TICKS_PER_SECOND;
+    for (;;) {
+        uint64_t now = ticks();
+        if (now-last >= TICKS_PER_SECOND) {
+            available = rtc_read(&sample) && valid_rtc(&sample);
+            last = now;
+        }
+        if (timer_poll(&countdown,now)) expired = true;
+        worker_sleep(1);
+    }
+}
+
+void clock_start(void) {
+    if (!worker_start("Clock",clock_worker,NULL)) panic("could not start clock");
+    worker_yield();  /* collect the initial sample before the first repaint */
+}
+
+bool clock_read(struct rtc_time *date) {
+    if (available) *date = sample;
+    return available;
 }
 
 static void select_today(void) {
     struct rtc_time date;
-    if (today(&date)) {
+    if (clock_read(&date)) {
         year = date.year;
         month = date.month;
         day = date.day;
@@ -40,8 +66,9 @@ void toggle_clock(void) {
     klog("DEBUG", "clock panel %s", clock_open ? "opened" : "closed");
 }
 
-bool clock_poll(uint64_t now) {
-    if (!timer_poll(&countdown, now)) return false;
+bool clock_expired(void) {
+    if (!expired) return false;
+    expired = false;
     notify("Timer finished");
     klog("INFO", "countdown completed");
     return true;
@@ -73,7 +100,7 @@ static void face(int x, int y, const struct rtc_time *date) {
 static void header(struct rect b) {
     static const char *days[] = {"Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"};
     struct rtc_time date;
-    if (!today(&date)) {
+    if (!clock_read(&date)) {
         text(b.x+PAD,b.y+16,LARGE,INK,"Clock unavailable");
         text(b.x+PAD,b.y+49,SMALL,MUTED,"Stopwatch and timer still work");
         return;
@@ -178,7 +205,7 @@ static void calendar(struct ui_event e) {
             label((struct rect){x+col*48,y+37,48,24},SMALL,DIM,week[col]);
     }
     struct rtc_time date;
-    bool current = today(&date) && year == date.year && month == date.month;
+    bool current = clock_read(&date) && year == date.year && month == date.month;
     unsigned first = first_weekday(year,month);
     unsigned last = month_days(year,month);
     for (unsigned d = 1; d <= last; d++) {

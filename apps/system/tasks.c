@@ -16,7 +16,7 @@ static void activate(enum app app, bool close)
             selected = APP_COUNT;
             return;
         }
-        /* Notes can veto a close. Raise its prompt even if minimized. */
+        /* An app can veto a close. Raise its prompt even if minimized. */
     }
     launch(app);
 }
@@ -38,7 +38,6 @@ static void resources(struct rect b, int count)
     }
 }
 
-/* The System window's minimum height fits all seven application rows. */
 void tasks_view(struct ui_event e)
 {
     enum app list[APP_COUNT];
@@ -71,11 +70,15 @@ void tasks_view(struct ui_event e)
         resources(b,count);
         text(b.x+26,b.y+b.h-27,SMALL,DIM,"Up / Down   Select        Enter   Switch        Delete   Close");
     }
+    /* Keep eight rows and the shortcut hint visible at the minimum size. */
+    int step = (b.h-135)/count;
+    if (step > 36) step = 36;
     for (int i = 0; i < count; ++i) {
         enum app app = list[i];
-        struct rect row = {b.x+16,b.y+101+36*i,b.w-32,34};
-        struct rect focus = {row.x+row.w-163,row.y+3,84,28};
-        struct rect close = {row.x+row.w-73,row.y+3,67,28};
+        struct rect row = {b.x+16,b.y+101+step*i,b.w-32,step-2};
+        int mid = row.y+row.h/2;
+        struct rect focus = {row.x+row.w-163,mid-14,84,28};
+        struct rect close = {row.x+row.w-73,mid-14,67,28};
         if (e.action == CLICK && inside(row,e.x,e.y)) {
             selected = app;
             if (inside(focus,e.x,e.y))
@@ -88,9 +91,9 @@ void tasks_view(struct ui_event e)
             continue;
         if (selected == app || hovered(row))
             round_box(row,6,PANEL);
-        icon(app,row.x+5,row.y+1,selected == app ? accent : MUTED);
-        text(row.x+46,row.y+9,BODY,selected == app ? accent : INK,apps[app].name);
-        text(row.x+174,row.y+10,SMALL,MUTED,windows[app].minimized ? "Minimized" :
+        icon(app,row.x+5,mid-16,selected == app ? accent : MUTED);
+        text(row.x+46,mid-8,BODY,selected == app ? accent : INK,apps[app].name);
+        text(row.x+174,mid-7,SMALL,MUTED,windows[app].minimized ? "Minimized" :
              focused() == app ? "Focused" : "Open");
         if (app != SYSTEM) {
             button(focus,windows[app].minimized ? "Restore" : "Switch",false);

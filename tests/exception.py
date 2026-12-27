@@ -85,3 +85,8 @@ if __name__ == "__main__":
     test_exception(sys.argv[1], 0x018a, 14, 0, "exception-upper.log",
                    f"{pixels} + ((width * height * 4 + 4095) & -4096)")
     test_exception(sys.argv[1], None, 14, 0x11, "exception-nx.log", pixels)
+
+    # The cooperative Clock worker owns the first non-desktop stack. Probe
+    # its low guard from the desktop stack so #PF itself has space to run.
+    stack = "(unsigned long)'workers.c'::workers[1].stack"
+    test_exception(sys.argv[1], 0x0188, 14, 2, "exception-stack.log", f"{stack} - 1")
