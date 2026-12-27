@@ -1,0 +1,71 @@
+.DEFAULT_GOAL := all
+MODE ?= debug
+OUT := build/$(MODE)
+ISO := $(OUT)/yuti.iso
+ELF := $(OUT)/yuti.elf
+LIMINE := .deps/limine
+TOOLS := $(CURDIR)/.deps/tools/usr
+ifneq ($(wildcard $(TOOLS)/bin),)
+export PATH := $(TOOLS)/bin:$(PATH)
+export LD_LIBRARY_PATH := $(TOOLS)/lib/x86_64-linux-gnu
+export QEMU_MODULE_DIR := $(TOOLS)/lib/x86_64-linux-gnu/qemu
+endif
+
+KCC := $(CROSS)gcc
+KLD := $(CROSS)ld
+WARN := -Wall -Wextra -Werror
+KFLAGS := -std=c17 $(WARN) -Iinclude -I. -I$(LIMINE) -ffreestanding -m64 -mcmodel=kernel \
+          -mno-red-zone -mgeneral-regs-only -fno-stack-protector -fno-pie -fno-pic \
+          -fno-asynchronous-unwind-tables -fno-omit-frame-pointer -MMD -MP -g
+ifeq ($(MODE),release)
+KFLAGS += -O2
+else ifeq ($(MODE),debug)
+KFLAGS += -Og
+else
+$(error MODE must be release or debug)
+endif
+CSRC := $(wildcard kernel/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c)
+ASM := $(wildcard arch/x86_64/*.asm)
+OBJ := $(CSRC:%.c=$(OUT)/%.o) $(ASM:%.asm=$(OUT)/%.o)
+QEMU = sh scripts/qemu.sh -cdrom $(ISO) -serial stdio
+
+.PHONY: all setup kernel iso run debug clean test test-boot test-unit
+all: iso
+setup:
+	@for t in git make cc $(KCC) $(KLD) nasm xorriso qemu-system-x86_64 python3; do command -v $$t || exit 1; done
+	sh scripts/limine.sh
+kernel: $(ELF)
+iso: $(ISO)
+run: iso
+	$(QEMU)
+debug: iso
+	$(QEMU) -S -gdb tcp:127.0.0.1:1234
+$(LIMINE)/limine:
+	sh scripts/limine.sh
+$(OUT)/%.o: %.c | $(LIMINE)/limine
+	@mkdir -p $(@D)
+	$(KCC) $(KFLAGS) -c $< -o $@
+$(OUT)/%.o: %.asm
+	@mkdir -p $(@D)
+	nasm -f elf64 -g -F dwarf -Werror $< -o $@
+$(ELF): $(OBJ) arch/x86_64/linker.ld
+	$(KLD) -static -z max-page-size=0x1000 -z noexecstack --fatal-warnings -T arch/x86_64/linker.ld -o $@ $(OBJ)
+	@test -z "$$(nm -u $@)"
+$(ISO): $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
+	sh scripts/iso.sh $(ELF) $@
+test: test-unit test-boot
+test-boot: iso
+	python3 tests/boot.py $(ISO)
+test-unit: build/unit/memory build/unit/runtime build/unit/input build/unit/terminal build/unit/calc
+	@set -e; for t in $^; do $$t; done
+build/unit/input: tests/unit/input.c drivers/input/decode.c drivers/input/decode.h include/yuti/platform.h
+build/unit/terminal: tests/unit/terminal.c $(wildcard filesystem/*.c) apps/terminal/terminal.c include/yuti/fs.h include/yuti/terminal.h filesystem/index.h
+build/unit/calc: tests/unit/calc.c apps/calculator/eval.c include/yuti/calc.h
+build/unit/memory: tests/unit/memory.c memory/allocator.c include/yuti/memory.h
+build/unit/runtime: tests/unit/runtime.c lib/format.c lib/string.c include/yuti/log.h include/string.h
+build/unit/%:
+	@mkdir -p $(@D)
+	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude -I. $(filter %.c,$^) -o $@
+clean:
+	rm -rf build
+-include $(OBJ:.o=.d)

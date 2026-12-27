@@ -1,0 +1,91 @@
+"""Boot a fresh offline QEMU guest. Timeouts or incomplete serial output fail."""
+import json
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+
+class Guest:
+    def __init__(self, iso, firmware=None):
+        self.iso = Path(iso).resolve()
+        self.out = self.iso.parent
+        self.firmware = firmware
+        self.serial = self.out / ("uefi.log" if firmware else "serial.log")
+
+    def __enter__(self):
+        self.tmp = tempfile.TemporaryDirectory(dir=self.out)
+        path = Path(self.tmp.name) / "qmp"
+        self.serial.write_text("")
+        cmd = ["sh", "scripts/qemu.sh", "-cdrom", str(self.iso), "-display", "none",
+               "-serial", f"file:{self.serial}", "-qmp", f"unix:{path},server=on,wait=off"]
+        if self.firmware:
+            cmd += ["-drive", f"if=pflash,format=raw,readonly=on,file={self.firmware}"]
+        self.sock = socket.socket(socket.AF_UNIX)
+        self.sock.settimeout(10)
+        self.proc = subprocess.Popen(cmd)
+        try:
+            for _ in range(200):
+                try:
+                    self.sock.connect(str(path))
+                    break
+                except (FileNotFoundError, ConnectionRefusedError):
+                    self.check()
+                    time.sleep(0.05)
+            self.stream = self.sock.makefile("rb")
+            assert "QMP" in json.loads(self.stream.readline())
+            self.call("qmp_capabilities")
+            return self
+        except BaseException:
+            self.__exit__()
+            raise
+
+    def __exit__(self, *args):
+        if hasattr(self, "stream"):
+            self.stream.close()
+        self.sock.close()
+        if self.proc.poll() is None:
+            self.proc.terminate()
+            self.proc.wait(timeout=5)
+        self.tmp.cleanup()
+
+    def log(self):
+        return self.serial.read_text(errors="replace")
+
+    def check(self):
+        if self.proc.poll() is not None or "[PANIC]" in self.log():
+            raise RuntimeError(f"guest failed: {self.proc.returncode}\n{self.log()}")
+
+    def wait(self, marker, count=1, timeout=15):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            self.check()
+            if self.log().count(marker) >= count:
+                return
+            time.sleep(0.04)
+        raise TimeoutError(f"waiting for {marker!r}\n{self.log()}")
+
+    def call(self, cmd, **args):
+        self.sock.sendall(json.dumps({"execute": cmd, "arguments": args}).encode() + b"\n")
+        while True:
+            msg = json.loads(self.stream.readline())
+            if "error" in msg:
+                raise RuntimeError(msg)
+            if "return" in msg:
+                return msg["return"]
+
+    def boot(self):
+        self.wait("timer live, kernel ready")
+        for token in ["kernel entry", "memory ready:", "framebuffer ", "keyboard=ready",
+                      "mouse=wheel", "GDT TSS IDT PIC ready"]:
+            assert token in self.log(), self.log()
+        assert self.log().count("kernel entry") == 1
+
+
+if __name__ == "__main__":
+    with Guest(*sys.argv[1:]) as guest:
+        guest.boot()
+        print(guest.log(), end="")
+        print("PASS QEMU boot")
