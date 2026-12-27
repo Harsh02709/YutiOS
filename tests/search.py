@@ -79,6 +79,32 @@ def workflow(iso):
         assert "marker" not in d.log()
         print("PASS Search preview, match positioning, scrolling, deletion, Back and Open")
 
+        d.key("ctrl-spc")
+        d.key("ctrl-l")
+        d.type("in:docs keybaord")
+        d.expect_text("search-typo", "Enter   Try suggestion", 0, threshold=77)
+        d.key("ret")
+        d.expect_text("search-corrected", "in:docs Keyboard", 1)
+        d.expect_text("search-corrected", "docs/interrupts.txt", 2)
+        d.key("ctrl-l")
+        d.type("in:home keybaord")
+        d.expect_text("search-hidden", "Try a shorter word", 1, threshold=92)
+        # Add a matching candidate in the active scope without touching
+        # the query. The old miss must be invalidated on return.
+        d.key("alt-2")
+        d.type("write bird.txt keyboard lesson\n")
+        d.wait("terminal command complete", 6)
+        d.type("index\n")
+        d.wait("terminal command complete", 7)
+        d.expect_text("index-size", "bytes for postings and file pointers")
+        d.key("ctrl-spc")
+        d.expect_text("search-hint", "Enter   Try suggestion", 0, threshold=77)
+        d.click(640, 415)
+        d.move(1100, 420)
+        d.expect_text("search-accepted", "bird.txt", 2)
+        assert "keybaord" not in d.log()
+        print("PASS offline spelling, filters, cache invalidation, mouse acceptance and index size")
+
 
 if __name__ == "__main__":
     workflow(sys.argv[1])

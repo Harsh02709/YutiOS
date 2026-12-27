@@ -29,6 +29,7 @@ static const struct command commands[] = {
     {"cp", "file new-path", 2, 2},
     {"mv", "path new-path", 2, 2},
     {"search", "[in:home|in:docs] [type:text|type:paint] words or \"phrase\"", 1, 1},
+    {"index", "", 0, 0},
     {"disk", "", 0, 0},
     {"snapshot", "", 0, 0},
     {"history", "[clear]", 0, 1},
@@ -226,9 +227,15 @@ static enum fs_status cat(const char *path)
 static void search(const char *query)
 {
     struct fs_match matches[FS_MAX_ENTRIES];
-    size_t count = fs_search(query, matches, COUNT(matches));
+    struct fs_hint hint;
+    size_t count = fs_search_hint(query, matches, COUNT(matches), &hint);
     if (!count) {
         print_line("No local matches.");
+        if (hint.length) {
+            terminal_output("Did you mean ");
+            terminal_output(hint.word);
+            print_line("?");
+        }
         return;
     }
     for (size_t i = 0; i < count; ++i) {
@@ -308,6 +315,16 @@ void terminal_execute(const char *line)
         print_line("Try help <command>. Use disk to check Home storage.");
     } else if (strcmp(name, "echo") == 0) {
         print_line(n ? join(args, n) : "");
+    } else if (strcmp(name, "index") == 0) {
+        struct fs_index_stats stats = fs_index_stats();
+        number(stats.files);
+        terminal_output(" files indexed, ");
+        number(stats.used);
+        terminal_output(" of ");
+        number(stats.buckets);
+        print_line(" prefix buckets in use");
+        number(stats.bytes);
+        print_line(" bytes for postings and file pointers");
     } else if (strcmp(name, "disk") == 0) {
         terminal_output("RAM: ");
         number(fs_count());

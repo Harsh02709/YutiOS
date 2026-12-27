@@ -210,6 +210,7 @@ static void test_commands(void)
     run("bogus", "Unknown command. Type help for commands.\n");
     assert(!terminal_complete("c"));
     assert(strcmp(terminal_complete("mk"), "mkdir") == 0);
+    run("search in:docs keybaord", "No local matches.\nDid you mean Keyboard?\n");
     run("history clear", "");
     assert(!terminal_history(0));
     run("echo hi", "hi\n");

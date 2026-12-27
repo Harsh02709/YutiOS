@@ -7,6 +7,13 @@
 
 static char query[96];
 static int selected;
+static struct {
+    uint64_t revision;
+    char terms[sizeof query + sizeof "in:home type:paint "];
+    struct fs_match hits[FS_MAX_ENTRIES];
+    struct fs_hint hint;
+    int count;
+} results;
 static unsigned scope, file_type;
 static const char *const types[] = {"", "type:text ", "type:paint "};
 static const char *const filters[] = {"", "in:home ", "in:docs "};
@@ -68,6 +75,43 @@ static void snippet(struct rect r, struct fs_match hit) {
     restore_clip(old);
 }
 
+/* A list, preview and pointer motion can all redraw the same query.
+ * Recheck the generation before using any borrowed result. */
+static void lookup(void) {
+    char terms[sizeof results.terms];
+    format(terms,sizeof terms,"%s%s%s",filters[scope],types[file_type],query);
+    uint64_t revision = fs_index_revision();
+    if (revision == results.revision && !strcmp(terms,results.terms)) return;
+    results.revision = revision;
+    strcpy(results.terms,terms);
+    results.count = (int)fs_search_hint(terms,results.hits,FS_MAX_ENTRIES,&results.hint);
+}
+
+static bool offer(struct ui_event e) {
+    const struct fs_hint *hint = &results.hint;
+    size_t n = strlen(query), length = strlen(hint->word);
+    if (!length || hint->length > n || n-hint->length+length >= sizeof query) return false;
+    /* Generated filter tokens precede the editable part of the query. */
+    size_t prefix = strlen(results.terms)-n;
+    if (hint->offset < prefix || hint->offset+hint->length > prefix+n) return false;
+    struct rect b = e.area;
+    char choice[48];
+    format(choice,sizeof choice,"Try %s",hint->word);
+    int w = measure(BODY,choice)+44;
+    if (w < 150) w = 150;
+    struct rect box = {b.x+(b.w-w)/2,b.y+b.h/2+40,w,36};
+    if (e.action == DRAW) {
+        button(box,choice,true);
+    } else if ((e.action == CLICK && inside(box,e.x,e.y)) ||
+               (e.action == KEY && (e.key == KEY_ENTER || e.key == KEY_NUM_ENTER))) {
+        size_t i = hint->offset-prefix;
+        memmove(query+i+length,query+i+hint->length,n-i-hint->length+1);
+        memcpy(query+i,hint->word,length);
+        selected = 0;
+    }
+    return true;
+}
+
 bool search_ui(struct ui_event e) {
     struct rect b = e.area;
     struct rect field = {b.x+22,b.y+19,b.w-44,52};
@@ -76,7 +120,8 @@ bool search_ui(struct ui_event e) {
         e.key == KEY_ENTER || e.key == KEY_NUM_ENTER || e.key == KEY_F3)) return true;
     if (e.action == CLOSE || (!preview_active() && e.action == CLICK && inside(clear,e.x,e.y))) {
         preview_close();
-        query[0] = 0;
+        memset(&results,0,sizeof results);
+        memset(query,0,sizeof query);
         selected = scope = file_type = 0;
         return true;
     }
@@ -95,7 +140,8 @@ bool search_ui(struct ui_event e) {
         } else if (e.key == KEY_ESC || (e.key == KEY_L && (e.mods & MOD_CTRL))) {
             if (!n && !scope && !file_type && e.key == KEY_ESC) close_app(SEARCH);
             selected = scope = file_type = 0;
-            query[0] = 0;
+            memset(query,0,sizeof query);
+            memset(&results,0,sizeof results);
         } else if (e.key == KEY_BACKSPACE && n) query[--n] = 0;
         else if (e.ascii >= ' ' && e.ascii <= '~' && n+1 < sizeof query) {
             query[n] = e.ascii;
@@ -105,10 +151,10 @@ bool search_ui(struct ui_event e) {
         if (e.key == KEY_BACKSPACE || e.ascii >= ' ') selected = 0;
     }
     if (!preview_active()) scopes(e);
-    struct fs_match hits[FS_MAX_ENTRIES];
-    char terms[sizeof query + sizeof "in:home type:paint "];
-    format(terms,sizeof terms,"%s%s%s",filters[scope],types[file_type],query);
-    int count = fs_search(terms, hits, FS_MAX_ENTRIES);
+    lookup();
+    struct fs_match *hits = results.hits;
+    const char *terms = results.terms;
+    int count = results.count;
     if (preview_active() && preview_event(e,hits,count,&selected)) return true;
     if (e.action == SCROLL) selected -= e.wheel;
     if (selected >= count) selected = count - 1;
@@ -121,6 +167,7 @@ bool search_ui(struct ui_event e) {
         open_document(hits[selected].file->path);
         return true;
     }
+    bool suggested = !count && offer(e);
     if (e.action == DRAW) {
         round_box(field,10,RAISED);
         icon(SEARCH,field.x+12,field.y+10,accent);
@@ -138,11 +185,14 @@ bool search_ui(struct ui_event e) {
         if (!count) {
             label((struct rect){b.x,b.y+b.h/2-6,b.w,40}, LARGE, INK,
                   *terms ? "No matches" : "Find a note, file or topic");
-            label((struct rect){b.x,b.y+b.h/2+38,b.w,30},BODY,MUTED,
-                  *terms ? "Try a shorter word or change the filter." :
-                           "Use quotes for exact phrases like \"keyboard interrupts\".");
+            if (!suggested)
+                label((struct rect){b.x,b.y+b.h/2+38,b.w,30},BODY,MUTED,
+                      *terms ? "Try a shorter word or change the filter." :
+                               "Use quotes for exact phrases like \"keyboard interrupts\".");
         }
-        text(b.x+26,b.y+b.h-28,SMALL,DIM,"Tab   Place     F3   Type     F2   Preview     Enter   Open     Esc   Clear");
+        text(b.x+26,b.y+b.h-28,SMALL,DIM, suggested ?
+             "Tab   Place     F3   Type     Enter   Try suggestion     Esc   Clear" :
+             "Tab   Place     F3   Type     F2   Preview     Enter   Open     Esc   Clear");
     }
     int rows = (b.h-153)/62;
     int first = selected >= rows ? selected-rows+1 : 0;

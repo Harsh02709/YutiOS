@@ -48,8 +48,8 @@ jobs:
               ("paint-filter", (315, 105, 965, 440)),
               ("preview-guide", (315, 105, 965, 571)),
               ("preview-paint", (315, 105, 965, 571)),
-              ("800x600-preview-compact", (4, 40, 514, 516)),
-              ("800x600-results-compact", (4, 40, 514, 516)),
+              ("search-typo", (315, 105, 965, 571)),
+              ("search-accepted", (315, 105, 965, 571)),
               ("wc-full", (310, 139, 970, 537)),
               ("elf-return", (310, 139, 970, 537)),
           ]:

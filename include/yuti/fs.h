@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #define FS_HOME "/home/Harsh"
 #define FS_MAX_ENTRIES 64
@@ -66,5 +67,17 @@ size_t fs_bytes(void);
  * first. All terms required. Combine in:home or in:docs with
  * type:text or type:paint. Filters alone list matching files. */
 size_t fs_search(const char *query, struct fs_match *matches, size_t capacity);
+
+/* For a miss on a single unquoted word, return an optional one-edit
+ * spelling suggestion. The byte range indexes the original query. */
+struct fs_hint { size_t offset, length; char word[33]; };
+size_t fs_search_hint(const char *query, struct fs_match *matches, size_t capacity,
+                      struct fs_hint *hint);
+
+/* The desktop may reuse matches while this revision stays the same.
+ * Check it on the desktop thread before dereferencing cached hits. */
+uint64_t fs_index_revision(void);
+struct fs_index_stats { size_t files, used, buckets, bytes; };
+struct fs_index_stats fs_index_stats(void);
 
 #endif

@@ -156,8 +156,65 @@ static void boundaries(void)
     assert(!search(query));
 }
 
+static void suggestion(const char *query, const char *word)
+{
+    struct fs_hint hint;
+    size_t n = fs_search_hint(query, hits, FS_MAX_ENTRIES, &hint);
+    assert(n == search(query));
+    assert(!strcmp(hint.word, word));
+    if (*word) {
+        assert(!n && hint.length && hint.offset + hint.length <= strlen(query));
+        char fixed[128];
+        size_t length = strlen(word);
+        assert(strlen(query)+length < sizeof fixed);
+        memcpy(fixed, query, hint.offset);
+        memcpy(fixed+hint.offset, word, length);
+        strcpy(fixed+hint.offset+length, query+hint.offset+hint.length);
+        assert(search(fixed) > 0);
+    } else assert(!hint.length);
+}
+
+static void hints(void)
+{
+    fs_init();
+    struct fs_index_stats before = fs_index_stats();
+    assert(before.files && before.used && before.used <= before.buckets);
+    assert(before.bytes == before.buckets*sizeof(uint64_t) + FS_MAX_ENTRIES*sizeof(void *));
+    uint64_t rev = fs_index_revision();
+    suggestion("in:docs keybaord", "Keyboard");
+    suggestion("KEYBORD type:text in:docs", "Keyboard");
+    suggestion("in:docs keyboaard", "Keyboard");
+    suggestion("keybozrd", "Keyboard");
+    suggestion("keyboard", "");
+    suggestion("keybaord interrupts", "");
+    suggestion("\"keybaord\"", "");
+    suggestion("in:docs in:home keybaord", "");
+    suggestion("in:home keybaord", "");
+    suggestion("type:paint keybaord", "");
+    suggestion("keybrad", "");
+    suggestion("key", "");
+    assert(fs_index_revision() == rev);
+
+    assert(fs_write("quartz.txt", "bluebird") == FS_OK);
+    assert(fs_index_stats().files == before.files+1 && fs_index_revision() != rev);
+    suggestion("in:home quatrz", "quartz");
+    suggestion("type:text bluebrd", "bluebird");
+    suggestion("in:docs bluebrd", "");
+    rev = fs_index_revision();
+    assert(fs_move("quartz.txt", "ruby") == FS_OK && fs_index_revision() != rev);
+    suggestion("in:home quatrz", "");
+    rev = fs_index_revision();
+    assert(fs_write("ruby", "sparrow") == FS_OK && fs_index_revision() != rev);
+    suggestion("bluebrd", "");
+    suggestion("sparrwo", "sparrow");
+    assert(fs_remove("ruby") == FS_OK);
+    assert(fs_index_stats().files == before.files);
+    suggestion("sparrwo", "");
+}
+
 int main(void)
 {
+    hints();
     phrases();
     filters();
     file_types();

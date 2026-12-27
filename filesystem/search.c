@@ -11,6 +11,21 @@
 _Static_assert(FS_MAX_ENTRIES <= 64, "posting bits must fit in a uint64_t");
 static uint64_t postings[BUCKETS];
 static const struct fs_entry *documents[FS_MAX_ENTRIES];
+static uint64_t revision;
+
+uint64_t fs_index_revision(void) { return revision; }
+
+struct fs_index_stats fs_index_stats(void)
+{
+    struct fs_index_stats stats = {
+        .buckets = BUCKETS, .bytes = sizeof postings + sizeof documents
+    };
+    for (size_t i = 0; i < BUCKETS; ++i)
+        if (postings[i]) ++stats.used;
+    for (size_t i = 0; i < FS_MAX_ENTRIES; ++i)
+        if (documents[i]) ++stats.files;
+    return stats;
+}
 
 struct word {
     const char *start;
@@ -63,12 +78,14 @@ static void update_field(const char *field, uint64_t bit, bool insert)
 
 void index_reset(void)
 {
+    ++revision;
     memset(postings, 0, sizeof postings);
     memset(documents, 0, sizeof documents);
 }
 
 void index_insert(size_t id, const struct fs_entry *entry)
 {
+    ++revision;
     if (entry->directory)
         return;
     documents[id] = entry;
@@ -78,6 +95,7 @@ void index_insert(size_t id, const struct fs_entry *entry)
 
 void index_remove(size_t id)
 {
+    ++revision;
     if (documents[id]) {
         update_field(documents[id]->path, UINT64_C(1) << id, false);
         update_field(documents[id]->text, UINT64_C(1) << id, false);
@@ -235,13 +253,57 @@ static size_t rank_prefix(struct fs_match *hit, struct word term)
     return best;
 }
 
+static bool allowed(const struct fs_entry *file, enum token scope, enum token type)
+{
+    return (type == END || file->drawing == (type == TYPE_PAINT)) &&
+           (scope != IN_HOME || fs_in_home(file->path)) &&
+           (scope != IN_DOCS || !strncmp(file->path, "/docs/", sizeof "/docs"));
+}
+
+/* Once the first differing character is found, each possible single
+ * edit has a fixed suffix to verify. No distance matrix or allocation. */
+static bool one_edit(struct word a, struct word b)
+{
+    if (a.length > b.length) return one_edit(b, a);
+    if (b.length - a.length > 1) return false;
+    size_t i = 0;
+    while (i < a.length && lowercase(a.start[i]) == lowercase(b.start[i])) ++i;
+    if (a.length < b.length)
+        return equal_bytes(a.start+i, b.start+i+1, a.length-i);
+    if (i == a.length) return false;
+    if (equal_bytes(a.start+i+1, b.start+i+1, a.length-i-1)) return true;
+    return i+1 < a.length && lowercase(a.start[i]) == lowercase(b.start[i+1]) &&
+           lowercase(a.start[i+1]) == lowercase(b.start[i]) &&
+           equal_bytes(a.start+i+2, b.start+i+2, a.length-i-2);
+}
+
+static void suggest(struct word term, enum token scope, enum token type,
+                    struct fs_hint *hint)
+{
+    if (term.length < 4 || term.length > 32) return;
+    /* Prefer a matching filename. Ignore XPM palette syntax and rows.
+     * Only offer words from files the active filters allow. */
+    for (int body = 0; body <= 1; ++body) {
+        for (size_t id = 0; id < FS_MAX_ENTRIES; ++id) {
+            const struct fs_entry *file = documents[id];
+            if (!file || !allowed(file,scope,type) || (body && file->drawing)) continue;
+            const char *cursor = body ? file->text : file->name;
+            struct word w;
+            while (next_word(&cursor,&w)) {
+                if (w.length >= sizeof hint->word || !one_edit(term,w)) continue;
+                memcpy(hint->word,w.start,w.length);
+                hint->word[w.length] = 0;
+                hint->length = term.length;
+                return;
+            }
+        }
+    }
+}
+
 static struct fs_match rank_file(const struct fs_entry *file, const char *query,
                                  enum token scope, enum token type)
 {
-    if ((type != END && file->drawing != (type == TYPE_PAINT)) ||
-        (scope == IN_HOME && !fs_in_home(file->path)) ||
-        (scope == IN_DOCS && strncmp(file->path, "/docs/", sizeof "/docs")))
-        return (struct fs_match){0};
+    if (!allowed(file,scope,type)) return (struct fs_match){0};
 
     struct fs_match hit = {.file = file, .offset = file->size};
     const char *cursor = query;
@@ -260,13 +322,17 @@ static struct fs_match rank_file(const struct fs_entry *file, const char *query,
     return hit;
 }
 
-size_t fs_search(const char *query, struct fs_match *matches, size_t capacity)
+size_t fs_search_hint(const char *query, struct fs_match *matches, size_t capacity,
+                      struct fs_hint *hint)
 {
+    if (hint) *hint = (struct fs_hint){0};
     if (!query || !matches || !capacity)
         return 0;
     struct word term;
     const char *cursor = query;
     enum token kind, scope = END, type = END;
+    struct word single = {0};
+    unsigned terms = 0;
     uint64_t candidates = UINT64_MAX;
     while ((kind = next_term(query, &cursor, &term)) != END) {
         if (kind == INVALID)
@@ -280,9 +346,10 @@ size_t fs_search(const char *query, struct fs_match *matches, size_t capacity)
                 return 0;
             type = kind;
         } else {
+            ++terms;
+            if (kind == PREFIX) single = term;
             candidates &= candidates_for(term, kind);
-            if (!candidates)
-                return 0;
+            if (!candidates && (!hint || terms > 1)) return 0;
         }
     }
 
@@ -305,5 +372,14 @@ size_t fs_search(const char *query, struct fs_match *matches, size_t capacity)
                 ++count;
         }
     }
+    if (!count && hint && terms == 1 && single.length) {
+        suggest(single,scope,type,hint);
+        if (hint->length) hint->offset = (size_t)(single.start-query);
+    }
     return count;
+}
+
+size_t fs_search(const char *query, struct fs_match *matches, size_t capacity)
+{
+    return fs_search_hint(query,matches,capacity,NULL);
 }
