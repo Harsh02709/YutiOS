@@ -71,8 +71,7 @@ def save_and_reboot(iso, image):
         d.type("disk\nwrite /temp/skip transient835\n")
         # Only the explicit snapshot should survive, even for files in Home.
         d.type("write draft/entry.txt unsaved172\nreboot\n")
-        d.wait("Reboot via")
-        d.wait("desktop ready", 2)
+        d.wait_reboot()
         d.wait("Home: restored")
         find_note(d, "sundial487", "restored")
 
@@ -80,8 +79,7 @@ def save_and_reboot(iso, image):
         d.type("write /temp/skip transient835\nwrite draft/entry.txt lantern239\nsnapshot\n")
         d.wait("Home: saved", 2)
         d.type("reboot\n")
-        d.wait("Reboot via", 2)
-        d.wait("desktop ready", 3)
+        d.wait_reboot(2)
         d.wait("Home: restored", 2)
         find_note(d, "lantern239", "latest")
 

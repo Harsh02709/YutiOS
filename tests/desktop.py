@@ -18,8 +18,18 @@ class Desktop(Guest):
 
     def boot(self):
         super().boot()
-        self.x, self.y = self.width // 2, self.height // 2
+        self.reset_pointer()
         assert f"framebuffer {self.mode}x32 " in self.log(), self.log()
+
+    def reset_pointer(self):
+        # The guest starts every desktop in the center. QMP sends relative
+        # displacements, so forget the old position after a warm reboot too.
+        self.x, self.y = self.width // 2, self.height // 2
+
+    def wait_reboot(self, count=1):
+        self.wait("Reboot via", count)
+        self.wait("desktop ready", count + 1)
+        self.reset_pointer()
 
     def events(self, *events):
         self.call("input-send-event", events=events)
@@ -195,8 +205,7 @@ def workflow(iso):
         d.expect_text("settings","Preferences",4)
         d.key("alt-2")
         d.type("reboot\n")
-        d.wait("Reboot via")
-        d.wait("desktop ready",2)
+        d.wait_reboot()
         d.key("alt-2")
         d.type("shutdown\n")
         assert d.proc.wait(timeout=10) == 0
