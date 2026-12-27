@@ -17,6 +17,8 @@ extern struct window windows[APP_COUNT];
 extern int pointer_x, pointer_y, sensitivity;
 extern bool pointer_down, menu_open, clock_24, big_pointer;
 enum app focused(void);
+void open_tasks(void);
+void tasks_view(struct ui_event e);
 void panels(void);
 bool panel_click(void);
 void cursor(void);

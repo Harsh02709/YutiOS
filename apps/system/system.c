@@ -4,9 +4,32 @@
 #include <yuti/memory.h>
 #include <yuti/log.h>
 
+static bool tasks;
+
+void open_tasks(void) {
+    tasks = true;
+    launch(SYSTEM);
+}
+
 bool system_ui(struct ui_event e) {
-    if (e.action != DRAW) return true;
     struct rect b = e.area;
+    struct rect toggle = {b.x+b.w-166,b.y+17,140,34};
+    if (e.action == CLOSE) {
+        tasks = false;
+        return true;
+    }
+    if (e.action == DRAW)
+        button(toggle,tasks ? "Overview" : "Task Manager",false);
+    if ((e.action == CLICK && inside(toggle,e.x,e.y)) ||
+        (e.action == KEY && (e.key == KEY_TAB || (tasks && e.key == KEY_ESC)))) {
+        tasks = !tasks;
+        return true;
+    }
+    if (tasks) {
+        tasks_view(e);
+        return true;
+    }
+    if (e.action != DRAW) return true;
     int x = b.x + 26, y = b.y + 22;
     text(x,y,LARGE,INK,"Yuti OS 0.1");
     text(x,y+36,BODY,MUTED,"x86-64   /   Monolithic kernel   /   Single CPU");

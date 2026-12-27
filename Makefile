@@ -63,7 +63,9 @@ $(ELF): $(OBJ) arch/x86_64/linker.ld
 $(ISO): $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
 	sh scripts/iso.sh $(ELF) $@
 .PHONY: test-uefi test-exceptions
-.PHONY: test-integration test-graphics run-home test-storage test-clipboard test-search
+.PHONY: test-integration test-graphics run-home test-storage test-clipboard test-search test-tasks
+test-tasks: iso
+	python3 tests/tasks.py $(ISO)
 test-search: iso
 	python3 tests/search.py $(ISO)
 test-clipboard: iso
@@ -84,7 +86,7 @@ test-exceptions: iso
 # guest and some use the same default serial log.
 .PHONY: verify
 verify: iso test-unit
-	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-storage; do \
+	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-tasks test-storage; do \
 		$(MAKE) --no-print-directory $$suite; \
 	done
 

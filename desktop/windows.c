@@ -171,6 +171,10 @@ static void key(struct input_event k) {
         else if (k.key == KEY_SPACE) menu_open = !menu_open;
         return;
     }
+    if ((k.mods & MOD_CTRL) && (k.mods & MOD_SHIFT) && k.key == KEY_ESC) {
+        open_tasks();
+        return;
+    }
     if (menu_open) {
         if (k.key == KEY_ESC) menu_open = false;
         else if (k.ascii >= '1' && k.ascii <= '7') launch(k.ascii-'1');
