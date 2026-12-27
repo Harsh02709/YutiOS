@@ -15,3 +15,5 @@
   view in System and a combined verification target.
 - Added a live clock and calendar with daily Home notes, stopwatch splits,
   a countdown and tests for minimum through Full HD desktop sizes.
+- Scheduled Clock on its own guarded kernel stack. Added live read-only
+  worker statistics in System and a host context-switch regression test.

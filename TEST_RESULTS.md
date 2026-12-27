@@ -123,3 +123,15 @@ QEMU calendar, stopwatch and timer captures including 800x600. The mouse
 initially obscured the Open note label in the matcher, so the test moves
 the pointer away before checking text. The QEMU clock fixture uses the
 leap day 29 February 2024. The 1366-wide mode remains host-only (DISP-01).
+
+## Session 05 • 058622b
+
+A local verify run picked up unfinished Paint sources during a recursive
+Make invocation. Retested e989761 in an isolated git archive with the same
+tools. The full debug baseline passed. A separate staged scheduler build
+passed make test, test-tasks, test-clock and test-exceptions. The first
+stack test used the wrong Python variable. After correcting the ISO
+argument, all six injected faults passed including a write into Clock's
+lower guard (vector 14, error 2). Inspected the live worker table. The
+clock test exercised a hidden and an open countdown in both display modes.
+The host test runs the same NASM switch, with a fake tick source for wrap.

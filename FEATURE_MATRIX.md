@@ -22,3 +22,4 @@ in MASTER_PLAN.md is PLANNED.
 | Clock, calendar and dated Home notes | INTEGRATION-TESTED | RTC, 12/24-hour display, leap day and Notes at 800x600 and 1280x720 |
 | Stopwatch and countdown | INTEGRATION-TESTED | Host tick fixtures and QEMU background operation, split, pause and one expiry |
 | Display sizes | INTEGRATION-TESTED | QEMU 800x600, 1024x768, 1280x720 and 1920x1080. 1366x768 HOST-TESTED only |
+| Cooperative kernel workers, guarded stacks and clock expiry | INTEGRATION-TESTED | 058622b, worker view, tick wrap, six guest fault cases |

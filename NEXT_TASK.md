@@ -1,13 +1,10 @@
-# Next integration
+# Continue desktop integration
 
-Resume on finals from df7600b or newer. Inspect kernel/main.c,
-memory/paging.c, arch/x86_64/vectors.asm, desktop/windows.c and
-apps/clock/panel.c. Integrate a small cooperative kernel scheduler on
-guarded stacks after PIT startup. Keep the desktop interrupt-driven and
-use the worker API to refresh time and deliver countdown completion.
-Keep application windows and worker IDs distinct. Verify registers, ABI
-alignment, round-robin ordering, wake after wrap, stack reclamation, task
-visibility and timer notifications with and without the panel open.
-Follow docs/CLOUD.md and run make setup, make -j4 verify and
-make -j4 MODE=release verify. Then continue priority E with snapping
-and an original native drawing application.
+Recover finals at 058622b or later and inspect git status. Add window
+snapping in desktop/windows.c, with preview, restoration and minimum
+sizes. Integrate native Paint with the dock, Files, Search and Home.
+Test actual drawing, undo, rollback on a dirty close and reopening the
+saved file in QEMU. Preserve RAM-only boot. Inspect the captures and run
+make setup, make -j4 verify and make -j4 MODE=release verify. See
+docs/CLOUD.md for this host. Next measure redraw costs and reduce work
+hidden by solid windows.
