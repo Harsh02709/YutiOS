@@ -17,7 +17,7 @@ void terminal_output(const char *text)
 
 bool terminal_system(const char *command, const char *args)
 {
-    if (strcmp(command, "calc") != 0)
+    if (strcmp(command, "calc") != 0 && strcmp(command, "wc") != 0)
         return false;
     terminal_output(args);
     return true;
@@ -200,6 +200,9 @@ static void test_commands(void)
     run("echo \"unfinished", "Unclosed quote or incomplete escape.\n");
     run("echo xyz\\", "Unclosed quote or incomplete escape.\n");
     run("calc 1 + 2", "1 + 2");
+    run("wc", "Usage: wc path\n");
+    run("wc one two", "Usage: wc path\n");
+    run("wc 'my note'", "my note");
     run("help run", "Usage: run hello\n");
     run("run", "Usage: run hello\n");
     run("run hello extra", "Usage: run hello\n");

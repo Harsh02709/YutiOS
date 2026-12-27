@@ -50,9 +50,8 @@ jobs:
               ("preview-paint", (315, 105, 965, 571)),
               ("800x600-preview-compact", (4, 40, 514, 516)),
               ("800x600-results-compact", (4, 40, 514, 516)),
-              ("800x600-programmer-8", (195, 40, 605, 516)),
-              ("800x600-programmer-32", (195, 40, 605, 516)),
-              ("800x600-programmer-history", (195, 40, 605, 516)),
+              ("wc-full", (310, 139, 970, 537)),
+              ("elf-return", (310, 139, 970, 537)),
           ]:
               path = Path(f"build/release/{name}.png")
               if not path.exists():

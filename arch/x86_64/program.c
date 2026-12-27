@@ -1,4 +1,5 @@
 #include "trap.h"
+#include <string.h>
 #include <yuti/elf.h>
 #include <yuti/log.h>
 #include <yuti/memory.h>
@@ -16,6 +17,8 @@ static struct {
     uint64_t start, budget;
     char output[USER_OUTPUT];
     unsigned used;
+    uint8_t input[USER_INPUT_MAX];
+    size_t length;
 } program;
 
 static _Noreturn void finish(enum result result) {
@@ -44,6 +47,11 @@ bool program_trap(struct interrupt_frame *f) {
     case USER_TICKS:
         f->rax = ticks();
         break;
+    case USER_READ_BYTE:
+        /* Compare the full scalar before subscripting. There is no file
+         * handle or address in the calling convention. */
+        f->rax = f->rdi < program.length ? program.input[f->rdi] : UINT64_MAX;
+        break;
     case USER_EXIT:
         finish(f->rdi == 0 ? EXITED : FAULT);
     case USER_PUTCHAR:
@@ -59,8 +67,10 @@ bool program_trap(struct interrupt_frame *f) {
     return true;
 }
 
-static enum result run(struct elf_image image, uint64_t budget) {
-    if (program.active) return UNAVAILABLE;
+static enum result run(struct elf_image image, uint64_t budget,
+                       const char *input, size_t length) {
+    if (program.active || length > sizeof program.input || (length && !input))
+        return UNAVAILABLE;
     size_t free = memory_stats().free_pages;
     void *stack = vm_alloc(8);
     if (!stack) return UNAVAILABLE;
@@ -69,6 +79,8 @@ static enum result run(struct elf_image image, uint64_t budget) {
         if (!vm_free(stack)) panic("user stack rollback");
         return UNAVAILABLE;
     }
+    if (length) memcpy(program.input,input,length);
+    program.length = length;
     program.active = true;
     program.result = RUNNING;
     program.used = 0;
@@ -79,6 +91,8 @@ static enum result run(struct elf_image image, uint64_t budget) {
     /* C entry follows SysV stack alignment, with a zero return slot. */
     probe_enter(root,image.entry,VM_PROBE_STACK_TOP-8);
     user_entry_stack(0);
+    program.length = 0;
+    if (length) memset(program.input,0,length);
     if (program.active || !vm_probe_destroy(root) || !vm_free(stack) ||
         memory_stats().free_pages != free || !memory_check())
         panic("user program cleanup failed");
@@ -87,13 +101,15 @@ static enum result run(struct elf_image image, uint64_t budget) {
 }
 
 extern const uint8_t _binary_hello_elf_start[], _binary_hello_elf_end[];
+extern const uint8_t _binary_wc_elf_start[], _binary_wc_elf_end[];
 
-const char *user_hello(void) {
+static const char *launch_elf(const uint8_t *start, const uint8_t *end,
+                          const char *input, size_t length) {
     struct elf_image image;
-    size_t size = (uintptr_t)_binary_hello_elf_end - (uintptr_t)_binary_hello_elf_start;
-    if (!elf_load(_binary_hello_elf_start,size,&image))
+    size_t size = (uintptr_t)end - (uintptr_t)start;
+    if (!elf_load(start,size,&image))
         return "Invalid bundled ELF";
-    enum result result = run(image,TICKS_PER_SECOND);
+    enum result result = run(image,TICKS_PER_SECOND,input,length);
     if (result == EXITED) {
         klog("DEBUG","user ELF exited, frames recovered");
         return program.output;
@@ -103,13 +119,21 @@ const char *user_hello(void) {
     return "Program faulted";
 }
 
+const char *user_hello(void) {
+    return launch_elf(_binary_hello_elf_start,_binary_hello_elf_end,NULL,0);
+}
+
+const char *user_wc(const char *input, size_t length) {
+    return launch_elf(_binary_wc_elf_start,_binary_wc_elf_end,input,length);
+}
+
 void program_self_test(void) {
     /* Two trusted instruction fixtures exercise the same recovery path
      * used for a program fault and for a missed exit deadline. */
     static const uint8_t invalid[] = {0x0f,0x0b}; /* UD2 */
     static const uint8_t spin[] = {0xeb,0xfe};    /* JMP to self */
-    if (run((struct elf_image){invalid,sizeof invalid,VM_PROBE_CODE},2) != FAULT ||
-        run((struct elf_image){spin,sizeof spin,VM_PROBE_CODE},2) != TIMEOUT)
+    if (run((struct elf_image){invalid,sizeof invalid,VM_PROBE_CODE},2,NULL,0) != FAULT ||
+        run((struct elf_image){spin,sizeof spin,VM_PROBE_CODE},2,NULL,0) != TIMEOUT)
         panic("user program recovery failed");
     klog("INFO","user program fault and PIT timeout recovered");
 }

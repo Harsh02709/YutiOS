@@ -26,7 +26,11 @@ $(error MODE must be release or debug)
 endif
 CSRC := $(wildcard kernel/*.c kernel/scheduler/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c graphics/*.c desktop/*.c filesystem/*.c apps/*/*.c)
 ASM := $(wildcard arch/x86_64/*.asm arch/x86_64/assembly/*.asm)
-OBJ := $(CSRC:%.c=$(OUT)/%.o) $(ASM:%.asm=$(OUT)/%.o) $(OUT)/assets.o $(OUT)/hello-image.o
+USER_APPS := hello wc
+USER_OBJECTS := $(USER_APPS:%=$(OUT)/user/%.o)
+USER_ELFS := $(USER_APPS:%=$(OUT)/%.elf)
+USER_IMAGES := $(USER_APPS:%=$(OUT)/%-image.o)
+OBJ := $(CSRC:%.c=$(OUT)/%.o) $(ASM:%.asm=$(OUT)/%.o) $(OUT)/assets.o $(USER_IMAGES)
 QEMU = sh scripts/qemu.sh -cdrom $(ISO) -serial stdio
 
 .PHONY: all setup kernel iso run debug clean test test-boot test-unit
@@ -54,17 +58,17 @@ $(OUT)/%.o: %.c | $(LIMINE)/limine
 $(OUT)/%.o: %.asm
 	@mkdir -p $(@D)
 	nasm -f elf64 -g -F dwarf -Werror $< -o $@
-# One linked user executable, embedded read-only in the kernel image.
-$(OUT)/user/hello.o: user/hello.c include/yuti/user.h
+# Build each trusted payload as its own one-page ELF, embedded read-only.
+$(USER_OBJECTS): $(OUT)/user/%.o: user/%.c user/runtime.h include/yuti/user.h
 	@mkdir -p $(@D)
 	$(KCC) $(filter-out -mcmodel=kernel,$(KFLAGS)) -mcmodel=small -c $< -o $@
-$(OUT)/hello.elf: $(OUT)/user/hello.o user/linker.ld
+$(USER_ELFS): $(OUT)/%.elf: $(OUT)/user/%.o user/linker.ld
 	$(KLD) -static -z max-page-size=0x1000 --fatal-warnings -T user/linker.ld -o $@ $<
 	@test -z "$$(nm -u $@)"
-$(OUT)/hello-image.o: $(OUT)/hello.elf Makefile
+$(USER_IMAGES): $(OUT)/%-image.o: $(OUT)/%.elf Makefile
 	@mkdir -p $(OUT)/image
-	$(CROSS)objcopy --strip-debug $< $(OUT)/image/hello.elf
-	cd $(OUT)/image && $(KLD) -r -b binary hello.elf -o ../hello-image.o
+	$(CROSS)objcopy --strip-debug $< $(OUT)/image/$*.elf
+	cd $(OUT)/image && $(KLD) -r -b binary $*.elf -o ../$*-image.o
 	$(CROSS)objcopy --rename-section .data=.rodata,alloc,load,readonly,data,contents $@
 $(OUT)/assets.bin: scripts/assets.py assets/eclipse.png
 	@mkdir -p $(@D)
@@ -144,7 +148,7 @@ build/unit/time: tests/unit/time.c apps/clock/time.c lib/format.c include/yuti/t
 build/unit/snap: tests/unit/snap.c desktop/snap.c desktop/snap.h desktop/shell.h include/yuti/ui.h include/yuti/platform.h
 build/unit/paint: tests/unit/paint.c apps/paint/paint.c graphics/image.c apps/dialog.h $(RAMFS) include/yuti/ui.h include/yuti/graphics.h include/yuti/home.h include/yuti/log.h
 # Mode-specific so switching back to debug cannot use the release user image.
-$(OUT)/unit/elf: tests/unit/elf.c kernel/elf.c $(OUT)/hello-image.o include/yuti/elf.h include/yuti/memory.h include/yuti/paging.h
+$(OUT)/unit/elf: tests/unit/elf.c kernel/elf.c $(USER_IMAGES) include/yuti/elf.h include/yuti/memory.h include/yuti/paging.h
 	@mkdir -p $(@D)
 	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@
 build/unit/motion: tests/unit/motion.c desktop/motion.h include/yuti/platform.h
@@ -170,7 +174,7 @@ build/unit/%:
 	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude -I. $(filter %.c,$^) -o $@
 clean:
 	rm -rf build
--include $(OBJ:.o=.d) $(OUT)/user/hello.d
+-include $(OBJ:.o=.d) $(USER_OBJECTS:.o=.d)
 
 build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/paint/paint.c graphics/image.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
 build/unit/graphics: tests/unit/graphics.c tests/unit/compositor.c desktop/compositor.c desktop/shell.h graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine

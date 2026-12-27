@@ -6,6 +6,10 @@
 #include <yuti/memory.h>
 #include <yuti/terminal.h>
 #include <yuti/home.h>
+#include <yuti/fs.h>
+#include <yuti/user.h>
+
+_Static_assert(FS_TEXT_MAX <= USER_INPUT_MAX, "user file input limit");
 
 enum { LINES = 256, COLS = 160 };
 static char scrollback[LINES][COLS+1], command[TERMINAL_LINE_MAX+1], draft[sizeof command];
@@ -57,8 +61,14 @@ bool terminal_system(const char *cmd, const char *args) {
     } else if (!strcmp(cmd,"cpu")) print("%s",cpu);
     else if (!strcmp(cmd,"uptime")) print("%lu seconds",ticks()/TICKS_PER_SECOND);
     else if (!strcmp(cmd,"run"))
-        print("%s", !strcmp(args,"hello") ? user_hello() : "Only the bundled hello program is available.");
-    else if (!strcmp(cmd,"calc")) {
+        print("%s", !strcmp(args,"hello") ? user_hello() : "Only the bundled hello program runs here. Try wc path for counts.");
+    else if (!strcmp(cmd,"wc")) {
+        const struct fs_entry *file;
+        enum fs_status status = fs_open(args,&file);
+        if (status == FS_OK && file->directory) status = FS_IS_DIR;
+        if (status != FS_OK) print("wc: %s",fs_error(status));
+        else print("%s",user_wc(file->text,file->size));
+    } else if (!strcmp(cmd,"calc")) {
         bool ok = calc_eval(args,result);
         print("%s%s",ok ? "= " : "Error: ",result);
     } else if (!strcmp(cmd,"reboot")) reboot();
