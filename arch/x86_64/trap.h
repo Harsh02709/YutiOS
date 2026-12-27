@@ -11,6 +11,11 @@ struct interrupt_frame {
 };
 
 enum { USER_CALL = 0x80, USER_CS = 0x33, USER_SS = 0x2b };
+void probe_enter(uint64_t root, uintptr_t rip, uintptr_t rsp);
+_Noreturn void probe_leave(void);
+bool program_trap(struct interrupt_frame *frame);
+void program_tick(void);
+void program_self_test(void);
 void user_entry_stack(uintptr_t top);
 bool probe_trap(struct interrupt_frame *frame);
 #endif

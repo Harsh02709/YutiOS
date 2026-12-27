@@ -193,6 +193,9 @@ static void test_commands(void)
     run("echo \"unfinished", "Unclosed quote or incomplete escape.\n");
     run("echo xyz\\", "Unclosed quote or incomplete escape.\n");
     run("calc 1 + 2", "1 + 2");
+    run("help run", "Usage: run hello\n");
+    run("run", "Usage: run hello\n");
+    run("run hello extra", "Usage: run hello\n");
     run("uptime", "System command unavailable.\n");
     run("bogus", "Unknown command. Type help for commands.\n");
     assert(!terminal_complete("c"));

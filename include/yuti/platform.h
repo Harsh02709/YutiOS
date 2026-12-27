@@ -10,6 +10,8 @@
  * Returns with timer and available input IRQs enabled. */
 void platform_init(void);
 void user_self_test(void); /* trusted boot image, before worker scheduling */
+/* Synchronous launch of the embedded ELF only. Result valid until next launch. */
+const char *user_hello(void);
 uint64_t ticks(void);
 uint64_t irq_count(unsigned irq); /* PIC line 0..15 */
 void wait_ticks(uint64_t n);     /* requires interrupts enabled */

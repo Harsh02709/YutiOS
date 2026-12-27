@@ -32,6 +32,7 @@ static const struct command commands[] = {
     {"snapshot", "", 0, 0},
     {"history", "[clear]", 0, 1},
     {"calc", "expression ...", 1, MAX_ARGS},
+    {"run", "hello", 1, 1},
     {"clear", "", 0, 0},
     {"about", "", 0, 0},
     {"version", "", 0, 0},

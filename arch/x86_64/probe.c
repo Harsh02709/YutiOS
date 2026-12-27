@@ -6,8 +6,6 @@
 
 extern const uint8_t probe_text[], probe_end[], probe_write[], probe_execute[];
 extern const uint8_t probe_guard[], probe_high[], probe_halt[];
-extern void probe_enter(uint64_t root, uintptr_t rip, uintptr_t rsp);
-extern _Noreturn void probe_leave(void);
 
 struct trial {
     const uint8_t *entry;
@@ -86,5 +84,6 @@ void user_self_test(void) {
     entry_top = 0;
     if (calls != 3 || !vm_free(stack) || memory_stats().free_pages != free || !memory_check())
         panic("user probe cleanup failed");
+    program_self_test();
     klog("INFO","ring 3 probe passed: ticks, rejected call, exit, RX, NX, guard, supervisor, HLT, cleanup");
 }

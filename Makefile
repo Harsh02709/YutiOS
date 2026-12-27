@@ -26,7 +26,7 @@ $(error MODE must be release or debug)
 endif
 CSRC := $(wildcard kernel/*.c kernel/scheduler/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c graphics/*.c desktop/*.c filesystem/*.c apps/*/*.c)
 ASM := $(wildcard arch/x86_64/*.asm arch/x86_64/assembly/*.asm)
-OBJ := $(CSRC:%.c=$(OUT)/%.o) $(ASM:%.asm=$(OUT)/%.o) $(OUT)/assets.o
+OBJ := $(CSRC:%.c=$(OUT)/%.o) $(ASM:%.asm=$(OUT)/%.o) $(OUT)/assets.o $(OUT)/hello-image.o
 QEMU = sh scripts/qemu.sh -cdrom $(ISO) -serial stdio
 
 .PHONY: all setup kernel iso run debug clean test test-boot test-unit
@@ -51,6 +51,16 @@ $(OUT)/%.o: %.c | $(LIMINE)/limine
 $(OUT)/%.o: %.asm
 	@mkdir -p $(@D)
 	nasm -f elf64 -g -F dwarf -Werror $< -o $@
+# One linked user executable, embedded read-only in the kernel image.
+$(OUT)/user/hello.o: user/hello.c include/yuti/user.h
+	@mkdir -p $(@D)
+	$(KCC) $(filter-out -mcmodel=kernel,$(KFLAGS)) -mcmodel=small -c $< -o $@
+$(OUT)/hello.elf: $(OUT)/user/hello.o user/linker.ld
+	$(KLD) -static -z max-page-size=0x1000 --fatal-warnings -T user/linker.ld -o $@ $<
+	@test -z "$$(nm -u $@)"
+$(OUT)/hello-image.o: $(OUT)/hello.elf
+	cd $(OUT) && $(KLD) -r -b binary hello.elf -o hello-image.o
+	$(CROSS)objcopy --rename-section .data=.rodata,alloc,load,readonly,data,contents $@
 $(OUT)/assets.bin: scripts/assets.py assets/eclipse.png
 	@mkdir -p $(@D)
 	python3 scripts/assets.py $@
@@ -124,7 +134,8 @@ build/unit/search: tests/unit/search.c $(SNAPSHOT)
 build/unit/time: tests/unit/time.c apps/clock/time.c lib/format.c include/yuti/time.h include/yuti/platform.h include/yuti/log.h
 build/unit/snap: tests/unit/snap.c desktop/snap.c desktop/snap.h desktop/shell.h include/yuti/ui.h include/yuti/platform.h
 build/unit/paint: tests/unit/paint.c apps/paint/paint.c apps/dialog.h $(RAMFS) lib/format.c include/yuti/ui.h include/yuti/graphics.h include/yuti/home.h include/yuti/log.h
-UNIT_SUITES := probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
+build/unit/elf: tests/unit/elf.c kernel/elf.c include/yuti/elf.h include/yuti/memory.h include/yuti/paging.h
+UNIT_SUITES := elf probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
 test-unit: $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)
@@ -146,7 +157,7 @@ build/unit/%:
 	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude -I. $(filter %.c,$^) -o $@
 clean:
 	rm -rf build
--include $(OBJ:.o=.d)
+-include $(OBJ:.o=.d) $(OUT)/user/hello.d
 
 build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/paint/paint.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
 build/unit/graphics: tests/unit/graphics.c tests/unit/compositor.c desktop/compositor.c desktop/shell.h graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine

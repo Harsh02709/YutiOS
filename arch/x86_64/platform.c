@@ -117,7 +117,7 @@ static _Noreturn void exception(const struct interrupt_frame *f) {
 
 void dispatch_interrupt(struct interrupt_frame *f) {
     if ((f->vector == USER_CALL || f->vector < PIC_BASE) && f->cs == USER_CS &&
-        probe_trap(f)) return;
+        (probe_trap(f) || program_trap(f))) return;
     if (f->vector < PIC_BASE || f->vector >= PIC_BASE + 16)
         exception(f);
 
@@ -137,6 +137,8 @@ void dispatch_interrupt(struct interrupt_frame *f) {
     if (irq >= 8)
         out8(PIC_SLAVE, EOI);
     out8(PIC_MASTER, EOI);
+    /* A terminated guest abandons this IRQ frame. Acknowledge it first. */
+    if (!irq && f->cs == USER_CS) program_tick();
 }
 
 uint64_t irq_count(unsigned irq) {

@@ -7,7 +7,7 @@ kernel_sp: resq 1
 
 section .text
 global probe_enter, probe_leave
-; Single CPU, one boot probe at a time. No kernel continuation on the
+; Single CPU, one trusted user image at a time. No kernel continuation on the
 ; user stack. The shared higher half remains mapped in both CR3s.
 ; RDI = private CR3, RSI = user RIP, RDX = user RSP.
 probe_enter:

@@ -82,6 +82,7 @@ class Guest:
         self.wait("timer live, kernel ready")
         self.wait("desktop ready")
         for token in ["kernel entry", "memory ready:", "paging ready: 4 levels",
+                      "user program fault and PIT timeout recovered",
                       "ring 3 probe passed: ticks, rejected call, exit, RX, NX, guard, supervisor, HLT, cleanup",
                       "scheduler ready: cooperative", "framebuffer ", "keyboard=ready",
                       "mouse=wheel", "GDT TSS IDT PIC ready"]:

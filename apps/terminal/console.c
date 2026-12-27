@@ -56,6 +56,8 @@ bool terminal_system(const char *cmd, const char *args) {
         print("%zu / %zu KiB free; heap %zu bytes",m.free_pages*4,m.total_pages*4,m.heap_bytes);
     } else if (!strcmp(cmd,"cpu")) print("%s",cpu);
     else if (!strcmp(cmd,"uptime")) print("%lu seconds",ticks()/TICKS_PER_SECOND);
+    else if (!strcmp(cmd,"run"))
+        print("%s", !strcmp(args,"hello") ? user_hello() : "Only the bundled hello program is available.");
     else if (!strcmp(cmd,"calc")) {
         bool ok = calc_eval(args,result);
         print("%s%s",ok ? "= " : "Error: ",result);
