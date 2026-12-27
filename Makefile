@@ -63,7 +63,9 @@ $(ELF): $(OBJ) arch/x86_64/linker.ld
 $(ISO): $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
 	sh scripts/iso.sh $(ELF) $@
 .PHONY: test-uefi test-exceptions
-.PHONY: test-integration test-graphics run-home test-storage test-clipboard
+.PHONY: test-integration test-graphics run-home test-storage test-clipboard test-search
+test-search: iso
+	python3 tests/search.py $(ISO)
 test-clipboard: iso
 	python3 tests/clipboard.py $(ISO)
 test-storage: iso
@@ -78,6 +80,14 @@ test-uefi: iso
 	python3 tests/shutdown.py $(ISO) "$(OVMF)"
 test-exceptions: iso
 	python3 tests/exception.py $(ISO)
+# Keep QEMU runs serial even under parallel Make. Each test starts a fresh
+# guest and some use the same default serial log.
+.PHONY: verify
+verify: iso test-unit
+	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-storage; do \
+		$(MAKE) --no-print-directory $$suite; \
+	done
+
 test: test-unit test-boot
 test-boot: iso
 	python3 tests/boot.py $(ISO)
@@ -86,7 +96,9 @@ SNAPSHOT := $(RAMFS) filesystem/snapshot.c filesystem/snapshot.h
 STORAGE := $(SNAPSHOT) filesystem/home.c include/yuti/home.h include/yuti/ide.h include/yuti/log.h
 CLIPBOARD := desktop/clipboard.c include/yuti/clipboard.h
 build/unit/clipboard: tests/unit/clipboard.c $(CLIPBOARD) include/yuti/fs.h include/yuti/terminal.h
-test-unit: build/unit/clipboard build/unit/snapshot build/unit/storage build/unit/files build/unit/graphics build/unit/memory build/unit/runtime build/unit/input build/unit/terminal build/unit/calc
+build/unit/search: tests/unit/search.c $(SNAPSHOT)
+UNIT_SUITES := search clipboard snapshot storage files graphics memory runtime input terminal calc
+test-unit: $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)
 build/unit/storage: tests/unit/storage.c $(STORAGE)

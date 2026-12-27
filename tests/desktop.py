@@ -28,7 +28,7 @@ class Desktop(Guest):
 
     def type(self, text):
         names = {" ": "spc", ".": "dot", "/": "slash", "\n": "ret", "-": "minus",
-                 "+": "shift-equal", "*": "shift-8"}
+                 "+": "shift-equal", "*": "shift-8", '"': "shift-apostrophe", ":": "shift-semicolon"}
         for c in text:
             self.key(names.get(c, c))
 
@@ -60,7 +60,8 @@ class Desktop(Guest):
             frame.save(path.with_suffix(".png"))
             return frame.copy()
 
-    def expect_text(self, name, text, font=3, timeout=5, channel='G'):
+    def expect_text(self, name, text, font=3, timeout=5, channel="G", threshold=124,
+                    similarity=0.95):
         """Match several rows of a rendered phrase against the actual boot font."""
         # Use a bright channel for the target text against a dark surface.
         atlas = (self.out / "assets.bin").read_bytes()[:5*95*1025]
@@ -75,7 +76,7 @@ class Desktop(Guest):
         end = time.monotonic()+timeout
         while True:
             frame = self.shot(name)
-            raw = frame.getchannel(channel).point([int(i > 124) for i in range(256)]).tobytes()
+            raw = frame.getchannel(channel).point([int(i > threshold) for i in range(256)]).tobytes()
             # A single exact row is enough to locate a candidate. Check the
             # whole ink pattern to tolerate different window backgrounds.
             for y, pattern in expected:
@@ -91,7 +92,7 @@ class Desktop(Guest):
                     for dy, row in expected:
                         p = pos+dy*frame.width
                         matches += sum(a == b for a,b in zip(raw[p:p+len(row)], row))
-                    if matches > len(expected)*len(pattern)*0.95:
+                    if matches > len(expected)*len(pattern)*similarity:
                         return frame
             if time.monotonic() >= end:
                 raise AssertionError(f"{name}: could not find {text!r}\n{self.log()}")

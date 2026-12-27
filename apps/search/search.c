@@ -6,6 +6,23 @@
 
 static char query[96];
 static int selected;
+static unsigned scope;
+static const char *const filters[] = {"", "in:home ", "in:docs "};
+
+static void scopes(struct ui_event e) {
+    static const char *const names[] = {"All", "Home", "Guides"};
+    for (unsigned i = 0; i < 3; ++i) {
+        struct rect tab = {e.area.x+22+(int)i*73, e.area.y+79, 70, 28};
+        if (e.action == CLICK && inside(tab,e.x,e.y)) {
+            scope = i;
+            selected = 0;
+        }
+        if (e.action != DRAW) continue;
+        if (scope == i || hovered(tab))
+            round_box(tab,6,scope == i ? RAISED : PANEL);
+        label(tab,SMALL,scope == i ? accent : MUTED,names[i]);
+    }
+}
 
 static void snippet(struct rect r, struct fs_match hit) {
     char s[120];
@@ -17,9 +34,19 @@ static void snippet(struct rect r, struct fs_match hit) {
         s[i] = c < ' ' ? ' ' : c;
     }
     s[n] = 0;
+    int width = measure(SMALL,s);
+    bool clipped = start+n < hit.file->size || width > r.w;
+    if (clipped) {
+        int limit = r.w - measure(SMALL,"...");
+        while (n && width > limit) {
+            width -= measure(SMALL,s+n-1);
+            s[--n] = 0;
+        }
+        text(r.x+width,r.y,SMALL,MUTED,"...");
+    }
     struct rect old = clip_to(r);
     text(r.x,r.y,SMALL,MUTED,s);
-    if (hit.length) {
+    if (hit.length && hit.offset-start < n) {
         size_t a = hit.offset-start;
         char first = s[a];
         s[a] = 0;
@@ -37,12 +64,15 @@ bool search_ui(struct ui_event e) {
     struct rect clear = {field.x+field.w-69,field.y+9,59,34};
     if (e.action == CLOSE || (e.action == CLICK && inside(clear,e.x,e.y))) {
         query[0] = 0;
-        selected = 0;
+        selected = scope = 0;
         return true;
     }
     if (e.action == KEY) {
         size_t n = strlen(query);
-        if (e.key == KEY_V && (e.mods & MOD_CTRL)) {
+        if (e.key == KEY_TAB) {
+            scope = (scope + ((e.mods & MOD_SHIFT) ? 2 : 1)) % 3;
+            selected = 0;
+        } else if (e.key == KEY_V && (e.mods & MOD_CTRL)) {
             const char *error = clipboard_paste_line(query, sizeof query, n);
             if (error) {
                 notify(error);
@@ -50,7 +80,8 @@ bool search_ui(struct ui_event e) {
             }
             selected = 0;
         } else if (e.key == KEY_ESC || (e.key == KEY_L && (e.mods & MOD_CTRL))) {
-            if (!n && e.key == KEY_ESC) close_app(SEARCH);
+            if (!n && !scope && e.key == KEY_ESC) close_app(SEARCH);
+            selected = scope = 0;
             query[0] = 0;
         } else if (e.key == KEY_BACKSPACE && n) query[--n] = 0;
         else if (e.ascii >= ' ' && e.ascii <= '~' && n+1 < sizeof query) {
@@ -60,8 +91,11 @@ bool search_ui(struct ui_event e) {
         else if (e.key == KEY_UP) selected--;
         if (e.key == KEY_BACKSPACE || e.ascii >= ' ') selected = 0;
     }
+    scopes(e);
     struct fs_match hits[FS_MAX_ENTRIES];
-    int count = fs_search(query, hits, FS_MAX_ENTRIES);
+    char terms[sizeof query + sizeof "in:home "];
+    format(terms,sizeof terms,"%s%s",filters[scope],query);
+    int count = fs_search(terms, hits, FS_MAX_ENTRIES);
     if (e.action == SCROLL) selected -= e.wheel;
     if (selected >= count) selected = count - 1;
     if (selected < 0) selected = 0;
@@ -77,24 +111,25 @@ bool search_ui(struct ui_event e) {
         while (measure(BODY,visible) > field.w-140) ++visible;
         text(x,field.y+18,BODY,*query ? INK : MUTED,*query ? visible : "Search documents and guides");
         fill((struct rect){x+measure(BODY,visible)-2,field.y+17,2,18}, accent);
-        if (*query) button(clear,"Clear",false);
+        if (*terms) button(clear,"Clear",false);
         char status[60];
-        format(status,sizeof status,"%d local result%s",count,count == 1 ? "" : "s");
-        text(b.x+26,b.y+88,SMALL,MUTED,*query ? status : "On this device");
-        text(b.x+b.w-73,b.y+88,SMALL,accent,"Offline");
+        format(status,sizeof status,"%d result%s",count,count == 1 ? "" : "s");
+        if (*terms) text(b.x+b.w-115-measure(SMALL,status),b.y+86,SMALL,MUTED,status);
+        circle(b.x+b.w-82,b.y+93,3,accent);
+        text(b.x+b.w-72,b.y+86,SMALL,MUTED,"Offline");
         if (!count) {
             label((struct rect){b.x,b.y+b.h/2-6,b.w,40}, LARGE, INK,
-                  *query ? "No matches" : "Find a note, file or topic");
+                  *terms ? "No matches" : "Find a note, file or topic");
             label((struct rect){b.x,b.y+b.h/2+38,b.w,30},BODY,MUTED,
-                  *query ? "Try a shorter word or check your spelling." :
-                           "Try keyboard, memory or algorithms.");
+                  *terms ? "Try a shorter word or change the filter." :
+                           "Use quotes for exact phrases like \"keyboard interrupts\".");
         }
-        text(b.x+26,b.y+b.h-28,SMALL,DIM,"Up / Down    Select        Enter    Open in Notes        Esc    Clear or close");
+        text(b.x+26,b.y+b.h-28,SMALL,DIM,"Tab   Filter       Up / Down   Select       Enter   Open       Esc   Clear");
     }
-    int rows = (b.h-147)/62;
+    int rows = (b.h-153)/62;
     int first = selected >= rows ? selected-rows+1 : 0;
     for (int i = first; i < count && i < first+rows; ++i) {
-        struct rect r = {b.x+18,b.y+111+(i-first)*62,b.w-36,59};
+        struct rect r = {b.x+18,b.y+117+(i-first)*62,b.w-36,59};
         if (e.action == CLICK && inside(r,e.x,e.y)) {
             selected = i;
             open_document(hits[i].file->path);
@@ -104,7 +139,15 @@ bool search_ui(struct ui_event e) {
         if (i == selected || hovered(r)) round_box(r,7,i == selected ? RAISED : PANEL);
         icon(NOTES,r.x+10,r.y+13,i == selected ? accent : MUTED);
         struct rect old = clip_to((struct rect){r.x+52,r.y,r.w-64,r.h});
-        text(r.x+52,r.y+9,BOLD,INK,hits[i].file->path);
+        const char *path = hits[i].file->path;
+        int left = r.x+52;
+        if (measure(BOLD,path) > r.w-64) {
+            text(left,r.y+9,BOLD,MUTED,"...");
+            left += measure(BOLD,"...");
+            while (*path && measure(BOLD,path) > r.x+r.w-12-left)
+                ++path;
+        }
+        text(left,r.y+9,BOLD,INK,path);
         snippet((struct rect){r.x+52,r.y+33,r.w-64,20},hits[i]);
         restore_clip(old);
     }

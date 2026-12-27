@@ -61,7 +61,8 @@ enum fs_status fs_copy(const char *from, const char *to);
 enum fs_status fs_move(const char *from, const char *to);
 size_t fs_count(void);
 size_t fs_bytes(void);
-/* ASCII word prefixes, all words required, highest score first. */
+/* ASCII word prefixes and double-quoted literal substrings, highest score
+ * first. All terms required. Optional in:home or in:docs restricts the tree. */
 size_t fs_search(const char *query, struct fs_match *matches, size_t capacity);
 
 #endif

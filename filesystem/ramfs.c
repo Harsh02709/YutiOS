@@ -377,7 +377,9 @@ void fs_init(void)
         {"/docs/files.txt", "Try mkdir draft, cd draft, write note.txt \"First line\", cat note.txt. "
                             "Use cp or mv with a complete destination path. rm deletes a file or empty directory."},
         {"/docs/search.txt", "Offline search indexes filenames, directories in paths and file text. "
-                             "Use word prefixes together, such as search key inter."}
+                             "Use word prefixes together, such as search key inter. "
+                             "Double quotes match an exact phrase. Limit results with in:home or in:docs. "
+                             "Press Tab in Search to switch between All, Home and Guides."}
     };
     index_reset();
     memset(nodes, 0, sizeof nodes);

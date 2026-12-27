@@ -17,10 +17,14 @@ struct word {
     size_t length;
 };
 
+static unsigned char lowercase(unsigned char c)
+{
+    return c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c;
+}
+
 static unsigned char fold(unsigned char c)
 {
-    if (c >= 'A' && c <= 'Z')
-        return c + ('a' - 'A');
+    c = lowercase(c);
     return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ? c : 0;
 }
 
@@ -81,49 +85,168 @@ void index_remove(size_t id)
     }
 }
 
-static bool has_prefix(struct word word, struct word prefix)
+static bool equal_bytes(const char *a, const char *b, size_t n)
 {
-    if (word.length < prefix.length)
-        return false;
-    for (size_t i = 0; i < prefix.length; ++i)
-        if (fold(word.start[i]) != fold(prefix.start[i]))
+    for (size_t i = 0; i < n; ++i)
+        if (lowercase(a[i]) != lowercase(b[i]))
             return false;
     return true;
 }
 
-/* Prefer exact matches to prefixes, filename to body, body to parent path. */
-static struct fs_match rank_file(const struct fs_entry *file, const char *query)
+static bool has_prefix(struct word word, struct word prefix)
 {
-    struct fs_match hit = {.file = file, .offset = file->size};
-    struct word term, word;
-    while (next_word(&query, &term)) {
-        size_t best = 0;
-        const char *path = file->path;
-        while (next_word(&path, &word)) {
-            if (has_prefix(word, term)) {
-                size_t points = (word.start >= file->name ? 6 : 1)
-                                + (word.length == term.length);
-                if (points > best)
-                    best = points;
-            }
+    return word.length >= prefix.length &&
+           equal_bytes(word.start, prefix.start, prefix.length);
+}
+
+enum token { END, PREFIX, PHRASE, IN_HOME, IN_DOCS, INVALID };
+
+static bool space(char c)
+{
+    return c == ' ' || (c >= '\t' && c <= '\r');
+}
+
+/* Terms borrow the query for this call only. Filters occupy whole tokens,
+ * so a filename such as origin:home still uses the usual word splitting. */
+static enum token next_term(const char *query, const char **cursor, struct word *term)
+{
+    const char *p = *cursor;
+    while (*p && *p != '"' && !fold(*p))
+        ++p;
+    if (!*p)
+        return END;
+    if (*p == '"') {
+        term->start = ++p;
+        while (*p && *p != '"') {
+            if ((size_t)(p - term->start) >= FS_TEXT_MAX)
+                return INVALID;
+            ++p;
         }
-        const char *body = file->text;
-        while (next_word(&body, &word)) {
-            if (!has_prefix(word, term))
-                continue;
-            size_t points = 3 + (word.length == term.length);
+        if (!*p || p == term->start)
+            return INVALID;
+        term->length = (size_t)(p - term->start);
+        *cursor = p + 1;
+        return PHRASE;
+    }
+    if ((p == query || space(p[-1])) &&
+        fold(p[0]) == 'i' && fold(p[1]) == 'n' && p[2] == ':') {
+        p += 3;
+        const char *name = p;
+        while (*p && !space(*p))
+            ++p;
+        *cursor = p;
+        if (p - name == 4 && equal_bytes(name, "home", 4))
+            return IN_HOME;
+        if (p - name == 4 && equal_bytes(name, "docs", 4))
+            return IN_DOCS;
+        return INVALID;
+    }
+    *cursor = p;
+    next_word(cursor, term);
+    return PREFIX;
+}
+
+/* A phrase can begin inside a word. Only a word following an explicit
+ * separator in the phrase is safe to look up as an indexed prefix. */
+static uint64_t candidates_for(struct word term, enum token kind)
+{
+    size_t i = 0;
+    if (kind == PHRASE) {
+        for (i = 1; i < term.length; ++i)
+            if (!fold(term.start[i - 1]) && fold(term.start[i]))
+                break;
+        if (i == term.length)
+            return UINT64_MAX;
+    }
+    size_t hash = 0;
+    size_t limit = i + PREFIX_LIMIT;
+    for (; i < term.length && i < limit && fold(term.start[i]); ++i)
+        hash = bucket(hash, term.start[i]);
+    return postings[hash];
+}
+
+static const char *find_phrase(const char *s, size_t n, struct word phrase)
+{
+    if (phrase.length > n)
+        return NULL;
+    unsigned char last = lowercase(phrase.start[phrase.length - 1]);
+    for (size_t i = 0; i <= n - phrase.length; ++i)
+        if (lowercase(s[i + phrase.length - 1]) == last &&
+            equal_bytes(s + i, phrase.start, phrase.length))
+            return s + i;
+    return NULL;
+}
+
+static size_t rank_phrase(struct fs_match *hit, struct word phrase)
+{
+    const struct fs_entry *file = hit->file;
+    const char *body = find_phrase(file->text, file->size, phrase);
+    if (body) {
+        size_t offset = (size_t)(body - file->text);
+        if (offset < hit->offset || (offset == hit->offset && phrase.length > hit->length)) {
+            hit->offset = offset;
+            hit->length = phrase.length;
+        }
+    }
+    if (find_phrase(file->name, strlen(file->name), phrase))
+        return 7;
+    if (body)
+        return 4;
+    return find_phrase(file->path, strlen(file->path), phrase) ? 2 : 0;
+}
+
+/* Prefer exact matches to prefixes, filename to body, body to parent path. */
+static size_t rank_prefix(struct fs_match *hit, struct word term)
+{
+    const struct fs_entry *file = hit->file;
+    struct word word;
+    size_t best = 0;
+    const char *path = file->path;
+    while (next_word(&path, &word)) {
+        if (has_prefix(word, term)) {
+            size_t points = (word.start >= file->name ? 6 : 1)
+                            + (word.length == term.length);
             if (points > best)
                 best = points;
-            size_t offset = (size_t)(word.start - file->text);
-            if (offset < hit.offset) {
-                hit.offset = offset;
-                hit.length = term.length;
-            }
         }
+    }
+    const char *body = file->text;
+    while (next_word(&body, &word)) {
+        if (!has_prefix(word, term))
+            continue;
+        size_t points = 3 + (word.length == term.length);
+        if (points > best)
+            best = points;
+        size_t offset = (size_t)(word.start - file->text);
+        if (offset < hit->offset) {
+            hit->offset = offset;
+            hit->length = term.length;
+        }
+    }
+    return best;
+}
+
+static struct fs_match rank_file(const struct fs_entry *file, const char *query,
+                                 enum token scope)
+{
+    if ((scope == IN_HOME && !fs_in_home(file->path)) ||
+        (scope == IN_DOCS && strncmp(file->path, "/docs/", sizeof "/docs")))
+        return (struct fs_match){0};
+
+    struct fs_match hit = {.file = file, .offset = file->size};
+    const char *cursor = query;
+    enum token kind;
+    struct word term;
+    while ((kind = next_term(query, &cursor, &term)) != END) {
+        if (kind == IN_HOME || kind == IN_DOCS)
+            continue;
+        size_t best = kind == PHRASE ? rank_phrase(&hit, term) : rank_prefix(&hit, term);
         if (!best)
             return (struct fs_match){0};
         hit.score += best;
     }
+    if (!hit.score && scope != END)
+        hit.score = 1; /* A filter alone lists all files in that tree. */
     return hit;
 }
 
@@ -133,21 +256,27 @@ size_t fs_search(const char *query, struct fs_match *matches, size_t capacity)
         return 0;
     struct word term;
     const char *cursor = query;
+    enum token kind, scope = END;
     uint64_t candidates = UINT64_MAX;
-    while (next_word(&cursor, &term)) {
-        size_t hash = 0;
-        for (size_t i = 0; i < term.length && i < PREFIX_LIMIT; ++i)
-            hash = bucket(hash, term.start[i]);
-        candidates &= postings[hash];
-        if (!candidates)
+    while ((kind = next_term(query, &cursor, &term)) != END) {
+        if (kind == INVALID)
             return 0;
+        if (kind == IN_HOME || kind == IN_DOCS) {
+            if (scope != END && scope != kind)
+                return 0;
+            scope = kind;
+        } else {
+            candidates &= candidates_for(term, kind);
+            if (!candidates)
+                return 0;
+        }
     }
 
     size_t count = 0;
     for (size_t id = 0; id < FS_MAX_ENTRIES; ++id) {
         if (!(candidates & (UINT64_C(1) << id)) || !documents[id])
             continue;
-        struct fs_match hit = rank_file(documents[id], query);
+        struct fs_match hit = rank_file(documents[id], query, scope);
         if (!hit.score)
             continue;
         size_t pos = count;

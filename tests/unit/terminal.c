@@ -178,6 +178,9 @@ static void test_commands(void)
     run("ls", "my note\nnote\n");
     run("rm 'my note'", "");
     run("search DOG", "/home/Harsh/New folder/note\n  cat  dog test #2\n");
+    run("search in:home \"cat  dog\"", "/home/Harsh/New folder/note\n  cat  dog test #2\n");
+    run("search in:home \"cat dog\"", "No local matches.\n");
+    run("search in:docs \"cat  dog\"", "No local matches.\n");
     assert(strcmp(terminal_history(0), "rm 'my note'") == 0);
     run("write note ''", "");
     run("cat note", "\n");

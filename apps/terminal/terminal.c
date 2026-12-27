@@ -27,7 +27,7 @@ static const struct command commands[] = {
     {"rm", "path", 1, 1},
     {"cp", "file new-path", 2, 2},
     {"mv", "path new-path", 2, 2},
-    {"search", "words ...", 1, MAX_ARGS},
+    {"search", "[in:home|in:docs] words or \"phrase\"", 1, 1},
     {"disk", "", 0, 0},
     {"snapshot", "", 0, 0},
     {"history", "[clear]", 0, 1},
@@ -149,6 +149,13 @@ static bool parse(const char *line, char *buffer, char **argv, size_t *argc)
         if (space(*line)) {
             ++line;
             continue;
+        }
+        /* Search owns the remaining syntax, including literal quotes,
+         * repeated spaces and punctuation inside phrases. */
+        if (*argc == 1 && !strcmp(argv[0], "search")) {
+            argv[(*argc)++] = buffer;
+            strcpy(buffer, line);
+            return true;
         }
         argv[(*argc)++] = buffer;
         char quote = 0;
@@ -277,7 +284,7 @@ void terminal_execute(const char *line)
         return;
     }
     if (strcmp(name, "search") == 0) {
-        search(join(args, n));
+        search(args[0]);
         return; /* Keep search terms out of command history. */
     }
     remember(line);
