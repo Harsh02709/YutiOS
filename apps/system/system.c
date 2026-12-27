@@ -1,11 +1,12 @@
 #include "desktop/shell.h"
+#include "desktop/activity.h"
 #include <yuti/fs.h>
 #include <yuti/home.h>
 #include <yuti/memory.h>
 #include <yuti/log.h>
 #include <yuti/scheduler.h>
 
-static enum { OVERVIEW, APPLICATIONS, WORKERS } view;
+static enum { OVERVIEW, APPLICATIONS, WORKERS, ACTIVITY } view;
 
 void open_tasks(void) {
     view = APPLICATIONS;
@@ -47,12 +48,20 @@ bool system_ui(struct ui_event e) {
         view = OVERVIEW;
         return true;
     }
+    bool tasks = view == APPLICATIONS || view == WORKERS;
     if (e.action == DRAW) {
         button(toggle,view == OVERVIEW ? "Task Manager" : "Overview",false);
-        if (view != OVERVIEW)
+        if (tasks)
             button(workers,view == WORKERS ? "Apps (W)" : "Workers (W)",false);
+        else if (view == OVERVIEW)
+            button(workers,"Activity (P)",false);
     }
-    if (view != OVERVIEW && ((e.action == CLICK && inside(workers,e.x,e.y)) ||
+    if (!tasks && ((view == OVERVIEW && e.action == CLICK && inside(workers,e.x,e.y)) ||
+                   (e.action == KEY && e.key == KEY_P && !e.repeat))) {
+        view = view == ACTIVITY ? OVERVIEW : ACTIVITY;
+        return true;
+    }
+    if (tasks && ((e.action == CLICK && inside(workers,e.x,e.y)) ||
                              (e.action == KEY && e.key == KEY_W))) {
         view = view == WORKERS ? APPLICATIONS : WORKERS;
         return true;
@@ -60,6 +69,10 @@ bool system_ui(struct ui_event e) {
     if ((e.action == CLICK && inside(toggle,e.x,e.y)) ||
         (e.action == KEY && (e.key == KEY_TAB || (view != OVERVIEW && e.key == KEY_ESC)))) {
         view = view == OVERVIEW ? APPLICATIONS : OVERVIEW;
+        return true;
+    }
+    if (view == ACTIVITY) {
+        if (e.action == DRAW) activity_draw(b);
         return true;
     }
     if (view == WORKERS) {

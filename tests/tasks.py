@@ -32,6 +32,31 @@ def check_workers(d):
     print("PASS worker names, state, live switches and read-only controls", flush=True)
 
 
+def activity(d):
+    d.click(714, 211)  # Activity in the System overview
+    d.expect_text("activity-open", "Pixels copied", 1)
+    d.move(1120, 370)
+    end = time.monotonic() + 7
+    colors = ((255, 179, 107), (194, 146, 106))
+    i = 0
+    # The newest four bars must acquire nonzero heights from actual
+    # updates and PS/2 interrupts, then move into the history column.
+    while time.monotonic() < end:
+        d.key("right")
+        d.move(1110 + (i % 2)*30, 370)
+        time.sleep(0.12)
+        frame = d.shot("activity-live")
+        if all(frame.getpixel((x, y)) == color
+               for x, color in zip((906, 898), colors) for y in (328, 406, 484, 562)):
+            break
+        i += 1
+    else:
+        raise AssertionError("activity samples did not advance")
+    d.key("esc")
+    d.expect_text("activity-return", "Free memory", 1)
+    print("PASS live clipped display transfers and keyboard and mouse interrupt history")
+
+
 def workflow(iso):
     with Desktop(iso, log_name="tasks.log") as d:
         d.boot()
@@ -64,6 +89,7 @@ def workflow(iso):
         d.wait("close Terminal")
         d.key("tab")
         d.expect_text("tasks-overview", "Free memory", 1)
+        activity(d)
         assert "preserve487" not in d.log()
         print("PASS task list, mouse restore, unsaved close veto, cancel and close")
 

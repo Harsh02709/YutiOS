@@ -50,6 +50,9 @@ static void check_guards(void) {
 }
 
 static void clipping(void) {
+    struct display_stats before = display_stats();
+    present((struct rect){0,height,20,2});
+    present((struct rect){width,0,1,1});
     fill(full, 0x112233);
     assert(pixel(0, 0) == 0xa5a5a5a5);  /* still buffered */
     present((struct rect){-7, -9, width + 20, height + 20});
@@ -64,6 +67,9 @@ static void clipping(void) {
     present((struct rect){-10, 5, 40, 40});
     assert(pixel(width - 1, height - 1) == packed(0x112233));
     present((struct rect){width - 1, height - 1, 4, 4});
+    struct display_stats after = display_stats();
+    assert(after.regions - before.regions == 3);
+    assert(after.pixels - before.pixels == (uint64_t)width*height + 30*40 + 1);
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
             uint32_t expected = 0x112233;

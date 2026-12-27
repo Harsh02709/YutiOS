@@ -11,6 +11,8 @@ extern int width, height;
 void display_init(const struct limine_framebuffer *fb);
 struct rect intersection(struct rect a, struct rect b);
 void present(struct rect dirty);
+struct display_stats { uint64_t regions, pixels; };
+struct display_stats display_stats(void);
 void splash(void);
 void prepare_wallpaper(void);
 void wallpaper(struct rect dirty);

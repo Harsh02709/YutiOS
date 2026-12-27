@@ -45,7 +45,8 @@ jobs:
 
           # Compact visual checks from test inputs only.
           for name, box in [
-              ("paint-filter", (315, 105, 965, 440)),
+              ("activity-live", (386, 139, 946, 589)),
+              ("800x600-activity-small", (120, 53, 680, 503)),
               ("800x600-switcher", (0, 0, 800, 600)),
               ("search-typo", (315, 105, 965, 571)),
               ("search-accepted", (315, 105, 965, 571)),

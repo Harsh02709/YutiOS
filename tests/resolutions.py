@@ -57,6 +57,11 @@ def check(iso):
         d.wait("focus System")
         d.move(width - 56, height // 2)
         d.expect_text("system", f"{width} x {height}   RGB32", 1)
+        if width == 800:
+            d.key("p")
+            d.expect_text("activity-small", "Mouse interrupts", 1)
+            d.key("p")
+            d.expect_text("activity-back", "Free memory", 1)
         d.key("alt-ret")
         d.wait("maximize System")
         d.expect_text("maximized", "Open applications", 1, threshold=92,

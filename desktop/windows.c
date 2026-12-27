@@ -1,6 +1,7 @@
 #include "shell.h"
 #include "snap.h"
 #include "switcher.h"
+#include "activity.h"
 #include <yuti/scheduler.h>
 #include <yuti/clipboard.h>
 #include <yuti/log.h>
@@ -301,6 +302,7 @@ _Noreturn void desktop(void) {
         notify(home_message());
     repaint(display);
     klog("INFO", "desktop ready");
+    activity_sample(ticks());
     uint64_t second = ticks()/TICKS_PER_SECOND, tenth = 0;
     for (;;) {
         struct input_event e;
@@ -320,6 +322,7 @@ _Noreturn void desktop(void) {
             }
         }
         uint64_t tick = ticks(), now = tick/TICKS_PER_SECOND;
+        activity_sample(tick);
         bool dock_changed = animate_dock(tick);
         bool refresh = now != second;
         bool live_stats = windows[SYSTEM].open && !windows[SYSTEM].minimized;

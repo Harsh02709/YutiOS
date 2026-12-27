@@ -67,9 +67,15 @@ static void copy_row(uint32_t *dst, const uint32_t *src, size_t count) {
     __asm__ volatile("rep movsl" : "+D"(dst), "+S"(src), "+c"(count) :: "memory");
 }
 
+static struct display_stats transfers;
+
+struct display_stats display_stats(void) { return transfers; }
+
 void present(struct rect dirty) {
     struct rect b = intersection(clip, dirty);
-    if (!b.w) return;
+    if (!b.w || !b.h) return;
+    ++transfers.regions;
+    transfers.pixels += (uint64_t)b.w * b.h;
     bool direct = screen->red_mask_shift == 16 && screen->green_mask_shift == 8 &&
                   screen->blue_mask_shift == 0;
     for (int y = b.y; y < b.y + b.h; ++y) {
