@@ -1,11 +1,10 @@
-# Continue native desktop integration
+# Continue from 05f37d8 or later
 
-Fetch finals and inspect work after 0b28a41. Add the remaining scientific
-functions and angle controls to apps/calculator/eval.c and ui.c. Keep
-the kernel integer-only and the shell in radians. Check error boundaries,
-history, inverse functions and button input in QEMU at 800x600 and
-1280x720. Add timed worker notifications for Clock and test early wake,
-deadline expiry and stack reuse. Keep the offline and RAM-only defaults.
-
-Run make setup, make -j4 verify and make -j4 MODE=release verify, inspect
-the captured frames and record the tested hash. See docs/CLOUD.md.
+Check for subsequent work on finals first. Extend the verified ring 3
+boot check in arch/x86_64/probe.c and memory/paging.c with one trusted,
+embedded freestanding ELF64 program launchable through Terminal.
+Validate one RX segment and the entry, preserve NX and supervisor bits,
+bound execution and output and release every temporary frame. Reject
+other inputs. No binaries from Home. Run make setup, make -j4 verify
+and make -j4 MODE=release verify. Check the guest output, repeated
+launch, both firmware paths and all existing kernel faults.

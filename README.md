@@ -47,21 +47,28 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
   minimize, maximize and keyboard or edge snapping. Use Alt+Left or
   Alt+Right to place two windows side by side.
 - Files, Terminal, Search, Calculator, Notes, System, Settings and Paint share a
-  single kernel event loop. There are no separate processes or user-mode
-  boundaries yet. The shell, text rendering and search target ASCII.
+  single kernel event loop. A trusted ring 3 boot check verifies address
+  space changes and protection faults. Desktop apps still share privilege.
+  The shell, text rendering and search target ASCII.
 - Each RAM volume has 64 entries including directories and guides. Text files
   hold up to 4,095 bytes each. Search ranks prefixes and quoted phrases
   and can filter results to Home or Guides.
-- Calculator uses fixed-point arithmetic with six decimal places. Copy
+- Calculator uses fixed-point arithmetic with six decimal places. The
+  Scientific tab includes logs, exponentials and trig functions. Choose
+  degrees or radians with Ctrl+D. History remembers the unit. Copy
   results into Notes with the guest clipboard. Terminal and Search accept
   single-line pastes.
 - Ctrl+Shift+Esc opens Task Manager in System. Inspect real frame usage,
-  restore minimized applications or request a close.
+  restore minimized applications or request a close. Press W for kernel
+  workers, their states and context switches.
 - Alt+8 opens Paint. Try a rectangle, sample colors with Ctrl+click and
   save an 80×48 XPM2 drawing. Files sorts by name and size and shows
-  properties with Ctrl+I. Reopen a drawing from Files or Search.
+  properties with Ctrl+I. Reopen a drawing from Files or Search. Press V
+  in Paint to browse saved drawings, zoom and pan without losing edits.
 - Click the top-bar time or use Alt+C for daily notes, a calendar,
   stopwatch splits and a countdown that runs while other apps have focus.
+
+![Scientific keypad at 800×600 with a degree calculation](docs/screenshots/scientific.png)
 
 Run the complete suite with `make -j4 verify`. The [walkthrough](docs/CODE_WALKTHROUGH.md)
 traces a note from the keyboard through the filesystem to a search result.
@@ -69,7 +76,8 @@ See the [learning path](docs/LEARNING_PATH.md) for exercises and source links.
 
 ## Engineering record
 
-[Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md) ·
+[Architecture](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) ·
+[Security](docs/SECURITY.md) · [Tests](docs/TESTING.md) ·
 [Evidence](TEST_RESULTS.md) · [Feature status](FEATURE_MATRIX.md) ·
 [Limitations](KNOWN_BUGS.md) · [Next task](NEXT_TASK.md) ·
 [Checkpoint](checkpoints/LATEST.md)

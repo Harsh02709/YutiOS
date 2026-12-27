@@ -20,3 +20,8 @@ and [test evidence](TEST_RESULTS.md). Prerequisites are in [Build](docs/BUILD.md
 and [Cloud](docs/CLOUD.md). Clock runs on a cooperative worker with a guarded stack.
 All applications still run on the same kernel thread. User-mode isolation,
 networking, permanent installation and physical hardware remain future work.
+
+Session 07 reached 05f37d8. The guest passes a trusted ring 3 boot
+probe. The eight windowed apps remain kernel code. Calculator supports
+scientific functions with angle-aware history. Paint includes a viewer.
+Clock uses timed waits and explicit notifications. See NEXT_TASK.md.

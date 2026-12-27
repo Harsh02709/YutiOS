@@ -28,3 +28,7 @@ in MASTER_PLAN.md is PLANNED.
 | Files sorting and properties | INTEGRATION-TESTED | F3 and Ctrl+I on a drawing, full path in host tests, storage status before and after reboot |
 | Occlusion and clipped repaint | INTEGRATION-TESTED | Host pixel comparisons and QEMU cover and reveal |
 | Confirmation safety | INTEGRATION-TESTED | Repeated Enter and Delete in QEMU. Intervening writes and moves host-tested |
+| Timed worker waits and flag notifications | INTEGRATION-TESTED | 8f83f2a, masked wake, timeout, rollover, Clock rearming and worker view |
+| Scientific calculator, angle units and history | INTEGRATION-TESTED | eae1489 and a3c369b, keypad, terminal and numerical reference tests |
+| Paint viewer, navigation, zoom and pan | INTEGRATION-TESTED | b5721b8, guest pixels and host stale file checks |
+| Private page tables and ring 3 boot probe | INTEGRATION-TESTED | 05f37d8, GDB selectors, distinct CR3, five controlled faults, clean return |

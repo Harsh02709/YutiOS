@@ -158,3 +158,23 @@ wallpaper and deterministic test windows with the front one maximized.
 It invoked eight window draws before and one after. The timer excludes
 presentation. This single sample does not measure VM frame rate. All
 compared pixels matched, including 100 seeded partial redraws.
+
+## Session 07 • 14d4919 through 05f37d8
+
+Reproduced the incoming 14d4919 debug verify target from a clean archive.
+Preserved previous workspace drafts outside the checkout and kept the
+newer shared compositor, Files and Paint work. At 8f83f2a all host tests,
+the six guest kernel faults, Task Manager and both Clock sizes passed.
+A separate simulated PIT and CMOS run observed ten Clock activations
+after startup over 1,000 idle ticks, including a tick wrap.
+
+At eae1489 and b5721b8 the updated host suites, BIOS boot, scientific
+calculator and viewer workflows passed. Inspected compact Calculator,
+angle history and zoomed Paint captures. The optional sweep from a3c369b
+matched 37,908 finite results and 183 rejections with mpmath.
+
+A separate clean archive at b5721b8 passed the complete release verify target.
+At 05f37d8 both builds booted in SeaBIOS and OVMF and passed the
+GDB CPL and CR3 check. The host mapping test passed. All six intentional
+debug kernel faults still reached their expected panic paths. The new
+boot tests execute a trusted probe only. See docs/ARCHITECTURE.md.

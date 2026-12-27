@@ -1,0 +1,48 @@
+# Security boundaries in Yuti OS 0.1
+
+Use **QEMU with disposable test data**. Keep the host bootloader, physical
+disks and personal files out of every experiment. Run the repository tools
+as an ordinary user. Never install this build on physical hardware.
+
+## What the guest can access
+
+- `make run` uses [scripts/qemu.sh](../scripts/qemu.sh) with one virtual CPU,
+  software emulation, a boot CD, no network adapter and no writable disk.
+  Host setup separately downloads tools and Limine. See [Build](BUILD.md)
+  and [Cloud](CLOUD.md) for prerequisites and verification.
+- Apps and workers share kernel privilege, memory, devices and one filesystem.
+  There are no user accounts, isolated processes or app permissions. A bad
+  pointer can corrupt another app. A stalled worker can stall the desktop.
+- [Guarded mappings](../memory/paging.c) place unmapped pages around the
+  desktop buffers and allocated worker stacks. Their mapped pages are
+  supervisor-only and non-executable. The direct map still aliases the
+  frames. Bounds checks remain necessary, including within a mapped page.
+  A CPU fault can halt the whole guest.
+
+## Data lifetime
+
+Search runs locally. Terminal excludes `search` from command history, but
+queries and results can remain in scrollback or screenshots. The guest
+clipboard holds one selection of up to 4,095 bytes across apps and resets
+on boot. It has no host bridge. Use synthetic documents, never credentials.
+
+Only `make run-home` attaches the dedicated 2 MiB `.local/home.img` through
+the standard interactive launcher. Use a trusted checkout and image.
+The launcher checks file ownership, links and size. The driver checks the
+virtual device identity. These checks reduce accidental writes. They cannot
+authenticate a disk. An explicit snapshot persists saved Home files in
+plaintext. Previous versions may survive deletion. CRC-32 checks accidental
+damage. See [Storage](STORAGE.md) before attempting recovery.
+
+## Diagnostics and sharing
+
+`make debug` exposes guest control to local clients on 127.0.0.1 port 1234.
+Use it on a trusted host and leave the port unforwarded. Tests use local
+QEMU monitor and debugger sockets. Treat serial logs, register dumps,
+screenshots, raw images and backups as private. Review any evidence before
+sharing it. Keep `build/`, `.deps/` and `.local/` out of commits.
+
+For a fault, record the tested commit, firmware, command and minimal
+reproduction with test data. Preserve a suspect image with QEMU stopped
+and investigate using a disposable copy. Use `make test-storage` for
+recovery tests and `make test-exceptions` for deliberate guest faults.

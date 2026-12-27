@@ -116,3 +116,17 @@ for nonzero integer powers. `root` uses bounded binary search and a
 midpoint comparison to round. Intermediate rounding matters. `1/3*3`
 evaluates to 0.999999. The [calculator tests](../tests/unit/calc.c) cover
 overflow, invalid shifts, nesting and division by zero.
+
+Scientific functions use integer series with extra internal precision.
+A reduced angle in the first octant bounds the sine and cosine series.
+Radian reduction starts with 35 decimal places of pi because even a
+small per-turn error builds up across trillions of turns. Arctangent
+uses reciprocal and quarter-turn identities. Inverse sine and cosine
+retain extra digits through the square root near the endpoints.
+Logarithms separate a power of two from a value between one and two.
+The exponential series uses wide integer terms with explicit limits.
+
+Each public operation still returns millionths. The expression constant
+`pi` is 3.141593. For example, `cos(pi/2)` can differ from zero by one
+millionth. Tangent rejects exact odd multiples of 90 degrees and inputs
+within one millionth of a radian of a pole.

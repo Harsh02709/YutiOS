@@ -81,14 +81,19 @@ bytes above that base. Shutdown tests require the emulator process to exit.
 
 The boot CPU becomes worker 1 (Desktop) after the PIT starts. Two short-lived
 probe workers verify the ABI and reclaim their stacks. The Clock worker
-samples CMOS once a second and checks countdown expiry on each waking tick.
+waits for the earlier of the next one-second CMOS sample and a countdown
+deadline. Timer controls can wake it early by setting a notification bit.
 The desktop yields before handling input. It consumes the worker's cached
 time and one-shot expiry flag and owns all painting and notifications.
 
 The fixed eight-slot table in kernel/scheduler/workers.c holds scheduling
 state. Advancing to the next ready slot takes at most eight checks. Sleep
 uses unsigned elapsed ticks so a single counter wrap during a wait is safe.
-Returning from a worker marks it finished. The next stack frees its guarded
+Notifications target live worker IDs. Sending ORs the requested bits into
+a pending mask. A matching waiter becomes ready without switching in the
+sender. On resumption only requested bits are consumed. A zero return
+means the deadline passed. Repeated signals coalesce. The desktop and
+interrupt handlers never wait. Returning from a worker marks it finished. The next stack frees its guarded
 32 KiB mapping. The permanent desktop stays runnable and uses HLT to wait
 for interrupts. A blocking foreground handler delays other workers until
 the next yield. There is no timer-driven preemption.
@@ -130,3 +135,29 @@ The 4,038-byte XPM2 profile includes eleven fixed symbols and colors.
 The parser validates the whole profile before Files or Search routes to
 Paint. Other text goes to Notes. Home stores drawings as ordinary files
 in the existing snapshot format.
+
+## User privilege and the boot check
+
+After a live PIT tick, the boot CPU runs six entry points from a trusted
+embedded assembly program. Each receives its own four-level root. Four
+new table frames connect just two lower-half pages. The first, at
+0x400000, contains read-only executable code. The second ends at 0x404000
+and holds the non-executable user stack. All neighboring pages are absent.
+Shared upper entries have the user bit cleared. Mapping ownership lives
+outside the tables so teardown never walks shared structures.
+
+The kernel saves its continuation, switches CR3 and uses IRETQ to enter
+ring 3 with interrupts enabled and IOPL zero. Only interrupt gate 0x80
+is user callable. Hardware uses the guarded supervisor stack in TSS.RSP0.
+The check reads ticks, verifies rejection of an unknown call, reports
+a computed exit argument and returns to the original kernel stack.
+Subsequent trials check the vector, faulting instruction, error bits
+and page fault address for a write to code, stack execution, a guard
+access, a kernel read and a privileged HLT. Unexpected exceptions
+still reach the normal panic handler.
+
+Each exit restores the kernel CR3 before the six private frames are
+cleared and freed. The entry stack is released after the last trial.
+The boot check requires the starting free-frame count and a consistent
+allocator before starting the scheduler. The desktop apps still run at
+kernel privilege.

@@ -23,3 +23,9 @@
   Limited quiet refreshes and corrected a clipped glyph overhang.
 - Added Files sorting and properties, Paint rectangles and color picking.
   Rechecked overwrites after external edits and guarded repeated input.
+- Added worker notifications and timed waits. Clock waits until the
+  next sample or timer deadline and wakes early for control changes.
+- Added scientific math, degree/radian history and keyboard controls.
+- Added image viewing, zoom and folder navigation inside Paint.
+- Entered ring 3 with private page tables and verified the interrupt
+  gate, protection faults and allocator recovery on each boot.

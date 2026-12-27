@@ -1,15 +1,14 @@
-# Yuti OS 0.1 • session 06 • finals • 2026-12-27T16:35:41Z
+# Yuti OS 0.1 • session 07 • finals • 2026-12-27T17:19:57Z
 
-Latest tested implementation and known working boot
-0b28a41a225a100588ca2c6aab5aa8afd025e6ae. See git show --stat 0b28a41.
+Last implemented, built, tested, booted and known working revision
+05f37d83f261fd79ff653abeac2f32cfec3ae8f1. See git diff --stat
+14d4919..05f37d8 and TEST_RESULTS.md for the changes and exact coverage.
 
-The incoming 3df77da already integrated Paint and snapping. Its full debug
-verification passed. The new compositor avoids hidden work. Files adds
-sorting and properties. Paint adds rectangles and color pickup. Fresh
-confirmation is required for destructive actions. See TEST_RESULTS.md
-for the host benchmark and exact guest coverage. Release BIOS and UEFI
-booted, and the debug app, task, Paint and snap workflows passed. Full
-debug and release matrices remain to be rerun on the next integration.
+Recovered 14d4919 and passed its full debug suite. Implemented timed
+worker notifications, scientific Calculator and Paint viewing. Built
+both ISOs and verified a private ring 3 probe including CPL and CR3
+under GDB. The apps still run on the desktop thread. The new privilege
+path needs the full combined matrices after ELF integration.
 
-Continue per NEXT_TASK.md. Keep the disk optional, preserve the existing
-snapshot format and do not claim per-application isolation or preemption.
+Follow NEXT_TASK.md. Keep the disk optional. See KNOWN_BUGS.md for
+the exact display-mode mismatch, narrow snaps and fixed XPM2 support.

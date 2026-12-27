@@ -68,3 +68,24 @@ gestures, undo/redo, close veto, Files properties, snapshots, restart and
 Search at 1280x720. The test sends a repeated Enter into Save As and
 checks that the original drawing survives. The Task Manager test sends
 a repeated Delete and checks the next window remains open.
+
+## Scientific functions and viewer
+
+`make test-calculator` drives the keypad, units, history, inverse
+functions, errors and Terminal radians on the default and minimum
+screens. With the optional Python package mpmath,
+`python3 tests/science_precision.py` compiles the evaluator into a
+temporary host library and compares deterministic samples with 50-digit
+references. It runs separately from the standard suite. The Paint test
+also checks rendered pixels after zoom, arrow and mouse panning and
+returning to an unsaved canvas.
+
+## Privilege transitions
+
+`make test-privilege` uses four temporary GDB hardware breakpoints in
+an offline QEMU guest. It checks kernel and user selectors, the change
+of CR3, entry RIP and user stack, the supervisor stack in the guarded
+arena and restoration of the original CR3. Every boot requires the
+protection check marker. `build/unit/probe` tests mapping layout,
+allocation failure at each step, wiping and reuse with simulated CR3s.
+The separate kernel fault tests must still panic on all six cases.

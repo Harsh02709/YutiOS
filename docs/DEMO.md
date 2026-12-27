@@ -110,3 +110,18 @@ priority and the two clients can overlap.
    snapshot on the optional disk. Search for the filename after restart.
 
 ![A skyline drawn through emulated mouse input in Paint](screenshots/paint.png)
+
+## Scientific calculations and viewing drawings
+
+Use Alt+4 and select Scientific. Click Deg and enter `sin(30)` to get
+0.5. Click asin and equals to get 30. Ctrl+D switches to radians and
+reopens the last trigonometric expression. Press Enter to get 0.523599.
+History lists both units. Selecting an entry restores its mode and unit.
+Terminal's `calc` always uses radians.
+
+In Paint press V or click View. Page Up and Page Down browse saved
+drawings in the current folder. An untitled canvas starts in Home.
+Zoom with the wheel or + and - to 2×, 4× or 8×. Drag or use the arrows
+to pan and press 0 to fit. Esc returns to the canvas with its undo
+history. Edit file explicitly loads a preview after checks for unsaved
+edits and changes to the file.
