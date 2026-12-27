@@ -58,8 +58,10 @@ $(OUT)/user/hello.o: user/hello.c include/yuti/user.h
 $(OUT)/hello.elf: $(OUT)/user/hello.o user/linker.ld
 	$(KLD) -static -z max-page-size=0x1000 --fatal-warnings -T user/linker.ld -o $@ $<
 	@test -z "$$(nm -u $@)"
-$(OUT)/hello-image.o: $(OUT)/hello.elf
-	cd $(OUT) && $(KLD) -r -b binary hello.elf -o hello-image.o
+$(OUT)/hello-image.o: $(OUT)/hello.elf Makefile
+	@mkdir -p $(OUT)/image
+	$(CROSS)objcopy --strip-debug $< $(OUT)/image/hello.elf
+	cd $(OUT)/image && $(KLD) -r -b binary hello.elf -o ../hello-image.o
 	$(CROSS)objcopy --rename-section .data=.rodata,alloc,load,readonly,data,contents $@
 $(OUT)/assets.bin: scripts/assets.py assets/eclipse.png
 	@mkdir -p $(@D)
@@ -72,11 +74,11 @@ $(ELF): $(OBJ) arch/x86_64/linker.ld
 	@test -z "$$(nm -u $@)"
 ISO_INPUTS := $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
 $(ISO): $(ISO_INPUTS)
-	sh scripts/iso.sh $(ELF) $@
+	OBJCOPY=$(CROSS)objcopy sh scripts/iso.sh $(ELF) $@
 RESOLUTIONS := 800x600 1024x768 1920x1080
 TEST_ISOS := $(addprefix $(OUT)/yuti-,$(addsuffix .iso,$(RESOLUTIONS)))
 $(TEST_ISOS): $(OUT)/yuti-%.iso: $(ISO_INPUTS)
-	sh scripts/iso.sh $(ELF) $@ $*
+	OBJCOPY=$(CROSS)objcopy sh scripts/iso.sh $(ELF) $@ $*
 .PHONY: test-snap test-paint
 test-snap: $(ISO) $(OUT)/yuti-800x600.iso
 	python3 tests/snap.py $^
@@ -109,6 +111,9 @@ OVMF ?= $(firstword $(wildcard $(TOOLS)/share/OVMF/OVMF_CODE_4M.fd /usr/share/OV
 test-uefi: iso
 	test -f "$(OVMF)"
 	python3 tests/shutdown.py $(ISO) "$(OVMF)"
+.PHONY: test-splash
+test-splash: iso
+	python3 tests/splash.py $(ISO)
 .PHONY: test-privilege
 test-privilege: iso
 	python3 tests/privilege.py $(ISO)
@@ -118,7 +123,7 @@ test-exceptions: iso
 # guest and some use the same default serial log.
 .PHONY: verify
 verify: iso test-unit
-	@set -e; for suite in test-boot test-uefi test-privilege test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint test-calculator; do \
+	@set -e; for suite in test-boot test-uefi test-splash test-privilege test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint test-calculator; do \
 		$(MAKE) --no-print-directory $$suite; \
 	done
 
