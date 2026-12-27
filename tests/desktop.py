@@ -34,6 +34,12 @@ class Desktop(Guest):
                     *(event(code, False) for code in reversed(keys)))
         time.sleep(0.025)
 
+    def repeat_key(self, code):
+        """One physical press, one auto-repeat make code, then release."""
+        self.events(*({"type": "key", "data": {"down": down,
+                       "key": {"type": "qcode", "data": code}}}
+                      for down in (True, True, False)))
+
     def type(self, text):
         names = {" ": "spc", ".": "dot", "/": "slash", "\n": "ret", "-": "minus",
                  "+": "shift-equal", "*": "shift-8", '"': "shift-apostrophe", ":": "shift-semicolon"}

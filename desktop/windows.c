@@ -120,13 +120,11 @@ static struct rect control(struct rect r, int i) {
     return (struct rect){r.x+r.w-38-34*i, r.y+4, 30, 30};
 }
 
-static void draw_window(enum app app) {
+void draw_window(enum app app, struct rect dirty) {
     struct window win = windows[app];
     struct rect r = win.frame, body = area(app);
     bool active = app == focused();
     can_hover = active && !menu_open && !clock_open;
-    for (int i = 10; i > 0; --i)
-        shade((struct rect){r.x-i, r.y-i/2, r.w+2*i, r.h+2*i}, 0x100d0b, 3+(10-i)*2);
     round_box((struct rect){r.x-1,r.y-1,r.w+2,r.h+2}, 11, active ? 0x65584d : BORDER);
     round_box(r, 10, PANEL);
     fill(body, BG);
@@ -144,6 +142,8 @@ static void draw_window(enum app app) {
             fill((struct rect){x-4,y-4,9,9},hovered(b) ? BORDER : PANEL);
         } else line(x-5,y+3,x+5,y+3,INK);
     }
+    struct rect client = intersection(body,dirty);
+    if (!client.w || !client.h) return;
     struct rect old = clip_to(body);
     apps[app].event((struct ui_event){.action=DRAW,.area=body,.x=pointer_x,.y=pointer_y});
     restore_clip(old);
@@ -154,13 +154,7 @@ static void draw_window(enum app app) {
 
 static void repaint(struct rect dirty) {
     struct rect old = clip_to(dirty);
-    wallpaper(dirty);
-    for (int i = 0; i < visible; ++i) {
-        struct rect r = windows[order[i]].frame;
-        if (dirty.x < r.x+r.w+12 && dirty.y < r.y+r.h+16 &&
-            dirty.x+dirty.w > r.x-12 && dirty.y+dirty.h > r.y-12)
-            draw_window(order[i]);
-    }
+    compose(order,visible,dirty);
     if (capture != APP_COUNT && operation == MOVE && moved) snap_preview(capture);
     can_hover = true;
     panels();
@@ -207,10 +201,10 @@ static void key(struct input_event k) {
     else if (clock_open) {
         if (!k.repeat || k.key == KEY_LEFT || k.key == KEY_RIGHT || k.key == KEY_UP ||
             k.key == KEY_DOWN || k.key == KEY_PAGE_UP || k.key == KEY_PAGE_DOWN)
-            clock_panel((struct ui_event){.action=KEY,.key=k.key,.mods=k.mods});
+            clock_panel((struct ui_event){.action=KEY,.key=k.key,.mods=k.mods,.repeat=k.repeat});
     } else if (app != APP_COUNT)
         apps[app].event((struct ui_event){.action=KEY,.area=area(app),
-                                         .key=k.key,.mods=k.mods,.ascii=k.ascii});
+                                         .key=k.key,.mods=k.mods,.ascii=k.ascii,.repeat=k.repeat});
 }
 
 static enum app under_pointer(void) {
@@ -300,7 +294,7 @@ _Noreturn void desktop(void) {
         bool full = clock_expired();
         while (input_poll(&e)) {
             if (e.type == INPUT_MOUSE) {
-                full |= pointer_down || e.buttons || e.wheel || visible || menu_open || clock_open;
+                full |= pointer_down || e.buttons || e.wheel || menu_open || clock_open;
                 mouse_event(e);
             } else if (e.pressed) {
                 key(e);
@@ -308,18 +302,33 @@ _Noreturn void desktop(void) {
             }
         }
         uint64_t tick = ticks(), now = tick/TICKS_PER_SECOND;
-        if (now != second) {
+        bool refresh = now != second;
+        bool live_stats = windows[SYSTEM].open && !windows[SYSTEM].minimized;
+        bool motion = x != pointer_x || y != pointer_y;
+        if (refresh) {
             second = now;
-            clear_notification();
-            full = true;
+            full |= clear_notification() || clock_open;
         }
+        /* System samples live counters during DRAW. Avoid slicing a digit
+         * between two different samples when the pointer moves across it. */
+        if (motion && (live_stats || y < BAR || pointer_y < BAR ||
+                       y >= height-DOCK || pointer_y >= height-DOCK))
+            full = true;
         if (full) repaint(display);
-        else if (x != pointer_x || y != pointer_y) {
-            if (y < BAR || pointer_y < BAR || y > height-DOCK || pointer_y > height-DOCK)
-                repaint(display);
-            else {
-                repaint((struct rect){x-2,y-2,36,44});
-                repaint((struct rect){pointer_x-2,pointer_y-2,36,44});
+        else {
+            if (refresh) {
+                repaint((struct rect){0,0,width,BAR});
+                if (live_stats) repaint(area(SYSTEM));
+            }
+            if (motion) {
+                /* Hover highlights belong to the focused client and its
+                 * title controls. A cursor-sized clip alone can leave rows lit. */
+                if (visible) {
+                    struct rect r = windows[focused()].frame;
+                    if (inside(r,x,y) || inside(r,pointer_x,pointer_y)) repaint(r);
+                }
+                repaint((struct rect){x,y,28,42});
+                repaint((struct rect){pointer_x,pointer_y,28,42});
             }
         }
         /* Only the stopwatch digits need sub-second redraws. */

@@ -29,7 +29,7 @@ bool inside(struct rect b, int x, int y) {
     return x >= b.x && x < b.x+b.w && y >= b.y && y < b.y+b.h;
 }
 
-static struct rect overlap(struct rect a, struct rect b) {
+struct rect intersection(struct rect a, struct rect b) {
     int x = max(a.x, b.x), y = max(a.y, b.y);
     return (struct rect){x, y, max(0, min(a.x+a.w, b.x+b.w)-x),
                                max(0, min(a.y+a.h, b.y+b.h)-y)};
@@ -37,7 +37,7 @@ static struct rect overlap(struct rect a, struct rect b) {
 
 struct rect clip_to(struct rect box) {
     struct rect previous = clip;
-    clip = overlap(clip, box);
+    clip = intersection(clip, box);
     return previous;
 }
 
@@ -68,7 +68,7 @@ static void copy_row(uint32_t *dst, const uint32_t *src, size_t count) {
 }
 
 void present(struct rect dirty) {
-    struct rect b = overlap(clip, dirty);
+    struct rect b = intersection(clip, dirty);
     if (!b.w) return;
     bool direct = screen->red_mask_shift == 16 && screen->green_mask_shift == 8 &&
                   screen->blue_mask_shift == 0;
@@ -113,7 +113,7 @@ void prepare_wallpaper(void) {
 }
 
 void wallpaper(struct rect dirty) {
-    struct rect b = overlap(clip, dirty);
+    struct rect b = intersection(clip, dirty);
     if (!b.w) return;
     for (int y = b.y; y < b.y+b.h; ++y) {
         int start = y * width + b.x;
@@ -129,7 +129,7 @@ static uint32_t blend(uint32_t a, uint32_t b, unsigned alpha) {
 }
 
 void shade(struct rect area, uint32_t color, unsigned alpha) {
-    struct rect b = overlap(clip, area);
+    struct rect b = intersection(clip, area);
     for (int y = b.y; y < b.y+b.h; ++y)
         for (int x = b.x; x < b.x+b.w; ++x) {
             uint32_t *p = &pixels[y*width+x];
@@ -138,7 +138,7 @@ void shade(struct rect area, uint32_t color, unsigned alpha) {
 }
 
 void fill(struct rect area, uint32_t rgb) {
-    struct rect b = overlap(clip, area);
+    struct rect b = intersection(clip, area);
     for (int y = b.y; y < b.y+b.h; ++y)
         for (int x = b.x; x < b.x+b.w; ++x)
             pixels[y*width+x] = rgb;
@@ -178,7 +178,7 @@ void line(int x, int y, int x2, int y2, uint32_t rgb) {
 }
 
 static void mask(const uint8_t *data, int x, int y, uint32_t color) {
-    struct rect b = overlap(clip, (struct rect){x,y,CELL,CELL});
+    struct rect b = intersection(clip, (struct rect){x,y,CELL,CELL});
     for (int v = b.y; v < b.y+b.h; v++)
         for (int u = b.x; u < b.x+b.w; u++) {
             unsigned alpha = data[(v-y)*CELL+u-x];
@@ -204,7 +204,7 @@ int measure(enum font font, const char *s) {
 
 void text(int x, int y, enum font font, uint32_t rgb, const char *s) {
     if (y+CELL <= clip.y || y >= clip.y+clip.h) return;
-    while (*s && x < clip.x+clip.w) {
+    while (*s && x-1 < clip.x+clip.w) {
         const struct glyph *g = glyph(font, *s++);
         mask(g->coverage, x-1, y, rgb);
         x += g->advance;

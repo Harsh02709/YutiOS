@@ -130,16 +130,27 @@ static void save_as(void)
 
 static void save(const char *name, bool confirmed)
 {
+    /* File entries are borrowed. Bind each prompt to the exact contents
+     * at the time it opened, even if another app writes while it is up. */
+    static char overwrite_text[FS_TEXT_MAX + 1];
     const struct fs_entry *file;
     enum fs_status status = fs_open(name, &file);
     if (status == FS_OK && file->directory)
         status = FS_IS_DIR;
     if (status == FS_OK && file->read_only)
         status = FS_READ_ONLY;
-    if (!confirmed && status == FS_OK &&
-        (strcmp(file->path, path) || strcmp(file->text, saved))) {
+    if (confirmed && status == FS_NOT_FOUND) {
+        mode = SAVE_AS;
+        dialog.error = "File moved or removed. Save to create it again.";
+        return;
+    }
+    if (status == FS_OK && ((!confirmed && strcmp(file->path, path)) ||
+                            strcmp(file->text, confirmed ? overwrite_text : saved))) {
+        strcpy(overwrite_text, file->text);
         mode = OVERWRITE;
         dialog_start(&dialog, file->path);
+        if (confirmed)
+            dialog.error = "File changed again. Replace this version?";
         return;
     }
     if (status == FS_OK || status == FS_NOT_FOUND)

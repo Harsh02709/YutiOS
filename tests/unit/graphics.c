@@ -105,6 +105,8 @@ static int lit(struct rect box) {
     return n;
 }
 
+void test_compositor(uint32_t *screen, int pitch);
+
 static void glyphs(void) {
     fill(full, 0);
     assert(measure(MONO, "Yuti") == 4 * 9);
@@ -127,6 +129,15 @@ static void glyphs(void) {
         total += n;
     }
     assert(lit(full) == total);  /* no glyphs outside the label clip */
+
+    /* Compare a full draw and a clip ending at the glyph origin. */
+    text(100,320,BODY,INK,"J");
+    struct rect old = clip_to((struct rect){199,320,1,32});
+    text(200,320,BODY,INK,"J");
+    restore_clip(old);
+    present(full);
+    for (int y = 320; y < 352; ++y)
+        assert(pixel(99,y) == pixel(199,y));
 }
 
 static void images(void) {
@@ -170,6 +181,8 @@ static void mode(int w, int h, bool swap) {
     shapes();
     glyphs();
     images();
+    if (w == 1280 && h == 720) test_compositor(fb.address, STRIDE);
+    check_guards();
 }
 
 int main(void) {

@@ -49,6 +49,20 @@ def normal(iso):
         title(d, "snap-top", "Terminal", 4, 40)
         d.key("alt-down")
         title(d, "snap-float", "Terminal", 310, 139)
+        # A completely covered client must reappear with its original pixels.
+        d.move(1100, 500)
+        d.type("echo uncovered487\n")
+        d.wait("terminal command complete")
+        client = (310, 177, 970, 537)
+        before = d.expect_text("before-cover", "uncovered487", region=client)
+        d.key("alt-8")
+        d.key("alt-up")
+        title(d, "paint-cover", "Paint", 4, 40)
+        d.key("alt-m")
+        d.wait("minimize Paint")
+        after = d.expect_text("after-cover", "uncovered487", region=client)
+        assert before.crop(client).tobytes() == after.crop(client).tobytes()
+        print("PASS opaque cover and pixel-exact Terminal reveal", flush=True)
         print("PASS paired windows, edge preview, keyboard and drag restore", flush=True)
 
 

@@ -28,8 +28,10 @@ void clock_start(void);
 bool clock_read(struct rtc_time *date);
 bool clock_expired(void);
 bool clock_animating(void);
+void compose(const enum app *order, int count, struct rect dirty);
+void draw_window(enum app app, struct rect dirty);
 void panels(void);
 bool panel_click(void);
 void cursor(void);
-void clear_notification(void);
+bool clear_notification(void);
 #endif

@@ -138,7 +138,7 @@ clean:
 	rm -rf build
 -include $(OBJ:.o=.d)
 
-build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
-build/unit/graphics: tests/unit/graphics.c graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine
+build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/paint/paint.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
+build/unit/graphics: tests/unit/graphics.c tests/unit/compositor.c desktop/compositor.c desktop/shell.h graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine
 	@mkdir -p $(@D)
 	cc -std=c17 $(WARN) -fno-builtin -Iinclude -I$(LIMINE) -O2 -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@

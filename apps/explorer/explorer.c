@@ -5,7 +5,10 @@
 #define ROW_HEIGHT 29
 #define HISTORY_LIMIT 16
 
-enum operation { BROWSE, ADDRESS, NEW_FOLDER, NEW_FILE, RENAME, REMOVE, PASTE };
+enum operation { BROWSE, ADDRESS, NEW_FOLDER, NEW_FILE, RENAME, REMOVE, PASTE, PROPERTIES };
+enum sort_column { NAME, SIZE };
+static enum sort_column column;
+static bool descending;
 static enum operation operation;
 static struct dialog dialog;
 static char history[HISTORY_LIMIT][FS_PATH_MAX + 1] = {FS_HOME};
@@ -77,6 +80,13 @@ static void request(enum operation op)
 {
     const struct fs_entry *entry;
     const char *initial = "";
+    if (op == PROPERTIES) {
+        if (*selection)
+            operation = PROPERTIES;
+        else
+            notify("Select an item first");
+        return;
+    }
     if (op == ADDRESS)
         initial = folder();
     if (op == REMOVE || op == RENAME || op == PASTE) {
@@ -176,11 +186,89 @@ static void modal(struct ui_event e)
     operation = BROWSE;
 }
 
+static const char *storage_status(const char *path)
+{
+    if (!fs_in_home(path))
+        return "RAM only (outside Home)";
+    if (!home_writable())
+        return home_message();
+    if (fs_home_dirty())
+        return "Home has unsaved changes";
+    return home_generation() ? "Home saved to disk" : "No Home snapshot yet";
+}
+
+static void properties(struct ui_event e, const struct fs_entry *item)
+{
+    /* A 255-character canonical path fits on six 9 px monospace lines. */
+    enum { COLS = 46, WIDTH = 474 };
+    int length = (int)strlen(item->path);
+    int lines = (length + COLS - 1) / COLS;
+    int height = 216 + 17 * lines;
+    int x = e.area.x + (e.area.w - WIDTH) / 2;
+    int y = e.area.y + (e.area.h - height) / 2;
+    struct rect done = {x + WIDTH - 108, y + height - 48, 90, 32};
+    if ((e.action == CLICK && inside(done, e.x, e.y)) ||
+        (e.action == KEY && (e.key == KEY_ENTER || e.key == KEY_NUM_ENTER || e.key == KEY_ESC)))
+        operation = BROWSE;
+    if (e.action != DRAW)
+        return;
+
+    shade(e.area, 0, 98);
+    round_box((struct rect){x - 1, y - 1, WIDTH + 2, height + 2}, 11, BORDER);
+    round_box((struct rect){x, y, WIDTH, height}, 10, PANEL);
+    text(x + 18, y + 16, BOLD, INK, "Properties");
+    text(x + WIDTH - 62, y + 17, SMALL, DIM, "Ctrl+I");
+    round_box((struct rect){x + 18, y + 44, WIDTH - 36, 16 + 17 * lines}, 5, BG);
+    for (int i = 0; i < length; i += COLS) {
+        char part[COLS + 1];
+        int n = length - i < COLS ? length - i : COLS;
+        memcpy(part, item->path + i, n);
+        part[n] = '\0';
+        text(x + 29, y + 53 + 17 * (i / COLS), MONO, INK, part);
+    }
+
+    char size[32];
+    if (item->directory) {
+        size_t cursor = 0, count = 0;
+        while (fs_next(item, &cursor))
+            ++count;
+        format(size, sizeof size, "%zu item%s", count, count == 1 ? "" : "s");
+    } else {
+        format(size, sizeof size, "%zu byte%s", item->size, item->size == 1 ? "" : "s");
+    }
+    const char *kind = item->directory ? "Folder" :
+                       paint_recognizes(item->path) ? "Paint drawing (XPM2)" : "Text file";
+    const struct { const char *label, *value; } fields[] = {
+        {"Type", kind},
+        {item->directory ? "Contents" : "Size", size},
+        {"Access", item->read_only ? "Read only" : "Read and write"},
+        {"Storage", storage_status(item->path)}
+    };
+    for (size_t i = 0; i < COUNT(fields); ++i) {
+        int top = y + 72 + 17 * lines + 24 * (int)i;
+        text(x + 18, top + 1, SMALL, MUTED, fields[i].label);
+        text(x + 117, top, BODY, INK, fields[i].value);
+    }
+    button(done, "Done", true);
+}
+
+static void sort_by(enum sort_column next)
+{
+    descending = next == column && !descending;
+    column = next;
+    first = 0;
+    reveal = *selection != '\0';
+}
+
 static bool before(const struct fs_entry *a, const struct fs_entry *b)
 {
     if (a->directory != b->directory)
         return a->directory;
-    return strcmp(a->name, b->name) < 0;
+    /* Folders stay first. Size ties, including folders, use ascending names. */
+    if (column == SIZE && !a->directory && a->size != b->size)
+        return descending ? a->size > b->size : a->size < b->size;
+    int order = strcmp(a->name, b->name);
+    return column == NAME && descending ? order > 0 : order < 0;
 }
 
 /* Reopen on each event. A terminal command can rename or remove a directory
@@ -211,8 +299,13 @@ static int list(const struct fs_entry **items, int *selected)
     for (int i = 0; i < n; ++i)
         if (strcmp(items[i]->path, selection) == 0)
             *selected = i;
-    if (*selected < 0)
+    if (*selected < 0) {
+        if (operation == PROPERTIES) {
+            operation = BROWSE;
+            notify("Item moved or removed");
+        }
         select_file("");
+    }
     return n;
 }
 
@@ -222,6 +315,7 @@ static void key(struct ui_event e, const struct fs_entry **items, int count, int
         switch (e.key) {
         case KEY_N: request((e.mods & MOD_SHIFT) ? NEW_FOLDER : NEW_FILE); break;
         case KEY_L: request(ADDRESS); break;
+        case KEY_I: request(PROPERTIES); break;
         case KEY_C: copy_item(false); break;
         case KEY_X: copy_item(true); break;
         case KEY_V: request(PASTE); break;
@@ -234,6 +328,7 @@ static void key(struct ui_event e, const struct fs_entry **items, int count, int
     case KEY_LEFT: go(-1); return;
     case KEY_RIGHT: go(1); return;
     case KEY_F2: request(RENAME); return;
+    case KEY_F3: sort_by(descending ? (column == NAME ? SIZE : NAME) : column); return;
     case KEY_DELETE: request(REMOVE); return;
     case KEY_ESC: select_file(""); return;
     case KEY_ENTER:
@@ -305,6 +400,8 @@ static void actions(struct ui_event e, int selected)
         request(RENAME);
     if (control(e, (struct rect){x + 151, y, 68, 30}, "Delete", has_item))
         request(REMOVE);
+    if (control(e, (struct rect){x + 225, y, 76, 30}, "Info", has_item))
+        request(PROPERTIES);
     x = e.area.x + e.area.w - 203;
     if (control(e, (struct rect){x, y, 61, 30}, "Copy", has_item))
         copy_item(false);
@@ -343,6 +440,25 @@ static void sidebar(struct ui_event e, int count)
         } else if (e.action == CLICK && inside(r, e.x, e.y)) {
             open_item(links[i].path);
         }
+    }
+}
+
+static void heading(struct ui_event e, struct rect r, enum sort_column field, const char *title)
+{
+    if (e.action == CLICK && inside(r, e.x, e.y))
+        sort_by(field);
+    if (e.action != DRAW)
+        return;
+    if (hovered(r))
+        round_box(r, 5, PANEL);
+    text(r.x + 12, r.y + 6, SMALL, field == column ? accent : DIM, title);
+    if (field == column) {
+        int x = r.x + 19 + measure(SMALL, title);
+        int y = r.y + 12;
+        int d = descending ? 2 : -2;
+        line(x, y - d, x + 4, y + d, accent);
+        line(x + 4, y + d, x + 8, y - d, accent);
+        text(x + 16, r.y + 6, SMALL, DIM, "F3");
     }
 }
 
@@ -387,9 +503,13 @@ bool files_ui(struct ui_event e)
     }
     const struct fs_entry *items[FS_MAX_ENTRIES];
     int selected = -1;
+    bool was_modal = operation != BROWSE;
     int count = list(items, &selected);
-    if (operation != BROWSE && e.action != DRAW) {
-        modal(e);
+    if (was_modal && e.action != DRAW) {
+        if (operation == PROPERTIES)
+            properties(e, items[selected]);
+        else if (operation != BROWSE)
+            modal(e);
         return true;
     }
     struct rect a = e.area;
@@ -417,8 +537,6 @@ bool files_ui(struct ui_event e)
     if (e.action == DRAW) {
         line(a.x, a.y + 50, a.x + a.w - 1, a.y + 50, PANEL);
         line(a.x, a.y + a.h - 51, a.x + a.w - 1, a.y + a.h - 51, PANEL);
-        text(a.x + 145, a.y + 60, SMALL, DIM, "NAME");
-        text(a.x + a.w - 119, a.y + 60, SMALL, DIM, "SIZE");
         if (!count)
             label((struct rect){a.x + 123, a.y + 80, a.w - 123, a.h - 136},
                   BODY, MUTED, "Empty folder");
@@ -431,11 +549,17 @@ bool files_ui(struct ui_event e)
     toolbar(e);
     sidebar(e, count);
     actions(e, selected);
+    heading(e, (struct rect){a.x + 133, a.y + 54, a.w - 264, 25}, NAME, "NAME");
+    heading(e, (struct rect){a.x + a.w - 131, a.y + 54, 117, 25}, SIZE, "SIZE");
     for (int i = 0; i < rows && first + i < count; ++i) {
         struct rect r = {a.x + 133, a.y + 80 + i * ROW_HEIGHT, a.w - 147, ROW_HEIGHT};
         row(e, r, items[first + i], selected == first + i);
     }
-    if (operation != BROWSE && e.action == DRAW)
-        modal(e);
+    if (e.action == DRAW) {
+        if (operation == PROPERTIES)
+            properties(e, items[selected]);
+        else if (operation != BROWSE)
+            modal(e);
+    }
     return true;
 }

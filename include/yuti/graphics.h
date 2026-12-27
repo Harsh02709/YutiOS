@@ -5,6 +5,7 @@
 struct limine_framebuffer;
 extern int width, height;
 void display_init(const struct limine_framebuffer *fb);
+struct rect intersection(struct rect a, struct rect b);
 void present(struct rect dirty);
 void splash(void);
 void prepare_wallpaper(void);

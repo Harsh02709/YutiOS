@@ -40,6 +40,11 @@ def draw(d):
     d.key("esc")
     d.key("delete")
     expect_pixels(d, "paint-clear", {(550, 300): PAPER})
+    d.key("r")
+    d.click(500, 260, (720, 380))
+    d.move(1080, 470)
+    expect_pixels(d, "paint-box", {(500, 320): INK, (600, 260): INK, (600, 320): PAPER})
+    d.key("ctrl-z")
     # Draw a mountain skyline. The guest rasterizes strokes and flood fill.
     d.key("l")
     ridge = [(433, 403), (561, 270), (663, 384), (764, 293), (943, 403)]
@@ -72,6 +77,13 @@ def persist(iso):
             d.key("alt-1")
             d.expect_text("paint-files", "ridge.xpm", 1)
             d.key("home")
+            d.key("f3")
+            d.key("f3")
+            d.key("ctrl-i")
+            d.expect_text("paint-properties", "Properties", 2)
+            d.expect_text("paint-properties", "Paint drawing (XPM2)", 1)
+            d.expect_text("paint-properties", "Home has unsaved changes", 1)
+            d.key("esc")
             d.key("ret")
             d.wait("drawing opened")
             expect_pixels(d, "paint-reopen", {(676, 271): GOLD, (676, 436): INK})
@@ -88,9 +100,23 @@ def persist(iso):
             d.key("ret")
             d.wait("drawing opened", 2)
             expect_pixels(d, "paint-restored", {(676, 271): GOLD, (676, 436): INK})
+            # Submit a conflicting name with Enter held. The repeat must
+            # not accept the resulting overwrite prompt in the same batch.
+            d.key("alt-5")
+            d.type("other")
+            d.key("ctrl-s")
+            d.type("ridge.xpm")
+            d.repeat_key("ret")
+            d.expect_text("held-enter", "Overwrite existing file?", 2)
+            d.key("esc")
+            d.key("alt-1")
+            d.key("home")
+            d.key("ctrl-i")
+            d.expect_text("paint-safe", "Paint drawing (XPM2)", 1)
+            d.expect_text("paint-safe", "Home saved to disk", 1)
             assert "ridge" not in d.log()
         assert b"! XPM2\n80 48 11 1\n" in image.read_bytes()
-    print("PASS Paint gestures, undo/redo, close veto, Files, Home reboot and Search", flush=True)
+    print("PASS Paint gestures, undo/redo, close veto, Properties, Home reboot, Search and held Enter", flush=True)
 
 
 def compact(iso):

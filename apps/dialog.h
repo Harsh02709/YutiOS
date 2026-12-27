@@ -109,8 +109,9 @@ static enum decision dialog_event(struct dialog *d, struct ui_event e, bool edit
     } else if (e.action == KEY) {
         if (e.key == KEY_ESC)
             return CANCEL;
+        /* The same held key may have just opened a discard or replace prompt. */
         if (e.key == KEY_ENTER || e.key == KEY_NUM_ENTER)
-            return ACCEPT;
+            return e.repeat ? WAIT : ACCEPT;
         if (editing)
             dialog_key(d, e);
     }

@@ -18,7 +18,7 @@ static struct image history[HISTORY], pending, saved;
 static int current, back, forward;
 static char path[FS_PATH_MAX + 1];
 static char file[FS_TEXT_MAX + 1];
-static enum { PENCIL, STRAIGHT, FILL, ERASE } tool;
+static enum { PENCIL, STRAIGHT, FILL, ERASE, RECTANGLE, TOOL_COUNT } tool;
 static int ink = 1, radius, last_x, last_y;
 static bool drawing;
 static enum { CANVAS, OPEN, SAVE_AS, REPLACE, DISCARD, QUIT } mode;
@@ -69,19 +69,33 @@ static void stamp(int x, int y) {
 }
 
 /* Join consecutive PS/2 points, including packets separated by many cells. */
-static void stroke(int x, int y) {
-    if (tool == STRAIGHT) pending = history[current];
-    int a = last_x, b = last_y;
+static void segment(int a, int b, int x, int y) {
     int sx = a < x ? 1 : -1, sy = b < y ? 1 : -1;
     int dx = (x-a)*sx, dy = (b-y)*sy, error = dx + dy;
     for (;;) {
-        stamp(a, b);
+        if (a >= 0 && a < W && b >= 0 && b < H) stamp(a, b);
         if (a == x && b == y) break;
         int twice = error*2;
         if (twice >= dy) { error += dy; a += sx; }
         if (twice <= dx) { error += dx; b += sy; }
     }
-    if (tool != STRAIGHT) { last_x = x; last_y = y; }
+}
+
+static void stroke(int x, int y) {
+    if (tool == STRAIGHT || tool == RECTANGLE) {
+        pending = history[current];
+        if (tool == STRAIGHT) segment(last_x, last_y, x, y);
+        else {
+            segment(last_x, last_y, x, last_y);
+            segment(last_x, last_y, last_x, y);
+            segment(x, last_y, x, y);
+            segment(last_x, y, x, y);
+        }
+    } else {
+        segment(last_x, last_y, x, y);
+        last_x = x;
+        last_y = y;
+    }
 }
 
 /* Mark on enqueue so each pixel occupies at most one slot, even in a loop. */
@@ -179,15 +193,26 @@ static void save_as(void) {
 }
 
 static void save(const char *name, bool confirmed) {
+    /* Another app can edit the target while Replace is on screen.
+     * Keep an independent copy since Search also uses the XPM buffer. */
+    static char replace_text[FS_TEXT_MAX + 1];
     const struct fs_entry *entry;
     enum fs_status status = fs_open(name, &entry);
     if (status == FS_OK && entry->directory) status = FS_IS_DIR;
     if (status == FS_OK && entry->read_only) status = FS_READ_ONLY;
-    if (status == FS_OK && !confirmed) {
-        encode(&saved);
-        if (strcmp(path, entry->path) || strcmp(file, entry->text)) {
+    if (confirmed && status == FS_NOT_FOUND) {
+        mode = SAVE_AS;
+        modal.error = "File moved or removed. Save to create it again.";
+        return;
+    }
+    if (status == FS_OK) {
+        if (!confirmed) encode(&saved);
+        if ((!confirmed && strcmp(path, entry->path)) ||
+            strcmp(confirmed ? replace_text : file, entry->text)) {
+            strcpy(replace_text, entry->text);
             mode = REPLACE;
             dialog_start(&modal, entry->path);
+            if (confirmed) modal.error = "File changed again. Replace the latest version?";
             return;
         }
     }
@@ -271,6 +296,7 @@ static void keyboard(struct ui_event e) {
     }
     if (e.key == KEY_P) tool = PENCIL;
     if (e.key == KEY_L) tool = STRAIGHT;
+    if (e.key == KEY_R) tool = RECTANGLE;
     if (e.key == KEY_E) tool = ERASE;
     if (e.key == KEY_F) tool = FILL;
     if (e.key == KEY_DELETE) clear_canvas();
@@ -313,7 +339,7 @@ static void toolbar(struct ui_event e) {
     static const struct { const char *title; enum key_code key; } actions[] = {
         {"Open", KEY_O}, {"Save", KEY_S}, {"Save as", KEY_S}, {"Undo", KEY_Z}, {"Redo", KEY_Y}
     };
-    static const char *const tools[] = {"Pencil", "Line", "Fill", "Erase", "Clear"};
+    static const char *const tools[] = {"Pencil", "Line", "Fill", "Erase", "Rectangle", "Clear"};
     struct rect b = e.area;
     bool changed = dirty() || drawing;
     int x = b.x + 14;
@@ -338,14 +364,15 @@ static void toolbar(struct ui_event e) {
         restore_clip(old);
         line(b.x,b.y+50,b.x+b.w-1,b.y+50,PANEL);
     }
-    for (int i = 0; i < 5; ++i) {
-        struct rect r = {b.x+14,b.y+56+34*i,84,29};
+    int step = b.h < 376 ? 28 : 34;
+    for (int i = 0; i <= TOOL_COUNT; ++i) {
+        struct rect r = {b.x+14,b.y+56+step*i,84,step-5};
         if (e.action == DRAW) {
             bool active = (int)tool == i;
             if (active || hovered(r)) round_box(r,5,active ? RAISED : PANEL);
             label(r,BODY,active ? accent : INK,tools[i]);
         } else if (inside(r,e.x,e.y)) {
-            if (i == 4) clear_canvas();
+            if (i == TOOL_COUNT) clear_canvas();
             else tool = i;
             return;
         }
@@ -369,12 +396,20 @@ static void toolbar(struct ui_event e) {
             circle(cx,cy,10,palette[i]);
         } else if (inside(r,e.x,e.y)) select_ink(i);
     }
-    if (e.action == DRAW) text(b.x+b.w-132,b.y+b.h-32,SMALL,MUTED,"80 x 48    XPM2");
+    if (e.action == DRAW) {
+        if (b.w >= 636) text(b.x+375,b.y+b.h-32,SMALL,MUTED,"Ctrl+click to pick");
+        text(b.x+b.w-132,b.y+b.h-32,SMALL,MUTED,"80 x 48    XPM2");
+    }
 }
 
 static int cell(int position, int extent, int count) {
-    if (position < 0) return 0;
-    if (position >= extent) return count-1;
+    /* Clamp shape endpoints. Freehand strokes keep the real pointer path
+     * outside the paper, rounding negative coordinates down too. */
+    if (tool == STRAIGHT || tool == RECTANGLE) {
+        if (position < 0) return 0;
+        if (position >= extent) return count-1;
+    }
+    if (position < 0) return (position*count - extent + 1)/extent;
     return position*count/extent;
 }
 
@@ -410,6 +445,10 @@ bool paint_ui(struct ui_event e) {
         }
         last_x = cell(e.x-canvas.x,canvas.w,W);
         last_y = cell(e.y-canvas.y,canvas.h,H);
+        if (e.mods & MOD_CTRL) {
+            select_ink(history[current].pixels[last_y*W+last_x]);
+            return true;
+        }
         pending = history[current];
         drawing = true;
         if (tool == FILL) {

@@ -54,6 +54,9 @@ void tasks_view(struct ui_event e)
     if (index < 0)
         index = 0;
     if (e.action == KEY) {
+        /* Closing a window can put another app under the selection. */
+        if (e.key == KEY_DELETE && e.repeat)
+            return;
         if (e.key == KEY_UP)
             index = (index+count-1) % count;
         if (e.key == KEY_DOWN)

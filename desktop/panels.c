@@ -12,8 +12,10 @@ void notify(const char *message) {
     expires = ticks() + 2*TICKS_PER_SECOND;
 }
 
-void clear_notification(void) {
-    if (expires <= ticks()) toast[0] = 0;
+bool clear_notification(void) {
+    if (!toast[0] || expires > ticks()) return false;
+    toast[0] = 0;
+    return true;
 }
 
 static struct rect slot(int i) {
