@@ -20,7 +20,8 @@ def expect_pixels(d, name, samples):
         if actual == samples:
             return
         if time.monotonic() >= deadline:
-            raise AssertionError((name, samples, actual, d.log()))
+            wrong = [(p, c, actual[p]) for p, c in samples.items() if c != actual[p]]
+            raise AssertionError((name, len(wrong), wrong[:8], d.log()))
         time.sleep(0.05)
 
 
@@ -60,7 +61,12 @@ def draw(d):
     d.key("ctrl-s")
     d.expect_text("paint-save", "Save drawing", 2)
     d.type("ridge\n")
-    d.expect_text("paint", "ridge.xpm", 0, threshold=92)
+    saved = d.expect_text("paint", "ridge.xpm", 0, threshold=92)
+    # At 1280x720 the fitted sheet is 511x307. Sample all logical cells
+    # away from their edges before changing or closing the document.
+    pixels = [saved.getpixel((433 + (2*x+1)*511//160, 203 + (2*y+1)*307//96))
+              for y in range(48) for x in range(80)]
+    assert set(pixels) == {GOLD, INK}
     # Browse the saved copy while a different canvas is still unsaved.
     d.key("delete")
     d.click(913, 538)
@@ -84,6 +90,29 @@ def draw(d):
     d.key("alt-f4")
     d.wait("close Paint")
     assert d.log().count("close Paint") == 1
+    return pixels
+
+
+def check_drawing(d, name, pixels):
+    # With Files or Search behind Paint, its frame is offset by 26.
+    samples = {(459 + (2*x+1)*511//160, 229 + (2*y+1)*307//96): pixels[y*80+x]
+               for y in range(48) for x in range(80)}
+    expect_pixels(d, name, samples)
+
+
+def check_disk(image, pixels):
+    data = image.read_bytes()
+    header = b"! XPM2\n80 48 11 1\n"
+    assert data.count(header) == 1
+    rows = data.split(header, 1)[1].split(b"\0", 1)[0].splitlines()
+    assert len(rows) == 11 + 48
+    palette = {}
+    for row in rows[:11]:
+        key, rgb = row.split(b" c #")
+        assert len(key) == 1 and len(rgb) == 6
+        palette[key[0]] = tuple(bytes.fromhex(rgb.decode("ascii")))
+    assert len(palette) == 11 and all(len(row) == 80 for row in rows[11:])
+    assert [palette[c] for row in rows[11:] for c in row] == pixels
 
 
 def persist(iso):
@@ -92,7 +121,7 @@ def persist(iso):
         image.write_bytes(bytes(SIZE))
         with guest(iso, image, "paint") as d:
             d.boot()
-            draw(d)
+            pixels = draw(d)
             assert not any(image.read_bytes())
             d.key("alt-1")
             d.expect_text("paint-files", "ridge.xpm", 1)
@@ -106,7 +135,7 @@ def persist(iso):
             d.key("esc")
             d.key("ret")
             d.wait("drawing opened")
-            expect_pixels(d, "paint-reopen", {(676, 271): GOLD, (676, 436): INK})
+            check_drawing(d, "paint-reopen", pixels)
             d.key("alt-2")
             d.type("snapshot\n")
             d.wait("Home: saved")
@@ -129,7 +158,7 @@ def persist(iso):
             d.key("f3")
             d.key("ret")
             d.wait("drawing opened", 2)
-            expect_pixels(d, "paint-restored", {(676, 271): GOLD, (676, 436): INK})
+            check_drawing(d, "paint-restored", pixels)
             # Submit a conflicting name with Enter held. The repeat must
             # not accept the resulting overwrite prompt in the same batch.
             d.key("alt-5")
@@ -145,8 +174,8 @@ def persist(iso):
             d.expect_text("paint-safe", "Paint drawing (XPM2)", 1)
             d.expect_text("paint-safe", "Home saved to disk", 1)
             assert "ridge" not in d.log()
-        assert b"! XPM2\n80 48 11 1\n" in image.read_bytes()
-    print("PASS Paint gestures, undo/redo, close veto, Properties, Home reboot, Search type filters and held Enter", flush=True)
+        check_disk(image, pixels)
+    print("PASS Paint gestures, undo/redo, close veto, Properties, 3840 cells on disk and after reboot, Search type filters and held Enter", flush=True)
 
 
 def compact(iso):

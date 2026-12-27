@@ -225,6 +225,14 @@ static void dialog(struct ui_event e) {
         char name[FS_PATH_MAX + 1];
         enum fs_status status = app_path(name, FS_HOME, modal.value);
         if (status != FS_OK) { modal.error = fs_error(status); return; }
+        /* Files and Search recognize a drawing by content. Honor the
+         * exact path on Open even after a rename. Only a missing entry
+         * can fall back to the convenient no-extension spelling. */
+        const struct fs_entry *exact;
+        if (mode == OPEN && fs_open(name, &exact) != FS_NOT_FOUND) {
+            paint_load(name);
+            return;
+        }
         size_t n = strlen(name);
         if (n < 4 || strcmp(name+n-4, ".xpm")) {
             if (n+4 > FS_PATH_MAX) { modal.error = fs_error(FS_TOO_LONG); return; }

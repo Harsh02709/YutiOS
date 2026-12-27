@@ -168,7 +168,23 @@ static void files(void) {
     strcpy(good,entry->text);
     assert(paint_ui((struct ui_event){.action=CLOSE}));
     assert(pixel(120,67) == PAPER);
+    /* A non-XPM name can hold a valid drawing. Exact matches also
+     * prevent an unrelated .xpm sibling from opening silently. */
+    assert(fs_copy("sketch.xpm", "alias.txt") == FS_OK);
     key(KEY_O, MOD_CTRL);
+    type("alias.txt");
+    key(KEY_ENTER, 0);
+    assert(pixel(120,67) == INK_COLOR);
+    assert(paint_ui((struct ui_event){.action=CLOSE}));
+    assert(fs_remove("alias.txt") == FS_OK);
+    assert(fs_write("sketch", "ordinary note") == FS_OK);
+    key(KEY_O, MOD_CTRL);
+    type("sketch");
+    key(KEY_ENTER, 0);
+    assert(pixel(120,67) == PAPER);
+    assert(fs_remove("sketch") == FS_OK);
+    key(KEY_O, MOD_CTRL);
+    type("sketch");
     key(KEY_ENTER, 0);
     assert(pixel(120,67) == INK_COLOR);
 
