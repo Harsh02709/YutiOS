@@ -52,3 +52,19 @@ count back to its starting value. The exception suite additionally checks
 the low guard of Clock's stack. Use Ctrl+Shift+Esc then W for the live
 worker table. The task test checks updating counts and read-only behavior.
 The clock test checks a second countdown with the panel visible.
+
+## Windows, compositing and Paint
+
+`make test-snap` checks paired windows, keyboard restore, edge drag,
+preview and compact bounds. It covers a Terminal with maximized Paint
+and compares every client pixel after minimizing Paint. The graphics
+host suite compares the current compositor with a reference full draw
+using identical mock clients, clipped fonts, overlapping frames and
+100 seeded partial updates. Timing uses host process CPU time for one
+scene. It excludes presentation and is informational.
+
+`make test-paint` checks the actual canvas and eraser at 800x600, and
+gestures, undo/redo, close veto, Files properties, snapshots, restart and
+Search at 1280x720. The test sends a repeated Enter into Save As and
+checks that the original drawing survives. The Task Manager test sends
+a repeated Delete and checks the next window remains open.

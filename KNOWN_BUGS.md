@@ -25,3 +25,17 @@ separate boot/limine.conf and compare the serial log to a screendump.
 The observed mode mismatch depends on firmware and adapter. Investigate
 exact mode support before adding this target to tests/resolutions.py.
 Use 1280x720 for the default VM. The host renderer tests cover 1366x768.
+
+## INPUT-01 • repeated confirmation • resolved in 0b28a41
+
+A held Enter could open and accept a new overwrite or discard prompt.
+A held Delete could close multiple tasks. Host regressions and QEMU
+repeat sequences now check that these actions need fresh input. Notes
+and Paint also check the target contents again on confirmation.
+
+## Current display and drawing limits
+
+A narrow display can cause two minimum-width snapped windows to overlap.
+Paint reads its own fixed eleven-color XPM2 profile. A drawing takes
+4,038 of the 4,095 bytes in a RAM file. General XPM files and other
+image formats are unsupported.

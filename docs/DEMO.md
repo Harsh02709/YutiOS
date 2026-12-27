@@ -84,3 +84,29 @@ Settings, where Clock switches between 12-hour and 24-hour time.
   OS clears both durations.
 
 ![The native Calendar panel on an 800 by 600 QEMU desktop](screenshots/calendar.png)
+
+## Snap a pair of windows
+
+Use **Alt+Left** and **Alt+Right** or drag a title bar to either edge.
+Release over the highlighted preview. **Alt+Up** or a drop at the top
+maximizes. **Alt+Down** returns to the previous placement. Repeat it to
+leave a side snap, or press the same side shortcut twice. Dragging a
+snapped title detaches it. At small resolutions minimum widths take
+priority and the two clients can overlap.
+
+## Draw and inspect a file
+
+1. Open Paint with **Alt+8**. Use P for pencil, L for line, R for an
+   outline rectangle, F for flood fill or E for erase. Drag across the
+   canvas and release to commit a stroke. Brackets change brush width.
+   Select a swatch or use Ctrl+click to pick from the picture.
+2. Delete clears the canvas. Ctrl+Z undoes a gesture and Ctrl+Y redoes
+   it. Ctrl+S saves a drawing, Ctrl+Shift+S saves a copy and Ctrl+O opens
+   one. Paint appends .xpm to a name that lacks that suffix.
+3. In Files use the Name and Size headings or F3 to change sort order.
+   Folders stay first. Select the new file, then use **Info** or Ctrl+I
+   for its full path, type, size, access and Home status. Esc dismisses.
+4. Reopen the drawing with Enter. To keep it across boots, save a Home
+   snapshot on the optional disk. Search for the filename after restart.
+
+![A skyline drawn through emulated mouse input in Paint](screenshots/paint.png)

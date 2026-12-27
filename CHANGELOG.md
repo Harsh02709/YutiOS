@@ -17,3 +17,9 @@
   a countdown and tests for minimum through Full HD desktop sizes.
 - Scheduled Clock on its own guarded kernel stack. Added live read-only
   worker statistics in System and a host context-switch regression test.
+- Added keyboard and edge snapping with previews. Paint saves 80×48
+  drawings in Home and opens them from Files and Search.
+- Culled covered windows, interiors of shadows and hidden wallpaper.
+  Limited quiet refreshes and corrected a clipped glyph overhang.
+- Added Files sorting and properties, Paint rectangles and color picking.
+  Rechecked overwrites after external edits and guarded repeated input.

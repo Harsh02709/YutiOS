@@ -135,3 +135,26 @@ argument, all six injected faults passed including a write into Clock's
 lower guard (vector 14, error 2). Inspected the live worker table. The
 clock test exercised a hidden and an open countdown in both display modes.
 The host test runs the same NASM switch, with a fake tick source for wrap.
+
+## Session 06 • 3df77da and 0b28a41
+
+Reproduced the incoming 3df77da debug suite in a clean git archive with
+cached tools. All 15 host suites and the complete debug verify target
+passed, including the previously undocumented snap and Paint workflows.
+
+At 0b28a41 the debug ISO, all host suites and test-tasks, test-integration,
+test-snap and test-paint passed. The release ISO booted on SeaBIOS and
+OVMF and shut down through the OVMF power port. No undefined symbols.
+QEMU tests used the offline PC with TCG and 256 MiB RAM. Inspected the
+Paint and Properties captures, two snapped windows and compact eraser.
+A covered Terminal returned pixel-for-pixel unchanged. The repeated
+Delete left seven windows open. A repeated Enter left the overwrite
+prompt visible and the restored drawing intact.
+
+On this x86-64 cloud host the graphics test (cc -O2) measured 53.301 ms
+of process CPU time for one reference draw and 2.972 ms for the same
+optimized draw at 1280×720. The scene uses the real renderer, cached
+wallpaper and deterministic test windows with the front one maximized.
+It invoked eight window draws before and one after. The timer excludes
+presentation. This single sample does not measure VM frame rate. All
+compared pixels matched, including 100 seeded partial redraws.

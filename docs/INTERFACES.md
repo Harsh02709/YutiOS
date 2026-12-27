@@ -9,7 +9,7 @@
 | `worker_sleep(ticks)` | Worker-only wait. Zero yields. Returning from the entry function terminates the worker. |
 | `worker_list(out)` | Copy up to WORKER_LIMIT records into a caller-provided array. States and switch counts describe kernel threads. |
 | `input_poll(out)` | Take one queued keyboard or mouse event on the desktop thread. |
-| `app.event(e)` | Receives absolute clipped client coordinates on DRAW, pointer or key events when routed, and may veto CLOSE. |
+| `app.event(e)` | Receives the full client bounds and a clipped drawing surface on DRAW. Covered clients can skip DRAW. KEY includes a repeat flag. Apps may veto CLOSE. |
 | `fs_open(path, out)` | Returns a borrowed entry. Reopen after any mutation. |
 | `fs_search` | Returns borrowed matched entries. Queries are local. |
 

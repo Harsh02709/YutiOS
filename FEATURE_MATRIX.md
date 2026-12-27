@@ -23,3 +23,8 @@ in MASTER_PLAN.md is PLANNED.
 | Stopwatch and countdown | INTEGRATION-TESTED | Host tick fixtures and QEMU background operation, split, pause and one expiry |
 | Display sizes | INTEGRATION-TESTED | QEMU 800x600, 1024x768, 1280x720 and 1920x1080. 1366x768 HOST-TESTED only |
 | Cooperative kernel workers, guarded stacks and clock expiry | INTEGRATION-TESTED | 058622b, worker view, tick wrap, six guest fault cases |
+| Window snapping and restoration | INTEGRATION-TESTED | 3df77da and 0b28a41, edge previews, keyboard and compact bounds |
+| Native Paint and Home routing | INTEGRATION-TESTED | QEMU drawing, rectangle, fill, erase, close veto, reboot, Files and Search. Color pickup host-tested |
+| Files sorting and properties | INTEGRATION-TESTED | F3 and Ctrl+I on a drawing, full path in host tests, storage status before and after reboot |
+| Occlusion and clipped repaint | INTEGRATION-TESTED | Host pixel comparisons and QEMU cover and reveal |
+| Confirmation safety | INTEGRATION-TESTED | Repeated Enter and Delete in QEMU. Intervening writes and moves host-tested |

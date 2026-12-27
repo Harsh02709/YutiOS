@@ -44,8 +44,9 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
 - An original higher-half ELF64 kernel, NASM interrupt entry, frame allocator,
   heap, PIT clock, PS/2 keyboard and mouse, RTC and serial diagnostics.
 - A software compositor with window focus, stacking, movement, resizing,
-  minimize, maximize and keyboard shortcuts.
-- Files, Terminal, Search, Calculator, Notes, System and Settings share a
+  minimize, maximize and keyboard or edge snapping. Use Alt+Left or
+  Alt+Right to place two windows side by side.
+- Files, Terminal, Search, Calculator, Notes, System, Settings and Paint share a
   single kernel event loop. There are no separate processes or user-mode
   boundaries yet. The shell, text rendering and search target ASCII.
 - Each RAM volume has 64 entries including directories and guides. Text files
@@ -56,7 +57,9 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
   single-line pastes.
 - Ctrl+Shift+Esc opens Task Manager in System. Inspect real frame usage,
   restore minimized applications or request a close.
-
+- Alt+8 opens Paint. Try a rectangle, sample colors with Ctrl+click and
+  save an 80×48 XPM2 drawing. Files sorts by name and size and shows
+  properties with Ctrl+I. Reopen a drawing from Files or Search.
 - Click the top-bar time or use Alt+C for daily notes, a calendar,
   stopwatch splits and a countdown that runs while other apps have focus.
 

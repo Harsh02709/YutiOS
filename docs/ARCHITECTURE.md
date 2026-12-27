@@ -100,3 +100,33 @@ return reaches worker_entry, which calls C with the SysV alignment. The
 kernel uses integer registers only. IRQ entry preserves the interrupted
 context independently. Scheduling is forbidden inside handlers or with
 interrupts disabled. All workers share CR3, kernel privilege and memory.
+
+## Compositing and damage
+
+The compositor walks the stack front to back to determine which parts
+of the dirty rectangle need a backdrop. Each window covers its full
+width from ten rows below its title through the bottom of the client.
+The rounded corners above that band and all shadows stay transparent.
+Subtracting a rectangle produces up to four disjoint strips. If splitting
+would exceed 32 fragments, the compositor keeps the larger rectangle.
+This can add work but cannot leave a hole.
+
+The second pass copies exposed wallpaper and draws windows back to front,
+once per visible bounding box. The ten shadow passes omit the opaque
+interior. A fully hidden client may receive no DRAW. Apps must validate
+borrowed file references on input and must never depend on DRAW to save
+state. Clock and System refresh live data. Quiet seconds need only a bar
+refresh on a static desktop. The pointer path invalidates the focused
+window for hover state and both cursor footprints. Popups, live statistics
+and drag operations use conservative full repaints.
+
+## Paint documents
+
+Each image is 80 by 48 palette indices. The undo ring retains sixteen
+states and a separate pending image lets a line or rectangle preview
+change without extending history. Scanlines are rendered in runs of equal
+color. A bounded queue marks cells on insertion during four-way fill.
+The 4,038-byte XPM2 profile includes eleven fixed symbols and colors.
+The parser validates the whole profile before Files or Search routes to
+Paint. Other text goes to Notes. Home stores drawings as ordinary files
+in the existing snapshot format.
