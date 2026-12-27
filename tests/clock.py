@@ -1,0 +1,107 @@
+"""Drive the popup, with a real RTC set to a known leap day in QEMU."""
+import re
+import sys
+import time
+
+from desktop import Desktop
+
+
+def workflow(iso, resolution):
+    width, height = resolution
+    with Desktop(iso, resolution=resolution, log_name=f"clock-{width}.log",
+                 extra_args=["-rtc", "base=2024-02-29T13:04:00,clock=vm"]) as d:
+        d.boot()
+        d.click(width-81, 16)
+        d.wait("clock panel opened")
+        d.move(90, 240)
+        x = width - 382
+        header = (x, 46, width-12, 120)
+        footer = (x, 450, width-12, 508)
+        d.expect_text("calendar", "Thursday, 29 February 2024", 0,
+                      channel="R", threshold=92, region=header)
+        d.expect_text("clock-24", "13:04", 4, region=header)
+        d.click(width-44, 188)  # Next month
+        d.expect_text("clock-march", "March 2024", 2)
+        d.key("alt-c")
+        d.wait("clock panel closed")
+        d.key("alt-c")
+        d.wait("clock panel opened", 2)
+        d.key("pgup")
+        d.key("right")
+        d.expect_text("clock-roll", "1 March 2024", 1, threshold=92, region=footer)
+        d.key("home")
+        d.expect_text("clock-today", "29 February 2024", 1, threshold=92, region=footer)
+        d.click(width-86, 476)
+        d.wait("document opened")
+        d.type("leapday487")
+        d.key("ctrl-s")
+        d.key("alt-f4")
+        d.wait("close Notes")
+        d.move(80, 240)
+        d.key("alt-c")
+        d.expect_text("clock-dated", "Open note", 1)
+        d.key("ret")
+        d.wait("document opened", 2)
+        d.expect_text("clock-note", "leapday487")
+        assert "leapday487" not in d.log()
+        d.key("alt-f4")
+        print(f"PASS {width}x{height} calendar, leap day, rollover and dated note", flush=True)
+
+        d.key("alt-7")
+        d.wait("focus Settings")
+        d.click(width//2+155, (height-44-392)//2+38+66+3*46+17)
+        d.move(80, 240)
+        d.expect_text("clock-setting", "12 hours", 1)
+        d.key("alt-f4")
+        d.key("alt-c")
+        d.expect_text("clock-12", "01:04", 4, region=header)
+        d.key("tab")
+        d.key("spc")
+        d.wait("stopwatch started")
+        d.key("alt-2")
+        d.wait("focus Terminal")
+        d.type("echo background\n")
+        d.wait("terminal command complete")
+        time.sleep(1.2)
+        d.key("alt-c")
+        d.key("l")
+        d.key("spc")
+        d.wait("stopwatch paused")
+        paused = int(re.search(r"stopwatch paused at (\d+) ticks", d.log())[1])
+        assert paused >= 100, d.log()
+        d.expect_text("stopwatch", "Split 1", 0, threshold=92)
+        d.key("r")
+        d.expect_text("stopwatch-reset", "00:00:00.0", 4, similarity=0.99)
+
+        d.click(width-80, 138)  # Timer
+        d.click(x+53, 355)      # Five seconds
+        d.move(96, 238)
+        d.expect_text("timer", "00:00:05", 4, similarity=0.99)
+        d.key("left")
+        d.key("ret")
+        d.wait("timer started")
+        d.key("spc")
+        d.wait("timer paused")
+        d.key("spc")
+        d.wait("timer started", 2)
+        d.key("esc")
+        d.wait("clock panel closed", 2)
+        d.type("echo countdown\n")
+        d.wait("terminal command complete", 2)
+        d.wait("countdown completed")
+        d.expect_text("timer-notice", "Timer finished", 0)
+        d.key("alt-c")
+        d.expect_text("timer-finished", "Time is up", 1, threshold=92)
+        time.sleep(1.1)
+        assert d.log().count("countdown completed") == 1
+        d.key("r")
+        d.expect_text("timer-reset", "00:00:04", 4, similarity=0.99)
+        d.click(20, 275)
+        d.type("shutdown\n")
+        assert d.proc.wait(timeout=10) == 0 and "Shutdown via" in d.log()
+        print(f"PASS {width}x{height} 12-hour clock, split, background timer, one notification and reset")
+
+
+if __name__ == "__main__":
+    workflow(sys.argv[1], (1280, 720))
+    workflow(sys.argv[2], (800, 600))

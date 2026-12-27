@@ -8,10 +8,18 @@ from boot import Guest
 
 
 class Desktop(Guest):
+    def __init__(self, iso, firmware=None, *, resolution=(1280, 720), **options):
+        self.width, self.height = resolution
+        self.mode = f"{self.width}x{self.height}"
+        self.prefix = "" if resolution == (1280, 720) else self.mode + "-"
+        if self.prefix:
+            options.setdefault("log_name", self.prefix + ("uefi.log" if firmware else "serial.log"))
+        super().__init__(iso, firmware, **options)
+
     def boot(self):
         super().boot()
-        self.x, self.y = 640, 360
-        assert "framebuffer 1280x720x32" in self.log()
+        self.x, self.y = self.width // 2, self.height // 2
+        assert f"framebuffer {self.mode}x32 " in self.log(), self.log()
 
     def events(self, *events):
         self.call("input-send-event", events=events)
@@ -54,14 +62,15 @@ class Desktop(Guest):
 
     def shot(self, name):
         self.check()
-        path = self.out / (name + ".ppm")
+        path = self.out / (self.prefix + name + ".ppm")
         self.call("screendump", filename=str(path))
         with Image.open(path) as frame:
+            assert frame.size == (self.width, self.height), (self.mode, frame.size)
             frame.save(path.with_suffix(".png"))
             return frame.copy()
 
     def expect_text(self, name, text, font=3, timeout=5, channel="G", threshold=124,
-                    similarity=0.95):
+                    similarity=0.95, region=None):
         """Match several rows of a rendered phrase against the actual boot font."""
         # Use a bright channel for the target text against a dark surface.
         atlas = (self.out / "assets.bin").read_bytes()[:5*95*1025]
@@ -76,7 +85,8 @@ class Desktop(Guest):
         end = time.monotonic()+timeout
         while True:
             frame = self.shot(name)
-            raw = frame.getchannel(channel).point([int(i > threshold) for i in range(256)]).tobytes()
+            view = frame.crop(region) if region else frame
+            raw = view.getchannel(channel).point([int(i > threshold) for i in range(256)]).tobytes()
             # A single exact row is enough to locate a candidate. Check the
             # whole ink pattern to tolerate different window backgrounds.
             for y, pattern in expected:
@@ -85,12 +95,12 @@ class Desktop(Guest):
                 start = 0
                 while (at := raw.find(pattern[2:-2], start)) >= 0:
                     start = at+1
-                    pos = at-2-y*frame.width
+                    pos = at-2-y*view.width
                     if pos < 0:
                         continue
                     matches = 0
                     for dy, row in expected:
-                        p = pos+dy*frame.width
+                        p = pos+dy*view.width
                         matches += sum(a == b for a,b in zip(raw[p:p+len(row)], row))
                     if matches > len(expected)*len(pattern)*similarity:
                         return frame

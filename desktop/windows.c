@@ -51,7 +51,7 @@ static void unstack(enum app app) {
 
 void launch(enum app app) {
     if (app >= APP_COUNT) return;
-    menu_open = false;
+    menu_open = clock_open = false;
     struct window *win = &windows[app];
     if (!win->open) {
         int w = clamp(apps[app].w, apps[app].min_w, width-24);
@@ -116,7 +116,7 @@ static void draw_window(enum app app) {
     struct window win = windows[app];
     struct rect r = win.frame, body = area(app);
     bool active = app == focused();
-    can_hover = active && !menu_open;
+    can_hover = active && !menu_open && !clock_open;
     for (int i = 10; i > 0; --i)
         shade((struct rect){r.x-i, r.y-i/2, r.w+2*i, r.h+2*i}, 0x100d0b, 3+(10-i)*2);
     round_box((struct rect){r.x-1,r.y-1,r.w+2,r.h+2}, 11, active ? 0x65584d : BORDER);
@@ -162,7 +162,13 @@ static void repaint(struct rect dirty) {
 
 static void key(struct input_event k) {
     enum app app = focused();
+    if (k.key == KEY_LALT || k.key == KEY_RALT) return;
+    if ((k.mods & MOD_ALT) && k.key == KEY_C) {
+        if (!k.repeat) toggle_clock();
+        return;
+    }
     if (k.mods & MOD_ALT) {
+        clock_open = false;
         if (k.ascii >= '1' && k.ascii <= '7') launch(k.ascii-'1');
         else if (k.key == KEY_TAB && visible > 1) launch(order[visible-2]);
         else if (app != APP_COUNT && k.key == KEY_F4) close_app(app);
@@ -182,7 +188,11 @@ static void key(struct input_event k) {
     }
     if ((k.mods & MOD_CTRL) && k.key == KEY_SPACE) launch(SEARCH);
     else if ((k.mods & MOD_CTRL) && (k.mods & MOD_ALT) == 0 && k.key == KEY_T) launch(TERMINAL);
-    else if (app != APP_COUNT)
+    else if (clock_open) {
+        if (!k.repeat || k.key == KEY_LEFT || k.key == KEY_RIGHT || k.key == KEY_UP ||
+            k.key == KEY_DOWN || k.key == KEY_PAGE_UP || k.key == KEY_PAGE_DOWN)
+            clock_panel((struct ui_event){.action=KEY,.key=k.key,.mods=k.mods});
+    } else if (app != APP_COUNT)
         apps[app].event((struct ui_event){.action=KEY,.area=area(app),
                                          .key=k.key,.mods=k.mods,.ascii=k.ascii});
 }
@@ -245,7 +255,7 @@ static void mouse_event(struct input_event e) {
             r->h = clamp(pointer_y-r->y+grab_y, apps[app].min_h+TITLE, height-DOCK-r->y);
         } else pointer_event(app, DRAG, e);
     }
-    if (e.wheel && !menu_open && focused() != APP_COUNT && under_pointer() == focused())
+    if (e.wheel && !menu_open && !clock_open && focused() != APP_COUNT && under_pointer() == focused())
         pointer_event(focused(), SCROLL, e);
 }
 
@@ -260,21 +270,21 @@ _Noreturn void desktop(void) {
         notify(home_message());
     repaint(display);
     klog("INFO", "desktop ready");
-    uint64_t second = ticks()/TICKS_PER_SECOND;
+    uint64_t second = ticks()/TICKS_PER_SECOND, tenth = 0;
     for (;;) {
         struct input_event e;
         int x = pointer_x, y = pointer_y;
-        bool full = false;
+        bool full = clock_poll(ticks());
         while (input_poll(&e)) {
             if (e.type == INPUT_MOUSE) {
-                full |= pointer_down || e.buttons || e.wheel || visible || menu_open;
+                full |= pointer_down || e.buttons || e.wheel || visible || menu_open || clock_open;
                 mouse_event(e);
             } else if (e.pressed) {
                 key(e);
                 full = true;
             }
         }
-        uint64_t now = ticks()/TICKS_PER_SECOND;
+        uint64_t tick = ticks(), now = tick/TICKS_PER_SECOND;
         if (now != second) {
             second = now;
             clear_notification();
@@ -287,6 +297,14 @@ _Noreturn void desktop(void) {
             else {
                 repaint((struct rect){x-2,y-2,36,44});
                 repaint((struct rect){pointer_x-2,pointer_y-2,36,44});
+            }
+        }
+        /* Only the stopwatch digits need sub-second redraws. */
+        if (clock_animating() && tick/(TICKS_PER_SECOND/10) != tenth) {
+            tenth = tick/(TICKS_PER_SECOND/10);
+            if (!full) {
+                struct rect b = clock_area();
+                repaint((struct rect){b.x+16,b.y+167,b.w-32,37});
             }
         }
         platform_idle();

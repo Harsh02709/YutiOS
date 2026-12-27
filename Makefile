@@ -60,8 +60,19 @@ $(OUT)/assets.o: $(OUT)/assets.bin
 $(ELF): $(OBJ) arch/x86_64/linker.ld
 	$(KLD) -static -z max-page-size=0x1000 -z noexecstack --fatal-warnings -T arch/x86_64/linker.ld -o $@ $(OBJ)
 	@test -z "$$(nm -u $@)"
-$(ISO): $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
+ISO_INPUTS := $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
+$(ISO): $(ISO_INPUTS)
 	sh scripts/iso.sh $(ELF) $@
+RESOLUTIONS := 800x600 1024x768 1920x1080
+TEST_ISOS := $(addprefix $(OUT)/yuti-,$(addsuffix .iso,$(RESOLUTIONS)))
+$(TEST_ISOS): $(OUT)/yuti-%.iso: $(ISO_INPUTS)
+	sh scripts/iso.sh $(ELF) $@ $*
+.PHONY: test-clock
+test-clock: $(ISO) $(OUT)/yuti-800x600.iso
+	python3 tests/clock.py $^
+.PHONY: test-resolutions
+test-resolutions: $(TEST_ISOS)
+	python3 tests/resolutions.py $^
 .PHONY: test-uefi test-exceptions
 .PHONY: test-integration test-graphics run-home test-storage test-clipboard test-search test-tasks
 test-tasks: iso
@@ -86,7 +97,7 @@ test-exceptions: iso
 # guest and some use the same default serial log.
 .PHONY: verify
 verify: iso test-unit
-	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-tasks test-storage; do \
+	@set -e; for suite in test-boot test-uefi test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions; do \
 		$(MAKE) --no-print-directory $$suite; \
 	done
 
@@ -99,7 +110,8 @@ STORAGE := $(SNAPSHOT) filesystem/home.c include/yuti/home.h include/yuti/ide.h 
 CLIPBOARD := desktop/clipboard.c include/yuti/clipboard.h
 build/unit/clipboard: tests/unit/clipboard.c $(CLIPBOARD) include/yuti/fs.h include/yuti/terminal.h
 build/unit/search: tests/unit/search.c $(SNAPSHOT)
-UNIT_SUITES := search clipboard snapshot storage files graphics memory runtime input terminal calc
+build/unit/time: tests/unit/time.c apps/clock/time.c lib/format.c include/yuti/time.h include/yuti/platform.h include/yuti/log.h
+UNIT_SUITES := time search clipboard snapshot storage files graphics memory runtime input terminal calc
 test-unit: $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)

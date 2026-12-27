@@ -1,5 +1,6 @@
 #include "shell.h"
 #include <yuti/log.h>
+#include <yuti/time.h>
 
 bool menu_open, big_pointer, clock_24 = true;
 static char toast[120];
@@ -23,7 +24,22 @@ static struct rect row(int i) {
     return (struct rect){18, BAR+17+42*i, 219, 40};
 }
 
+static struct rect clock_button(void) {
+    return (struct rect){width-190,0,142,BAR};
+}
+
 bool panel_click(void) {
+    if (hovered(clock_button())) {
+        toggle_clock();
+        return true;
+    }
+    if (clock_open) {
+        if (hovered(clock_area())) {
+            clock_panel((struct ui_event){.action=CLICK,.x=pointer_x,.y=pointer_y});
+            return true;
+        }
+        clock_open = false;
+    }
     if (hovered(launcher)) {
         menu_open = !menu_open;
         return true;
@@ -59,16 +75,17 @@ static void bar(void) {
     line(106,10,106,26,BORDER);
     text(124,11,SMALL,INK,focused() == APP_COUNT ? "Desktop" : apps[focused()].name);
 
+    struct rect region = clock_button();
+    if (hovered(region) || clock_open) fill(region,RAISED);
     struct rtc_time time;
-    if (rtc_read(&time)) {
-        static const char *months[] = {"Jan","Feb","Mar","Apr","May","Jun",
-                                       "Jul","Aug","Sep","Oct","Nov","Dec"};
-        char clock[40];
-        unsigned h = clock_24 ? time.hour : (time.hour + 11)%12+1;
-        format(clock,sizeof clock,"%s %u     %02u:%02u%s", months[time.month-1], time.day, h,
-               time.minute, clock_24 ? "" : time.hour >= 12 ? " PM" : " AM");
-        text(width-56-measure(SMALL,clock),11,SMALL,INK,clock);
+    char clock[32] = "Clock";
+    if (rtc_read(&time) && valid_rtc(&time)) {
+        char stamp[16];
+        format_time(stamp,sizeof stamp,&time,clock_24,false);
+        const char *m = month_name(time.month);
+        format(clock,sizeof clock,"%c%c%c %u    %s",m[0],m[1],m[2],time.day,stamp);
     }
+    text(width-56-measure(SMALL,clock),11,SMALL,clock_open ? accent : INK,clock);
     for (int i = 0; i < 2; i++) {
         int x = width-33, y = 14+i*8;
         uint32_t c = pointer_x >= width-48 && pointer_y < BAR ? accent : INK;
@@ -118,9 +135,10 @@ void panels(void) {
             }
         }
     }
+    if (clock_open) clock_panel((struct ui_event){.action=DRAW});
     if (*toast) {
         int w = measure(SMALL,toast)+32;
-        struct rect b = {width-w-14,BAR+10,w,38};
+        struct rect b = {clock_open ? (width-w)/2 : width-w-14,clock_open ? height-DOCK-44 : BAR+10,w,38};
         round_box(b,8,RAISED);
         label(b,SMALL,INK,toast);
     }

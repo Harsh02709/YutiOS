@@ -10,8 +10,8 @@
 
 /* Exercise the kernel renderer, allocator, fonts, icons and wallpaper together.
  * Replace the boot framebuffer, virtual mapping and panic destination. */
-enum { STRIDE = 1280 + 23, ROWS = 720 + 2, LEFT = 5 };
-static _Alignas(PAGE_SIZE) uint8_t ram[16 * 1024 * 1024];
+enum { STRIDE = 1920 + 23, ROWS = 1080 + 2, LEFT = 5 };
+static _Alignas(PAGE_SIZE) uint8_t ram[48 * 1024 * 1024];
 static uint32_t framebuffer[ROWS][STRIDE];
 static struct limine_framebuffer fb;
 static struct rect full;
@@ -176,7 +176,10 @@ int main(void) {
     struct memory_region map = {0, sizeof ram};
     assert(memory_init(&map, 1, (uintptr_t)ram));
     mode(800, 600, false);
+    mode(1024, 768, false);
     mode(1280, 720, true);
+    mode(1366, 768, true);
+    mode(1920, 1080, false);
     puts("graphics: clipped shapes, padded RGB/BGR, text, icons, splash and wallpaper passed");
     return 0;
 }
