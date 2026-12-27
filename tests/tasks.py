@@ -68,12 +68,50 @@ def workflow(iso):
         print("PASS task list, mouse restore, unsaved close veto, cancel and close")
 
 
+def switcher(d):
+    def alt(pressed):
+        d.events({"type": "key", "data": {"down": pressed,
+                  "key": {"type": "qcode", "data": "alt"}}})
+
+    d.key("alt-m")
+    d.wait("minimize Paint")
+    d.move(710, 480)
+    header = (115, 172, 340, 216)
+    alt(True)
+    d.key("shift-tab")
+    d.expect_text("switcher", "Switch to Paint", 2, region=header)
+    d.expect_text("switcher", "Minimized", 0, channel="R", threshold=138,
+                  region=(545, 370, 673, 405))
+    d.key("esc")
+    alt(False)
+    d.expect_text("switch-cancel", "Settings", 0, region=(118, 0, 230, 34))
+    assert d.log().count("focus Paint") == 1
+    alt(True)
+    d.key("tab")
+    d.expect_text("switch-next", "Switch to System", 2, region=header)
+    d.key("tab")
+    d.expect_text("switch-twice", "Switch to Notes", 2, region=header)
+    d.key("shift-tab")
+    d.expect_text("switch-reverse", "Switch to System", 2, region=header)
+    alt(False)
+    d.wait("focus System", 2)
+    alt(True)
+    d.key("tab")
+    d.expect_text("switch-pick", "Switch to Settings", 2, region=header)
+    d.click(610, 360)  # Paint remains last until explicitly restored.
+    alt(False)
+    d.wait("focus Paint", 2)
+    d.expect_text("switch-restored", "Paint", 0, region=(118, 0, 230, 34))
+    print("PASS Alt+Tab eight-window traversal, reverse, cancel, release and mouse restore")
+
+
 def compact(iso):
     with Desktop(iso, resolution=(800, 600), log_name="tasks-small.log") as d:
         d.boot()
         for i in range(1, 9):
             d.key(f"alt-{i}")
         d.wait("focus Paint")
+        switcher(d)
         d.key("ctrl-shift-esc")
         d.key("alt-right")
         d.expect_text("tasks-full", "8 open", 0, threshold=92)

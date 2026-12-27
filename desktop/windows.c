@@ -1,5 +1,6 @@
 #include "shell.h"
 #include "snap.h"
+#include "switcher.h"
 #include <yuti/scheduler.h>
 #include <yuti/clipboard.h>
 #include <yuti/log.h>
@@ -124,7 +125,7 @@ void draw_window(enum app app, struct rect dirty) {
     struct window win = windows[app];
     struct rect r = win.frame, body = area(app);
     bool active = app == focused();
-    can_hover = active && !menu_open && !clock_open;
+    can_hover = active && !menu_open && !clock_open && !switching();
     round_box((struct rect){r.x-1,r.y-1,r.w+2,r.h+2}, 11, active ? 0x65584d : BORDER);
     round_box(r, 10, PANEL);
     fill(body, BG);
@@ -158,6 +159,7 @@ static void repaint(struct rect dirty) {
     if (capture != APP_COUNT && operation == MOVE && moved) snap_preview(capture);
     can_hover = true;
     panels();
+    if (switching()) switch_draw(dirty);
     cursor();
     restore_clip(old);
     present(dirty);
@@ -189,7 +191,7 @@ static void key(struct input_event k) {
         }
         clock_open = false;
         if (k.ascii >= '1' && k.ascii < '1'+APP_COUNT) launch(k.ascii-'1');
-        else if (k.key == KEY_TAB && visible > 1) launch(order[visible-2]);
+        else if (k.key == KEY_TAB) switch_begin(order,visible,(k.mods & MOD_SHIFT) != 0);
         else if (app != APP_COUNT && k.key == KEY_F4) close_app(app);
         else if (app != APP_COUNT && k.key == KEY_M) minimize(app);
         else if (app != APP_COUNT && k.key == KEY_ENTER) maximize(app);
@@ -258,6 +260,10 @@ static void mouse_event(struct input_event e) {
     pointer_down = (e.buttons & MOUSE_LEFT) != 0;
     pointer_x = clamp(pointer_x + e.dx*sensitivity, 0, width-1);
     pointer_y = clamp(pointer_y + e.dy*sensitivity, 0, height-1);
+    if (switching()) {
+        switch_pointer(pointer_down && !was_down,e.wheel);
+        return;
+    }
     if (pointer_down && !was_down) click(e);
     else if (capture != APP_COUNT) {
         enum app app = capture;
@@ -303,8 +309,11 @@ _Noreturn void desktop(void) {
         bool full = clock_expired();
         while (input_poll(&e)) {
             if (e.type == INPUT_MOUSE) {
-                full |= pointer_down || e.buttons || e.wheel || menu_open || clock_open;
+                full |= pointer_down || e.buttons || e.wheel || menu_open || clock_open || switching();
                 mouse_event(e);
+            } else if (switching()) {
+                switch_key(e);
+                full = true;
             } else if (e.pressed) {
                 key(e);
                 full = true;
