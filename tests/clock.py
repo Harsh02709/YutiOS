@@ -143,7 +143,7 @@ def alarm(iso):
         d.key("tab")  # Leave Calendar selected. An overdue alarm takes priority.
         d.expect_text("alarm-calendar", "February 2024", 2)
         d.key("esc")
-        d.type("echo waiting\\n")
+        d.type("echo waiting\n")
         d.wait("terminal command complete")
         d.wait("wall alarm reached", timeout=60)
         d.expect_text("alarm-notice", "Alarm reached", 0)
