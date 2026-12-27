@@ -158,7 +158,8 @@ def persist(iso):
             assert d.log().count("drawing opened") == 1
             d.click(372, 172)  # Back
             d.move(1100, 420)
-            d.expect_text("preview-return", "Paint drawing", 0, threshold=92)
+            d.expect_text("preview-return", "Paint drawing", 0, threshold=92,
+                          region=(315,254,965,324))
             d.key("shift-f3")
             d.expect_text("paint-excluded-again", "No matches", 4)
             d.key("f3")

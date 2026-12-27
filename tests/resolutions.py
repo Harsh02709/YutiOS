@@ -72,7 +72,8 @@ def check(iso):
             d.key("f2")
             d.expect_text("preview-compact", "processor react")
             d.key("esc")
-            d.expect_text("results-compact", "docs/interrupts.txt", 2)
+            d.expect_text("results-compact", "docs/interrupts.txt", 2,
+                          region=(4,190,514,262))
             print("PASS compact Search preview and results")
         print(f"PASS {mode} desktop, dock click, System resolution and maximize", flush=True)
 

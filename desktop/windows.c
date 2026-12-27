@@ -165,6 +165,15 @@ static void repaint(struct rect dirty) {
 
 static void key(struct input_event k) {
     enum app app = focused();
+    /* A make code belongs to the surface which received the initial
+     * press. Opening a document must not send typematic Enter to Notes.
+     * Keep ordinary repeats inside the same editor, including both Enters. */
+    static uint8_t owner[256];
+    unsigned target = menu_open ? APP_COUNT+2 : clock_open ? APP_COUNT+1 :
+                      app == APP_COUNT ? 0 : (unsigned)app+1;
+    if ((unsigned)k.key >= sizeof owner) return;
+    if (k.repeat && owner[k.key] != target) return;
+    if (!k.repeat) owner[k.key] = target;
     /* Keep an in-progress drag bound to its original window and frame. */
     if (capture != APP_COUNT || k.key == KEY_LALT || k.key == KEY_RALT) return;
     if (k.repeat && (k.mods & MOD_ALT)) return;

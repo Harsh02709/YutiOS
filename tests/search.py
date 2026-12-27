@@ -32,7 +32,7 @@ def workflow(iso):
         d.expect_text("preview-guide", "processor react")
         assert "document opened" not in d.log()
         d.repeat_key("esc")
-        d.expect_text("preview-back", "docs/interrupts.txt", 2)
+        d.expect_text("preview-back", "docs/interrupts.txt", 2, region=(315,254,965,324))
         d.key("shift-tab")
         d.expect_text("search-home", "first.txt", 2)
         d.key("ret")
@@ -71,9 +71,11 @@ def workflow(iso):
         d.expect_text("preview-remaining", "third.txt", 2)
         assert d.log().count("document opened") == 1
         d.key("f2")
-        d.key("ret")
+        d.repeat_key("ret")
         d.wait("document opened", 2)
         d.expect_text("preview-open", "marker replacement")
+        d.key("alt-f4")
+        d.wait("close Notes", 2)  # A leaked Enter would cause a dirty close veto
         assert "marker" not in d.log()
         print("PASS Search preview, match positioning, scrolling, deletion, Back and Open")
 
