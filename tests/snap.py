@@ -54,13 +54,17 @@ def normal(iso):
         d.type("echo uncovered487\n")
         d.wait("terminal command complete")
         client = (310, 177, 970, 537)
-        before = d.expect_text("before-cover", "uncovered487", region=client)
+        # Serial command completion can precede the framebuffer copy.
+        # Match the output row only, never the identical text still being
+        # typed at the prompt. Compare the entire client as before.
+        output = (326, 478, 478, 498)
+        before = d.expect_text("before-cover", "uncovered487", region=output)
         d.key("alt-8")
         d.key("alt-up")
         title(d, "paint-cover", "Paint", 4, 40)
         d.key("alt-m")
         d.wait("minimize Paint")
-        after = d.expect_text("after-cover", "uncovered487", region=client)
+        after = d.expect_text("after-cover", "uncovered487", region=output)
         assert before.crop(client).tobytes() == after.crop(client).tobytes()
         print("PASS opaque cover and pixel-exact Terminal reveal", flush=True)
         print("PASS paired windows, edge preview, keyboard and drag restore", flush=True)
