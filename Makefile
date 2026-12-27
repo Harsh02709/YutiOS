@@ -24,7 +24,7 @@ KFLAGS += -Og
 else
 $(error MODE must be release or debug)
 endif
-CSRC := $(wildcard kernel/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c graphics/*.c)
+CSRC := $(wildcard kernel/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c graphics/*.c desktop/*.c filesystem/*.c apps/*/*.c)
 ASM := $(wildcard arch/x86_64/*.asm)
 OBJ := $(CSRC:%.c=$(OUT)/%.o) $(ASM:%.asm=$(OUT)/%.o) $(OUT)/assets.o
 QEMU = sh scripts/qemu.sh -cdrom $(ISO) -serial stdio
@@ -61,6 +61,11 @@ $(ELF): $(OBJ) arch/x86_64/linker.ld
 $(ISO): $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
 	sh scripts/iso.sh $(ELF) $@
 .PHONY: test-uefi test-exceptions
+.PHONY: test-integration test-graphics
+test-integration: iso
+	python3 tests/desktop.py $(ISO)
+test-graphics: test-integration build/unit/graphics
+	build/unit/graphics
 OVMF ?= $(firstword $(wildcard $(TOOLS)/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE_4M.fd))
 test-uefi: iso
 	test -f "$(OVMF)"
@@ -70,7 +75,7 @@ test-exceptions: iso
 test: test-unit test-boot
 test-boot: iso
 	python3 tests/boot.py $(ISO)
-test-unit: build/unit/memory build/unit/runtime build/unit/input build/unit/terminal build/unit/calc
+test-unit: build/unit/files build/unit/graphics build/unit/memory build/unit/runtime build/unit/input build/unit/terminal build/unit/calc
 	@set -e; for t in $^; do $$t; done
 build/unit/input: tests/unit/input.c drivers/input/decode.c drivers/input/decode.h include/yuti/platform.h
 build/unit/terminal: tests/unit/terminal.c $(wildcard filesystem/*.c) apps/terminal/terminal.c include/yuti/fs.h include/yuti/terminal.h filesystem/index.h
@@ -83,3 +88,8 @@ build/unit/%:
 clean:
 	rm -rf build
 -include $(OBJ:.o=.d)
+
+build/unit/files: tests/unit/files.c apps/explorer/explorer.c apps/notes/notes.c apps/dialog.h $(wildcard filesystem/*.c) lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/fs.h include/yuti/log.h filesystem/index.h include/yuti/graphics.h
+build/unit/graphics: tests/unit/graphics.c graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h | $(LIMINE)/limine
+	@mkdir -p $(@D)
+	cc -std=c17 $(WARN) -fno-builtin -Iinclude -I$(LIMINE) -O2 -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@

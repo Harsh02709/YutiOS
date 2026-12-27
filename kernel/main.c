@@ -50,9 +50,6 @@ _Noreturn void kernel_main(void) {
     wait_ticks(2);
     klog("INFO", "timer live, kernel ready");
     prepare_wallpaper();
-    struct rect full = {0, 0, width, height};
-    wallpaper(full);
-    present(full);
     klog("INFO", "wallpaper ready");
-    for (;;) platform_idle();
+    desktop();
 }

@@ -78,7 +78,7 @@ class Guest:
 
     def boot(self):
         self.wait("timer live, kernel ready")
-        self.wait("wallpaper ready")
+        self.wait("desktop ready")
         for token in ["kernel entry", "memory ready:", "framebuffer ", "keyboard=ready",
                       "mouse=wheel", "GDT TSS IDT PIC ready"]:
             assert token in self.log(), self.log()

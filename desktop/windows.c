@@ -1,0 +1,284 @@
+#include "shell.h"
+#include <yuti/log.h>
+#include <yuti/terminal.h>
+
+const struct application apps[APP_COUNT] = {
+    [FILES] = {"Files", files_ui, 650, 404, 530, 340},
+    [TERMINAL] = {"Terminal", terminal_ui, 660, 360, 480, 245},
+    [SEARCH] = {"Search", search_ui, 650, 428, 510, 325},
+    [CALCULATOR] = {"Calculator", calculator_ui, 410, 440, 380, 410},
+    [NOTES] = {"Notes", notes_ui, 620, 400, 530, 340},
+    [SYSTEM] = {"System", system_ui, 560, 412, 510, 390},
+    [SETTINGS] = {"Settings", settings_ui, 504, 354, 460, 340}
+};
+struct window windows[APP_COUNT];
+int pointer_x, pointer_y, sensitivity = 1;
+bool pointer_down;
+static enum app order[APP_COUNT];
+static int visible;
+static enum app capture = APP_COUNT;
+static enum { CONTENT, MOVE, SIZE } operation;
+static int grab_x, grab_y;
+static bool can_hover;
+static struct rect display;
+
+static int clamp(int value, int low, int high) {
+    return value < low ? low : value > high ? high : value;
+}
+
+enum app focused(void) {
+    return visible ? order[visible-1] : APP_COUNT;
+}
+
+static struct rect area(enum app app) {
+    struct rect r = windows[app].frame;
+    r.y += TITLE;
+    r.h -= TITLE;
+    return r;
+}
+
+static void unstack(enum app app) {
+    if (capture == app) capture = APP_COUNT;
+    for (int i = 0; i < visible; ++i)
+        if (order[i] == app) {
+            --visible;
+            for (; i < visible; i++) order[i] = order[i+1];
+            return;
+        }
+}
+
+void launch(enum app app) {
+    if (app >= APP_COUNT) return;
+    menu_open = false;
+    struct window *win = &windows[app];
+    if (!win->open) {
+        int w = clamp(apps[app].w, apps[app].min_w, width-24);
+        int h = clamp(apps[app].h + TITLE, apps[app].min_h + TITLE, height-BAR-DOCK-8);
+        int offset = (visible % 4) * 26;
+        *win = (struct window){.open = true, .frame = {
+            clamp((width-w)/2 + offset, 4, width-w-4),
+            clamp((height+BAR-DOCK-h)/2 + offset, BAR+4, height-DOCK-h-4), w,h}};
+    }
+    unstack(app);
+    order[visible++] = app;
+    win->minimized = false;
+    klog("DEBUG", "focus %s", apps[app].name);
+}
+
+void open_document(const char *path) {
+    launch(NOTES);
+    if (notes_load(path)) klog("DEBUG", "document opened");
+}
+
+void close_app(enum app app) {
+    if (app >= APP_COUNT || !windows[app].open) return;
+    if (!apps[app].event((struct ui_event){.action=CLOSE, .area=area(app)})) return;
+    unstack(app);
+    windows[app].open = false;
+    klog("DEBUG", "close %s", apps[app].name);
+}
+
+static void minimize(enum app app) {
+    unstack(app);
+    windows[app].minimized = true;
+    klog("DEBUG", "minimize %s", apps[app].name);
+}
+
+static void maximize(enum app app) {
+    struct window *win = &windows[app];
+    if (win->maximized) win->frame = win->saved;
+    else {
+        win->saved = win->frame;
+        win->frame = (struct rect){4, BAR+4, width-8, height-BAR-DOCK-8};
+    }
+    win->maximized = !win->maximized;
+    klog("DEBUG", "%s %s", win->maximized ? "maximize" : "restore", apps[app].name);
+}
+
+bool hovered(struct rect box) {
+    return can_hover && inside(box, pointer_x, pointer_y);
+}
+
+void button(struct rect b, const char *title, bool primary) {
+    bool hot = hovered(b);
+    round_box(b, 6, primary ? accent : hot ? BORDER : RAISED);
+    if (hot && pointer_down) shade(b, 0, 55);
+    label(b, BODY, primary ? BG : INK, title);
+}
+
+static struct rect control(struct rect r, int i) {
+    return (struct rect){r.x+r.w-38-34*i, r.y+4, 30, 30};
+}
+
+static void draw_window(enum app app) {
+    struct window win = windows[app];
+    struct rect r = win.frame, body = area(app);
+    bool active = app == focused();
+    can_hover = active && !menu_open;
+    for (int i = 10; i > 0; --i)
+        shade((struct rect){r.x-i, r.y-i/2, r.w+2*i, r.h+2*i}, 0x100d0b, 3+(10-i)*2);
+    round_box((struct rect){r.x-1,r.y-1,r.w+2,r.h+2}, 11, active ? 0x65584d : BORDER);
+    round_box(r, 10, PANEL);
+    fill(body, BG);
+    circle(r.x+19, r.y+19, 3, active ? accent : DIM);
+    text(r.x+33, r.y+11, BOLD, active ? INK : MUTED, apps[app].name);
+    for (int i = 0; i < 3; ++i) {
+        struct rect b = control(r,i);
+        if (hovered(b)) round_box(b, 6, i ? BORDER : 0x944539);
+        int x = b.x+15, y = b.y+15;
+        if (!i) {
+            line(x-5,y-5,x+5,y+5,INK);
+            line(x-5,y+5,x+5,y-5,INK);
+        } else if (i == 1) {
+            fill((struct rect){x-5,y-5,11,11},INK);
+            fill((struct rect){x-4,y-4,9,9},hovered(b) ? BORDER : PANEL);
+        } else line(x-5,y+3,x+5,y+3,INK);
+    }
+    struct rect old = clip_to(body);
+    apps[app].event((struct ui_event){.action=DRAW,.area=body,.x=pointer_x,.y=pointer_y});
+    restore_clip(old);
+    if (!win.maximized)
+        for (int i = 4; i <= 10; i += 3)
+            line(r.x+r.w-i,r.y+r.h-3,r.x+r.w-3,r.y+r.h-i,DIM);
+}
+
+static void repaint(struct rect dirty) {
+    struct rect old = clip_to(dirty);
+    wallpaper(dirty);
+    for (int i = 0; i < visible; ++i) {
+        struct rect r = windows[order[i]].frame;
+        if (dirty.x < r.x+r.w+12 && dirty.y < r.y+r.h+16 &&
+            dirty.x+dirty.w > r.x-12 && dirty.y+dirty.h > r.y-12)
+            draw_window(order[i]);
+    }
+    can_hover = true;
+    panels();
+    cursor();
+    restore_clip(old);
+    present(dirty);
+}
+
+static void key(struct input_event k) {
+    enum app app = focused();
+    if (k.mods & MOD_ALT) {
+        if (k.ascii >= '1' && k.ascii <= '7') launch(k.ascii-'1');
+        else if (k.key == KEY_TAB && visible > 1) launch(order[visible-2]);
+        else if (app != APP_COUNT && k.key == KEY_F4) close_app(app);
+        else if (app != APP_COUNT && k.key == KEY_M) minimize(app);
+        else if (app != APP_COUNT && k.key == KEY_ENTER) maximize(app);
+        else if (k.key == KEY_SPACE) menu_open = !menu_open;
+        return;
+    }
+    if (menu_open) {
+        if (k.key == KEY_ESC) menu_open = false;
+        else if (k.ascii >= '1' && k.ascii <= '7') launch(k.ascii-'1');
+        return;
+    }
+    if ((k.mods & MOD_CTRL) && k.key == KEY_SPACE) launch(SEARCH);
+    else if ((k.mods & MOD_CTRL) && (k.mods & MOD_ALT) == 0 && k.key == KEY_T) launch(TERMINAL);
+    else if (app != APP_COUNT)
+        apps[app].event((struct ui_event){.action=KEY,.area=area(app),
+                                         .key=k.key,.mods=k.mods,.ascii=k.ascii});
+}
+
+static enum app under_pointer(void) {
+    for (int i = visible-1; i >= 0; --i)
+        if (inside(windows[order[i]].frame,pointer_x,pointer_y)) return order[i];
+    return APP_COUNT;
+}
+
+static void pointer_event(enum app app, enum action action, struct input_event mouse) {
+    apps[app].event((struct ui_event){.action=action,.area=area(app),.mods=mouse.mods,
+        .wheel=mouse.wheel,.x=pointer_x,.y=pointer_y});
+}
+
+static void click(struct input_event mouse) {
+    if (panel_click()) return;
+    enum app app = under_pointer();
+    if (app == APP_COUNT) return;
+    if (app != focused()) launch(app);
+    struct window win = windows[app];
+    struct rect r = win.frame;
+    int x = pointer_x, y = pointer_y;
+    if (inside(control(r,0),x,y)) { close_app(app); return; }
+    if (inside(control(r,1),x,y)) { maximize(app); return; }
+    if (inside(control(r,2),x,y)) { minimize(app); return; }
+    capture = app;
+    grab_x = x-r.x;
+    grab_y = y-r.y;
+    if (!win.maximized && grab_y < TITLE) operation = MOVE;
+    else if (!win.maximized && grab_x >= r.w-15 && grab_y >= r.h-15) {
+        operation = SIZE;
+        grab_x = r.w-grab_x;
+        grab_y = r.h-grab_y;
+    } else {
+        operation = CONTENT;
+        if (inside(area(app), x, y)) pointer_event(app, CLICK, mouse);
+    }
+}
+
+static void mouse_event(struct input_event e) {
+    bool was_down = pointer_down;
+    pointer_down = (e.buttons & MOUSE_LEFT) != 0;
+    pointer_x = clamp(pointer_x + e.dx*sensitivity, 0, width-1);
+    pointer_y = clamp(pointer_y + e.dy*sensitivity, 0, height-1);
+    if (pointer_down && !was_down) click(e);
+    else if (capture != APP_COUNT) {
+        enum app app = capture;
+        struct rect *r = &windows[app].frame;
+        if (!pointer_down) {
+            capture = APP_COUNT;
+            if (operation == CONTENT) pointer_event(app, RELEASE, e);
+            else klog("DEBUG", "%s %s %d,%d %dx%d", operation == MOVE ? "move" : "resize",
+                      apps[app].name, r->x,r->y,r->w,r->h);
+        } else if (operation == MOVE) {
+            r->x = clamp(pointer_x-grab_x, 0, width-r->w);
+            r->y = clamp(pointer_y-grab_y, BAR, height-DOCK-r->h);
+        } else if (operation == SIZE) {
+            r->w = clamp(pointer_x-r->x+grab_x, apps[app].min_w, width-r->x);
+            r->h = clamp(pointer_y-r->y+grab_y, apps[app].min_h+TITLE, height-DOCK-r->y);
+        } else pointer_event(app, DRAG, e);
+    }
+    if (e.wheel && !menu_open && focused() != APP_COUNT && under_pointer() == focused())
+        pointer_event(focused(), SCROLL, e);
+}
+
+_Noreturn void desktop(void) {
+    display = (struct rect){0,0,width,height};
+    pointer_x = width/2;
+    pointer_y = height/2;
+    terminal_init();
+    repaint(display);
+    klog("INFO", "desktop ready");
+    uint64_t second = ticks()/TICKS_PER_SECOND;
+    for (;;) {
+        struct input_event e;
+        int x = pointer_x, y = pointer_y;
+        bool full = false;
+        while (input_poll(&e)) {
+            if (e.type == INPUT_MOUSE) {
+                full |= pointer_down || e.buttons || e.wheel || visible || menu_open;
+                mouse_event(e);
+            } else if (e.pressed) {
+                key(e);
+                full = true;
+            }
+        }
+        uint64_t now = ticks()/TICKS_PER_SECOND;
+        if (now != second) {
+            second = now;
+            clear_notification();
+            full = true;
+        }
+        if (full) repaint(display);
+        else if (x != pointer_x || y != pointer_y) {
+            if (y < BAR || pointer_y < BAR || y > height-DOCK || pointer_y > height-DOCK)
+                repaint(display);
+            else {
+                repaint((struct rect){x-2,y-2,36,44});
+                repaint((struct rect){pointer_x-2,pointer_y-2,36,44});
+            }
+        }
+        platform_idle();
+    }
+}

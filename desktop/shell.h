@@ -1,0 +1,24 @@
+#ifndef YUTI_SHELL_H
+#define YUTI_SHELL_H
+#include <yuti/graphics.h>
+
+enum { BAR = 36, DOCK = 80, TITLE = 38 };
+struct application {
+    const char *name;
+    bool (*event)(struct ui_event);
+    int w, h, min_w, min_h;
+};
+struct window {
+    struct rect frame, saved;
+    bool open, minimized, maximized;
+};
+extern const struct application apps[APP_COUNT];
+extern struct window windows[APP_COUNT];
+extern int pointer_x, pointer_y, sensitivity;
+extern bool pointer_down, menu_open, clock_24, big_pointer;
+enum app focused(void);
+void panels(void);
+bool panel_click(void);
+void cursor(void);
+void clear_notification(void);
+#endif

@@ -1,0 +1,179 @@
+"""Drive the emulated PS/2 devices via QMP and inspect real framebuffer captures."""
+import sys
+import time
+
+from PIL import Image
+
+from boot import Guest
+
+
+class Desktop(Guest):
+    def boot(self):
+        super().boot()
+        self.x, self.y = 640, 360
+        assert "framebuffer 1280x720x32" in self.log()
+
+    def events(self, *events):
+        self.call("input-send-event", events=events)
+
+    def key(self, combo):
+        keys = combo.split("-")
+
+        def event(code, down):
+            return {"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": code}}}
+
+        self.events(*(event(code, True) for code in keys),
+                    *(event(code, False) for code in reversed(keys)))
+        time.sleep(0.025)
+
+    def type(self, text):
+        names = {" ": "spc", ".": "dot", "/": "slash", "\n": "ret", "-": "minus",
+                 "+": "shift-equal", "*": "shift-8"}
+        for c in text:
+            self.key(names.get(c, c))
+
+    def move(self, x, y):
+        # Keep each relative displacement representable by a PS/2 packet.
+        while self.x != x or self.y != y:
+            dx = max(-100, min(100, x-self.x))
+            dy = max(-100, min(100, y-self.y))
+            self.events({"type": "rel", "data": {"axis": "x", "value": dx}},
+                        {"type": "rel", "data": {"axis": "y", "value": dy}})
+            self.x += dx
+            self.y += dy
+            time.sleep(0.025)
+
+    def click(self, x, y, drag=None):
+        self.move(x, y)
+        self.events({"type": "btn", "data": {"button": "left", "down": True}})
+        time.sleep(0.06)
+        if drag:
+            self.move(*drag)
+        self.events({"type": "btn", "data": {"button": "left", "down": False}})
+        time.sleep(0.06)
+
+    def shot(self, name):
+        self.check()
+        path = self.out / (name + ".ppm")
+        self.call("screendump", filename=str(path))
+        with Image.open(path) as frame:
+            frame.save(path.with_suffix(".png"))
+            return frame.copy()
+
+    def expect_text(self, name, text, font=3, timeout=5):
+        """Match several rows of a rendered phrase against the actual boot font."""
+        # Threshold the green channel, separating text from dark window surfaces.
+        atlas = (self.out / "assets.bin").read_bytes()[:5*95*1025]
+        rows = [bytearray() for _ in range(32)]
+        for ch in text:
+            base = (font*95+ord(ch)-32)*1025
+            advance = atlas[base]
+            for y, row in enumerate(rows):
+                start = base+2+32*y
+                row.extend(atlas[start:start+advance])
+        expected = [(y, bytes(a > 110 for a in row)) for y, row in enumerate(rows) if max(row)>150]
+        end = time.monotonic()+timeout
+        while True:
+            frame = self.shot(name)
+            raw = frame.getchannel("G").point([int(i > 124) for i in range(256)]).tobytes()
+            # A single exact row is enough to locate a candidate. Check the
+            # whole ink pattern to tolerate different window backgrounds.
+            for y, pattern in expected:
+                if sum(pattern) < 3:
+                    continue
+                start = 0
+                while (at := raw.find(pattern[2:-2], start)) >= 0:
+                    start = at+1
+                    pos = at-2-y*frame.width
+                    if pos < 0:
+                        continue
+                    matches = 0
+                    for dy, row in expected:
+                        p = pos+dy*frame.width
+                        matches += sum(a == b for a,b in zip(raw[p:p+len(row)], row))
+                    if matches > len(expected)*len(pattern)*0.95:
+                        return frame
+            if time.monotonic() >= end:
+                raise AssertionError(f"{name}: could not find {text!r}\n{self.log()}")
+            time.sleep(0.08)
+
+
+def workflow(iso):
+    with Desktop(iso) as d:
+        d.boot()
+        frame = d.shot("desktop")
+        assert frame.size == (1280,720)
+        assert frame.getpixel((640,360)) == (245,242,236)
+        assert frame.getpixel((100,90))[0] > 200
+        d.click(528,675)
+        d.wait("focus Terminal")
+        d.move(1160,355)
+        d.type("sysinfo\nmemory\ncalc 2+3*4\n")
+        d.wait("terminal command complete",3)
+        terminal = d.expect_text("terminal","= 14")
+        assert terminal.getpixel((1160,355)) == (245,242,236)
+        d.key("alt-4")
+        d.type("2+3*4\n")
+        d.expect_text("calculator","14",4)
+        d.click(610,145,(770,155))
+        d.wait("move Calculator")
+        d.click(1025,607,(1090,627))
+        d.wait("resize Calculator")
+        d.key("alt-tab")
+        d.wait("focus Terminal",2)
+        d.key("alt-m")
+        d.wait("minimize Terminal")
+        d.click(528,675)
+        d.wait("focus Terminal",3)
+        d.key("alt-ret")
+        d.wait("maximize Terminal")
+        d.key("alt-ret")
+        d.wait("restore Terminal")
+        d.key("alt-f4")
+        d.wait("close Terminal")
+        d.key("alt-f4")
+        d.wait("close Calculator")
+        print("PASS mouse, terminal, calculator and window operations",flush=True)
+
+        d.key("alt-1")
+        d.wait("focus Files")
+        d.key("ctrl-shift-n")
+        d.type("draft\n")
+        d.expect_text("files","draft",1)
+        d.key("ret")
+        d.key("ctrl-n")
+        d.type("entry.txt\n")
+        d.wait("document opened")
+        d.type("a field journal\nsundial487")
+        d.key("ctrl-s")
+        d.expect_text("saved","sundial487")
+        d.key("alt-f4")
+        d.wait("close Notes")
+        d.key("ctrl-spc")
+        d.wait("focus Search")
+        d.type("sundial487")
+        d.expect_text("search","draft/entry.txt",2)
+        d.key("ret")
+        d.wait("document opened",2)
+        d.expect_text("reopened","sundial487")
+        assert "sundial487" not in d.log()
+        print("PASS create, save, index, search and reopen through Notes",flush=True)
+        d.key("alt-6")
+        d.wait("focus System")
+        d.expect_text("system","Free memory",1)
+        d.key("alt-7")
+        d.wait("focus Settings")
+        d.expect_text("settings","Preferences",4)
+        d.key("alt-2")
+        d.type("reboot\n")
+        d.wait("Reboot via")
+        d.wait("desktop ready",2)
+        d.key("alt-2")
+        d.type("shutdown\n")
+        assert d.proc.wait(timeout=10) == 0
+        assert "Shutdown via" in d.log() and "[PANIC]" not in d.log()
+        print("PASS system, settings, reboot and shutdown")
+
+
+if __name__ == "__main__":
+    workflow(sys.argv[1])
