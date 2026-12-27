@@ -1,16 +1,15 @@
-# Yuti OS 0.1 • session 02 • finals • 2026-12-27T07:09:36Z
+# Yuti OS 0.1 • session 03 • finals • 2026-12-27T07:52:04Z
 
-Last implementation, tested build, known working and verified boot
-6c2641ea6a0531615094b5a6c0802271865e63cd. See git show --stat 6c2641e.
+Last tested implementation, successful build, boot and working snapshot
+aeb86e31cab46c05fa9cdfe825135afc3430d506. See git show --stat aeb86e3.
 
-Added memory/paging.c and include/yuti/paging.h, initialized after physical
-memory and switched both graphics buffers to guarded kernel pages. Main
-interfaces are vm_alloc, vm_translate and vm_free. Updated boot, graphics
-and GDB tests and the Makefile. OS and ISO built in both modes. BIOS, UEFI,
-frame recovery, lower and upper guards and NX passed. Seven host suites
-and the desktop workflow including input, files, search and reboot passed.
-One concurrent BIOS smoke run timed out before serial output. It passed on
-rerun. No open failure. Single CPU, no isolation between apps. RAM only.
+Added drivers/storage/ide.c, filesystem/home.c and snapshot.c, launcher,
+host checks and QMP tests. Wired home_init and home_save to the desktop,
+Files, Notes, Terminal and Settings. The optional disk stores only Home.
+CRC-checked slots are read at boot. See docs/STORAGE.md for the format.
 
-Continue with NEXT_TASK.md. See docs/CLOUD.md for missing host tools.
-Run make setup && make test && make test-integration && make test-exceptions.
+Debug and release ISOs built. All nine host suites, guarded memory faults,
+IRQ input, BIOS and UEFI boots, desktop workflow and storage tests passed.
+See TEST_RESULTS.md for coverage. PWR-01 concerns UEFI shutdown. See
+NEXT_TASK.md for files and acceptance checks. On a fresh Debian cloud
+image use docs/CLOUD.md, then make setup and the tests in NEXT_TASK.md.

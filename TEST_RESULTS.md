@@ -48,3 +48,26 @@ real page fault handler. CR2 was 0xffffc00000000fff, 0xffffc00000385000
 and 0xffffc00000001000. Error codes were 2, 0 and 0x11 respectively.
 Each successful boot also validates HHDM aliases, rejected invalid frees,
 remapping, zeroing, free page counts and memory_check().
+
+## aeb86e3 • explicit Home snapshots
+
+Reproduced the 85d4b83 baseline with setup, ISO, seven host suites, BIOS,
+OVMF, five fault cases and the desktop workflow. Built debug and release
+ISOs with storage. Nine host suites passed, including 24 interruption points
+with both failed and partial-write variants, failed first save, read errors,
+metadata corruption, maximum files and malformed record streams.
+
+The debug BIOS and OVMF RAM-only boot checks, desktop workflow and all five
+fault tests passed. Debug and release QEMU storage runs created a folder
+and note, saved through the new panel, rebooted, reopened through Search,
+made another snapshot from Terminal and reopened again. The test changed
+the newest copy and recovered the older one. Both damaged copies and
+wrong model, capacity or serial prevented writes. The release run also
+cross-checked both CRCs using Python zlib and refused a newer disk version.
+The host launcher rejected links, a FIFO and wrong-size files.
+
+Inspected actual captures of Files, the storage panel before and after a
+save, and the recovered note. The green-channel matcher initially missed
+the amber snapshot label. Selecting red for that label passed on rerun.
+A separate OVMF shutdown check found the fixed BIOS power port was wrong
+under UEFI. Boot remained functional.

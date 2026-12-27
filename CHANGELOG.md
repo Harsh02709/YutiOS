@@ -6,3 +6,5 @@
 - Rendered the boot emblem, sketched eclipse wallpaper and native window
   manager. Integrated seven apps and QMP workflow tests through shutdown.
 - Added guarded, non-executable kernel data pages and exercised hardware faults in QEMU.
+- Added an optional QEMU Home disk, explicit snapshots in Settings and
+  Terminal, recovery checks and an offline search test across reboots.

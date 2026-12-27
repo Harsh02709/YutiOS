@@ -14,3 +14,4 @@ in MASTER_PLAN.md is PLANNED.
 | Settings | BOOT-TESTED | Preferences window displayed |
 | Reboot and shutdown | INTEGRATION-TESTED | Second boot and QEMU process exit |
 | Guarded kernel data mappings and desktop buffers | INTEGRATION-TESTED | 6c2641e, BIOS and UEFI, QEMU guard and NX faults |
+| Optional IDE Home disk, snapshots, UI, search after reboot and fallback | INTEGRATION-TESTED | aeb86e3, QEMU and injected host failures, docs/STORAGE.md |
