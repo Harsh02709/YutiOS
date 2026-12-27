@@ -276,6 +276,69 @@ static void limits(void)
     expect("survived", "draft");
 }
 
+static void substitutions(void)
+{
+    ui = notes_ui;
+    const char *initial = "aaa Aaa\naa";
+    assert(fs_write("terms", initial) == FS_OK && notes_load("terms"));
+    key(KEY_H, MOD_CTRL);
+    key(KEY_ENTER, 0); /* Empty needle stays in the first dialog. */
+    enter("missing");
+    key(KEY_A, MOD_CTRL);
+    enter("aa");
+    held_enter(KEY_NUM_ENTER);
+    enter("b");
+    expect("terms", initial);
+    key(KEY_S, MOD_CTRL);
+    expect("terms", "ba Ab\nb");
+    key(KEY_Z, MOD_CTRL);
+    key(KEY_S, MOD_CTRL);
+    expect("terms", initial);
+    key(KEY_H, MOD_CTRL);
+    enter("aa");
+    key(KEY_ESC, 0);
+    key(KEY_H, MOD_CTRL);
+    enter("aa");
+    enter("aa"); /* An identical substitution must preserve redo. */
+    key(KEY_Y, MOD_CTRL);
+    key(KEY_S, MOD_CTRL);
+    expect("terms", "ba Ab\nb");
+    key(KEY_H, MOD_CTRL);
+    enter("b");
+    enter("");
+    key(KEY_S, MOD_CTRL);
+    expect("terms", "a A\n");
+
+    char full[FS_TEXT_MAX + 1];
+    memset(full, 'x', sizeof full);
+    full[0] = 'a';
+    full[FS_TEXT_MAX - 1] = 0;
+    assert(fs_write("edge", full) == FS_OK && notes_load("edge"));
+    key(KEY_H, MOD_CTRL);
+    enter("a");
+    enter("aa");
+    key(KEY_S, MOD_CTRL);
+    full[1] = 'a';
+    full[FS_TEXT_MAX - 1] = 'x';
+    full[FS_TEXT_MAX] = 0;
+    expect("edge", full);
+    key(KEY_Z, MOD_CTRL);
+    key(KEY_H, MOD_CTRL);
+    enter("a");
+    enter("aaa"); /* 4096 bytes, cancel without consuming history. */
+    key(KEY_ESC, 0);
+    key(KEY_S, MOD_CTRL);
+    full[1] = 'x';
+    full[FS_TEXT_MAX - 1] = 0;
+    expect("edge", full);
+    key(KEY_Y, MOD_CTRL);
+    key(KEY_S, MOD_CTRL);
+    full[1] = 'a';
+    full[FS_TEXT_MAX - 1] = 'x';
+    expect("edge", full);
+    puts("PASS Notes replace all, blank deletion, case, one-step history and size bounds");
+}
+
 static void order(const char *first, const char *second)
 {
     const char *a = strstr(labels, first), *b = strstr(labels, second);
@@ -381,6 +444,7 @@ int main(void)
     repeat_enter();
     stale_overwrite();
     limits();
+    substitutions();
     inspect_files();
     longest_path();
     puts("PASS Files sorting and properties, Notes edits, search and conflict prompts");

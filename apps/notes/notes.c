@@ -20,8 +20,9 @@ static char saved[FS_TEXT_MAX + 1];
 static char path[FS_PATH_MAX + 1], query[FS_PATH_MAX + 1];
 static bool dragging, reveal, at_wrap;
 static int first;
-static enum { EDIT, SAVE_AS, OVERWRITE, DISCARD, DISCARD_NEW, CLOSE_NOTE, FIND } mode;
+static enum { EDIT, SAVE_AS, OVERWRITE, DISCARD, DISCARD_NEW, CLOSE_NOTE, FIND, MATCH, SUBSTITUTE } mode;
 static struct dialog dialog;
+static char needle[FS_PATH_MAX + 1], replace_hint[80];
 
 static bool dirty(void)
 {
@@ -190,6 +191,60 @@ static void find_next(void)
     seek(doc->anchor + (int)strlen(query), true);
 }
 
+/* Count original, non-overlapping matches before reserving any undo slot.
+ * The editor cannot change while the two-stage dialog is active. */
+static void choose_replacement(void)
+{
+    if (!*dialog.value) {
+        dialog.error = "Enter the text to find";
+        return;
+    }
+    strcpy(needle, dialog.value);
+    size_t size = strlen(needle), count = 0;
+    for (const char *s = doc->value; (s = strstr(s, needle)); s += size)
+        ++count;
+    if (!count) {
+        dialog.error = "No match in this note";
+        return;
+    }
+    format(replace_hint, sizeof replace_hint, "%zu match%s. Leave blank to delete. Ctrl+Z undoes all.",
+           count, count == 1 ? "" : "es");
+    mode = SUBSTITUTE;
+    dialog_start(&dialog, "");
+}
+
+static void replace_all(void)
+{
+    static char result[FS_TEXT_MAX + 1];
+    const char *s = doc->value, *hit;
+    size_t from = strlen(needle), to = strlen(dialog.value);
+    size_t used = 0, caret = 0;
+    /* Keep the candidate separate from both the live note and redo slots.
+     * Never search replacement text, even if it contains the original. */
+    for (;;) {
+        hit = strstr(s, needle);
+        size_t n = hit ? (size_t)(hit - s) : strlen(s);
+        if (used + n + (hit ? to : 0) > FS_TEXT_MAX) {
+            dialog.error = "Note too long. Shorten the replacement or cancel.";
+            return;
+        }
+        memcpy(result + used, s, n);
+        used += n;
+        if (!hit)
+            break;
+        memcpy(result + used, dialog.value, to);
+        used += to;
+        caret = used;
+        s = hit + from;
+    }
+    result[used] = 0;
+    mode = EDIT;
+    if (strcmp(result, doc->value)) {
+        replace(0, (int)strlen(doc->value), result);
+        seek((int)caret, false);
+    }
+}
+
 static void modal(struct ui_event e)
 {
     static const struct { const char *title, *hint, *action; } choices[] = {
@@ -198,9 +253,12 @@ static void modal(struct ui_event e)
         [DISCARD] = {"Discard changes and open this note?", "Cancel to keep editing the current note.", "Discard"},
         [DISCARD_NEW] = {"Discard changes and start fresh?", "Cancel to keep editing the current note.", "Discard"},
         [CLOSE_NOTE] = {"Close without saving?", "Discard all unsaved changes to this note.", "Discard"},
-        [FIND] = {"Find text", "F3 finds the next match. Type to replace a selection.", "Find"}
+        [FIND] = {"Find text", "F3 finds the next match. Ctrl+H replaces all matches.", "Find"},
+        [MATCH] = {"Replace all", "Find exact text in this note. Matching is case sensitive.", "Next"},
+        [SUBSTITUTE] = {"Replace with", replace_hint, "Replace all"}
     };
-    enum decision result = dialog_event(&dialog, e, mode == FIND || mode == SAVE_AS,
+    bool editing = mode == FIND || mode == SAVE_AS || mode == MATCH || mode == SUBSTITUTE;
+    enum decision result = dialog_event(&dialog, e, editing,
                                         choices[mode].title, choices[mode].hint,
                                         choices[mode].action);
     if (result == WAIT)
@@ -232,6 +290,12 @@ static void modal(struct ui_event e)
     case CLOSE_NOTE:
         load_clean(NULL);
         close_app(NOTES);
+        break;
+    case MATCH:
+        choose_replacement();
+        break;
+    case SUBSTITUTE:
+        replace_all();
         break;
     case FIND:
         strcpy(query, dialog.value);
@@ -302,8 +366,9 @@ static void shortcut(enum key_code key, bool shift)
         else
             save(path, false);
         break;
+    case KEY_H:
     case KEY_F:
-        mode = FIND;
+        mode = key == KEY_H ? MATCH : FIND;
         dialog_start(&dialog, query);
         break;
     case KEY_Z: step_revision(shift ? 1 : -1); break;
@@ -395,6 +460,13 @@ static void toolbar(struct ui_event e)
             return;
         }
         x += r.w + 6;
+    }
+    if (e.area.w >= 610) {
+        struct rect r = {x, e.area.y + 10, 82, 30};
+        if (e.action == DRAW)
+            button(r, "Replace", false);
+        else if (e.action == CLICK && inside(r, e.x, e.y))
+            shortcut(KEY_H, false);
     }
 }
 
