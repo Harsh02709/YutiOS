@@ -24,9 +24,12 @@ bool inside(struct rect b, int x, int y) {
     return x >= b.x && x < b.x+b.w && y >= b.y && y < b.y+b.h;
 }
 bool hovered(struct rect b) { (void)b; return false; }
-struct rect clip_to(struct rect b) { return b; }
-void restore_clip(struct rect b) { (void)b; }
-void fill(struct rect b, uint32_t rgb) { if (inside(b,probe_x,probe_y)) color = rgb; }
+static struct rect clip = {0,0,1920,1080};
+struct rect clip_to(struct rect b) { struct rect old = clip; clip = b; return old; }
+void restore_clip(struct rect b) { clip = b; }
+void fill(struct rect b, uint32_t rgb) {
+    if (inside(clip,probe_x,probe_y) && inside(b,probe_x,probe_y)) color = rgb;
+}
 void round_box(struct rect b, int r, uint32_t rgb) { (void)r; fill(b,rgb); }
 void circle(int x, int y, int r, uint32_t c) { fill((struct rect){x,y,r,r},c); }
 void line(int x, int y, int x2, int y2, uint32_t c) { fill((struct rect){x,y,x2-x,y2-y},c); }
@@ -220,6 +223,7 @@ static void files(void) {
 }
 
 static void compact(void) {
+    type("1");
     area = (struct rect){20,30,530,340};
     click(47,300); /* smallest brush */
     click(76,210); /* rectangle in compact toolbar */
@@ -232,6 +236,110 @@ static void compact(void) {
     assert(pixel(320,150) == INK_COLOR && pixel(320,190) == PAPER);
 }
 
+static void viewer(void) {
+    fs_init();
+    area = (struct rect){0,0,650,415};
+    click(24,345); /* one-pixel brush */
+    click(245,143);
+    key(KEY_S, MOD_CTRL);
+    type("first");
+    key(KEY_ENTER,0);
+    assert(fs_write("foreign.xpm","! XPM2\n") == FS_OK);
+    assert(fs_mkdir("folder") == FS_OK);
+    assert(fs_copy("first.xpm","folder/hidden.xpm") == FS_OK);
+
+    /* Fit, zoom around center, pan with keys and mouse, then reset.
+     * A zoomed image must stay inside the viewport even when dragged. */
+    click(590,390);
+    assert(paint_ui((struct ui_event){.action=KEY,.area=area,.key=KEY_V,.repeat=true}));
+    assert(pixel(192,140) == INK_COLOR);
+    type("+");
+    assert(pixel(60,72) == INK_COLOR && pixel(192,140) == PAPER);
+    assert(pixel(220,37) == 0);
+    key(KEY_LEFT,0);
+    assert(pixel(137,72) == INK_COLOR);
+    point(CLICK,250,100);
+    point(DRAG,260,170);
+    point(RELEASE,260,170);
+    assert(pixel(147,142) == INK_COLOR);
+    click(570,28); /* Fit */
+    assert(pixel(192,140) == INK_COLOR);
+    assert(paint_ui((struct ui_event){.action=SCROLL,.area=area,.wheel=1}));
+    assert(pixel(60,72) == INK_COLOR);
+    type("++++");
+    point(CLICK,300,170);
+    point(DRAG,-10000,10000);
+    point(RELEASE,300,170);
+    assert(pixel(15,54) == PAPER && pixel(634,360) == PAPER);
+    type("0");
+    assert(pixel(192,140) == INK_COLOR);
+    key(KEY_V,0);
+
+    key(KEY_F,0);
+    type("4");
+    click(265,278);
+    key(KEY_S, MOD_CTRL | MOD_SHIFT);
+    type("second");
+    key(KEY_ENTER,0);
+    key(KEY_DELETE,0); /* dirty editor */
+    key(KEY_V,0);
+    assert(pixel(192,140) == PAPER);
+    key(KEY_PAGE_DOWN,0); /* wrap to first */
+    assert(pixel(192,140) == INK_COLOR && pixel(270,240) == PAPER);
+    click(110,26); /* skip malformed and nested drawings */
+    assert(pixel(270,240) == ORANGE);
+    key(KEY_PAGE_UP,0);
+    assert(pixel(270,240) == PAPER);
+    click(44,26);
+    assert(pixel(270,240) == ORANGE);
+    key(KEY_ESC,0);
+    assert(pixel(245,143) == PAPER);
+    key(KEY_Z, MOD_CTRL);
+    assert(pixel(265,278) == ORANGE); /* history intact */
+
+    key(KEY_DELETE,0);
+    key(KEY_V,0);
+    key(KEY_PAGE_DOWN,0);
+    key(KEY_ENTER,0);
+    held_enter(KEY_ENTER);
+    key(KEY_ESC,0); /* veto replacing edits */
+    assert(pixel(245,143) == PAPER && !paint_ui((struct ui_event){.action=CLOSE}));
+    key(KEY_ESC,0);
+    key(KEY_V,0);
+    key(KEY_PAGE_DOWN,0);
+    click(580,389); /* Edit file */
+    const struct fs_entry *other;
+    assert(fs_open("second.xpm",&other) == FS_OK);
+    assert(fs_write("first.xpm",other->text) == FS_OK);
+    key(KEY_ENTER,0); /* replacement during the discard prompt */
+    assert(pixel(245,143) == PAPER && !paint_ui((struct ui_event){.action=CLOSE}));
+    key(KEY_ESC,0);
+    assert(fs_open("folder/hidden.xpm",&other) == FS_OK);
+    assert(fs_write("first.xpm",other->text) == FS_OK);
+    key(KEY_V,0);
+    key(KEY_PAGE_DOWN,0);
+    click(580,389);
+    key(KEY_ENTER,0);
+    assert(pixel(245,143) == INK_COLOR && pixel(265,278) == PAPER);
+    key(KEY_V,0);
+    key(KEY_PAGE_DOWN,0);
+    /* Same path, different valid picture. Never edit unseen replacement bytes. */
+    assert(fs_open("second.xpm",&other) == FS_OK);
+    char altered[FS_TEXT_MAX+1];
+    strcpy(altered,other->text);
+    altered[150] = '.'; /* replace only the top-left pixel */
+    assert(fs_write("second.xpm",altered) == FS_OK && paint_recognizes("second.xpm"));
+    key(KEY_ENTER,0);
+    assert(pixel(265,278) == PAPER);
+    key(KEY_V,0);
+    key(KEY_PAGE_DOWN,0);
+    assert(fs_remove("second.xpm") == FS_OK);
+    assert(pixel(270,240) == ORANGE); /* preview is owned */
+    key(KEY_ENTER,0); /* stale path must not be loaded */
+    assert(pixel(265,278) == PAPER);
+    assert(paint_ui((struct ui_event){.action=CLOSE}));
+}
+
 int main(void) {
     fs_init();
     borders();
@@ -239,6 +347,7 @@ int main(void) {
     history();
     gestures();
     files();
+    viewer();
     compact();
-    puts("PASS Paint clipped strokes, rectangles, ink pickup, fill, history, XPM2, conflicts and dirty close");
+    puts("PASS Paint clipped strokes, rectangles, ink pickup, fill, history, XPM2, conflicts, dirty close and viewer");
 }
