@@ -87,12 +87,15 @@ def workflow(iso):
         d.expect_text("search-corrected", "in:docs Keyboard", 1)
         d.expect_text("search-corrected", "docs/interrupts.txt", 2)
         d.key("ctrl-l")
-        d.type("in:home keybaord")
+        # second.txt already contains keyboard. Use another word found
+        # only in the guide so an in:home miss cannot have a candidate.
+        d.type("in:home proecssor")
+        d.expect_text("search-hidden", "in:home proecssor", 1)
         d.expect_text("search-hidden", "Try a shorter word", 1, threshold=92)
         # Add a matching candidate in the active scope without touching
         # the query. The old miss must be invalidated on return.
         d.key("alt-2")
-        d.type("write bird.txt keyboard lesson\n")
+        d.type("write bird.txt processor lesson\n")
         d.wait("terminal command complete", 6)
         d.type("index\n")
         d.wait("terminal command complete", 7)
@@ -102,7 +105,7 @@ def workflow(iso):
         d.click(640, 415)
         d.move(1100, 420)
         d.expect_text("search-accepted", "bird.txt", 2)
-        assert "keybaord" not in d.log()
+        assert "keybaord" not in d.log() and "proecssor" not in d.log()
         print("PASS offline spelling, filters, cache invalidation, mouse acceptance and index size")
 
 
