@@ -90,6 +90,6 @@ clean:
 -include $(OBJ:.o=.d)
 
 build/unit/files: tests/unit/files.c apps/explorer/explorer.c apps/notes/notes.c apps/dialog.h $(wildcard filesystem/*.c) lib/format.c include/yuti/ui.h include/yuti/platform.h include/yuti/fs.h include/yuti/log.h filesystem/index.h include/yuti/graphics.h
-build/unit/graphics: tests/unit/graphics.c graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h | $(LIMINE)/limine
+build/unit/graphics: tests/unit/graphics.c graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine
 	@mkdir -p $(@D)
 	cc -std=c17 $(WARN) -fno-builtin -Iinclude -I$(LIMINE) -O2 -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@

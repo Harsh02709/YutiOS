@@ -8,7 +8,7 @@ import tempfile
 import time
 
 
-def test_exception(iso, instruction, vector, error, filename):
+def test_exception(iso, instruction, vector, error, filename, address=None):
     iso = Path(iso).resolve()
     elf = iso.with_suffix(".elf")
     log = iso.with_name(filename)
@@ -28,27 +28,35 @@ def test_exception(iso, instruction, vector, error, filename):
 
                 # A hardware breakpoint leaves the guest code untouched until the
                 # first idle call, after platform_init and the timer smoke check.
+                target = []
+                if address:
+                    target = ["-ex", f"set $rcx = {address}",
+                              "-ex", 'printf "fault-address=%lx\\n", $rcx']
+                trigger = ("set $rip = $rcx" if instruction is None else
+                           f"set {{unsigned short}}$rip = {instruction}")
                 result = subprocess.run([
                     "gdb", "--batch", "-nx", "-iex", "set auto-load off", str(elf),
                     "-ex", f"target remote {sock}",
                     "-ex", "hbreak *platform_idle", "-ex", "continue",
-                    "-ex", 'printf "fault-ip=%lx\\n", $rip',
                     "-ex", "set $rax = 0x11228000",
                     "-ex", "set $r15 = 0x55667788",
-                    "-ex", f"set {{unsigned short}}$rip = {instruction}",
+                    *target, "-ex", trigger,
+                    "-ex", 'printf "fault-ip=%lx\\n", $rip',
                     "-ex", "detach",
                 ], check=True, timeout=30, text=True, stdout=subprocess.PIPE)
                 fault_ip = re.search(r"fault-ip=([0-9a-f]+)", result.stdout)
-                if not fault_ip:
+                fault_address = re.search(r"fault-address=([0-9a-f]+)", result.stdout)
+                if not fault_ip or (address and not fault_address):
                     raise RuntimeError(result.stdout)
+                cr2 = f" cr2={fault_address[1]}\n" if address else " cr2="
                 deadline = time.monotonic() + 5
                 while time.monotonic() < deadline:
                     serial = log.read_text(errors="replace")
                     panic = f"[PANIC] exception vector={vector} error={error:x} rip={fault_ip[1]} "
                     if (serial.count("kernel entry") == 1 and "timer live, kernel ready" in serial
                             and "rax=11228000 " in serial and "r15=55667788" in serial
-                            and panic in serial and " cr2=" in serial):
-                        print(f"PASS QEMU exception vector {vector} at {fault_ip[1]}")
+                            and panic in serial and cr2 in serial):
+                        print(f"PASS QEMU exception vector {vector} error={error:x} at {fault_ip[1]}")
                         return
                     if qemu.poll() is not None:
                         break
@@ -68,3 +76,12 @@ if __name__ == "__main__":
     # selector (#GP) pushes the invalid selector as a hardware error word.
     test_exception(sys.argv[1], 0x0b0f, 6, 0, "exception.log")
     test_exception(sys.argv[1], 0xd88e, 13, 0x8000, "exception-gp.log")
+
+    # Use the live desktop drawing buffer. MOV [RCX], AL and MOV AL, [RCX]
+    # fault on the lower and upper guards. An instruction fetch from the
+    # buffer itself must report both present and instruction-fetch bits.
+    pixels = "(unsigned long)'render.c'::pixels"
+    test_exception(sys.argv[1], 0x0188, 14, 2, "exception-lower.log", f"{pixels} - 1")
+    test_exception(sys.argv[1], 0x018a, 14, 0, "exception-upper.log",
+                   f"{pixels} + ((width * height * 4 + 4095) & -4096)")
+    test_exception(sys.argv[1], None, 14, 0x11, "exception-nx.log", pixels)

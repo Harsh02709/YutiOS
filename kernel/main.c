@@ -3,6 +3,7 @@
 #include <string.h>
 #include <yuti/log.h>
 #include <yuti/memory.h>
+#include <yuti/paging.h>
 #include <yuti/platform.h>
 
 #define BOOT_SECTION(name) __attribute__((used, section(name))) static volatile
@@ -40,6 +41,7 @@ _Noreturn void kernel_main(void) {
     klog("INFO", "Yuti OS 0.1 kernel entry");
     if (!LIMINE_BASE_REVISION_SUPPORTED) panic("unsupported Limine revision");
     init_memory();
+    paging_init(direct.response->offset);
     if (!display.response || !display.response->framebuffer_count) panic("no framebuffer");
     const struct limine_framebuffer *fb = display.response->framebuffers[0];
     klog("INFO", "framebuffer %lux%lux%u pitch=%lu", fb->width, fb->height, fb->bpp, fb->pitch);

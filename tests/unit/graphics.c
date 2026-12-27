@@ -6,14 +6,22 @@
 #include <yuti/graphics.h>
 #include <yuti/log.h>
 #include <yuti/memory.h>
+#include <yuti/paging.h>
 
 /* Exercise the kernel renderer, allocator, fonts, icons and wallpaper together.
- * Only the boot framebuffer and panic destination are replaced. */
+ * Replace the boot framebuffer, virtual mapping and panic destination. */
 enum { STRIDE = 1280 + 23, ROWS = 720 + 2, LEFT = 5 };
 static _Alignas(PAGE_SIZE) uint8_t ram[16 * 1024 * 1024];
 static uint32_t framebuffer[ROWS][STRIDE];
 static struct limine_framebuffer fb;
 static struct rect full;
+
+/* Host tests emulate contiguous mappings with the kernel frame allocator.
+ * QEMU tests verify actual guard faults and NX permissions. */
+void *vm_alloc(size_t pages) {
+    uint64_t address = page_alloc(pages);
+    return address ? ram + address : NULL;
+}
 
 _Noreturn void panic(const char *fmt, ...) {
     va_list args;

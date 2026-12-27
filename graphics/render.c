@@ -3,6 +3,7 @@
 #include <yuti/graphics.h>
 #include <yuti/log.h>
 #include <yuti/memory.h>
+#include <yuti/paging.h>
 
 int width, height;
 uint32_t accent = 0xffb36b;
@@ -42,6 +43,11 @@ struct rect clip_to(struct rect box) {
 
 void restore_clip(struct rect previous) { clip = previous; }
 
+static uint32_t *pixel_buffer(void) {
+    size_t bytes = (size_t)width * height * sizeof(uint32_t);
+    return vm_alloc((bytes + PAGE_SIZE - 1) / PAGE_SIZE);
+}
+
 void display_init(const struct limine_framebuffer *fb) {
     if (fb->width < 800 || fb->width > 4096 || fb->height < 600 || fb->height > 2160 ||
         !fb->address || fb->pitch < 4 * fb->width || fb->pitch % 4 ||
@@ -53,7 +59,7 @@ void display_init(const struct limine_framebuffer *fb) {
     width = fb->width;
     height = fb->height;
     clip = (struct rect){0, 0, width, height};
-    pixels = kmalloc(width * height * sizeof *pixels);
+    pixels = pixel_buffer();
     if (!pixels) panic("backbuffer allocation failed");
 }
 
@@ -80,7 +86,7 @@ void present(struct rect dirty) {
 }
 
 void prepare_wallpaper(void) {
-    paper = kmalloc(width * height * sizeof *paper);
+    paper = pixel_buffer();
     if (!paper) panic("wallpaper allocation failed");
     /* Center crop and bilinear resample once per boot, fixed-point 16.16. */
     int step = min((assets.w << 16) / width, (assets.h << 16) / height);
