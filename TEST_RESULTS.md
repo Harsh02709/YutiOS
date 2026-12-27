@@ -71,3 +71,45 @@ save, and the recovered note. The green-channel matcher initially missed
 the amber snapshot label. Selecting red for that label passed on rerun.
 A separate OVMF shutdown check found the fixed BIOS power port was wrong
 under UEFI. Boot remained functional.
+
+## Session 03 • power, clipboard, search and application control
+
+- At 990eabe the same QEMU PC powered off cleanly through 0x604 under
+  SeaBIOS and 0xb004 under OVMF. Both checks observed process exit.
+- At db0553d a selection from Notes reached Terminal and Search. Pasting
+  into a command preserved the suffix and required Enter. A Calculator
+  result reached Notes. Multiline input was rejected in the shell and
+  guest reset cleared the text selection. Inspected the Calculator and
+  Search captures.
+- At 5856221 exact quotes excluded a file with an intervening word.
+  The two all-location results became one in Home and one in Guides.
+  Verified clicks, Tab, Shift+Tab, shell phrases, highlighting and
+  reopening in Notes. The initial count matcher missed muted text and
+  a relaxed matcher accepted a transient zero. A stricter similarity
+  check rejected the zero frame. Inspected both corrected result screens.
+- A clean archive of 5856221 with the cached toolchain passed setup,
+  debug ISO linking and eleven host suites. The launcher created and
+  reused a dedicated image in two boots. The image stayed byte-for-byte
+  blank without an explicit save. Clipboard, search, snapshot and storage
+  host suites also passed with GCC AddressSanitizer and UndefinedBehaviorSanitizer.
+- At effbc79 Task Manager restored minimized Notes. A close request for
+  the minimized dirty note brought its prompt forward. Cancel preserved
+  the typed text. A separate close removed Terminal. Inspected both the
+  application list and the discard prompt. The memory bar uses global
+  page counts, with no attribution of memory to individual processes.
+
+### Final implementation effbc790b7fc9afd72dd413c0f20395c570a7a41
+
+A fresh archive of this commit reused the verified .deps toolchain.
+`make setup` and `make -j4 verify` passed from that clean debug tree.
+`make -j4 MODE=release verify` passed in the working checkout. Each run
+included 11 host suites, BIOS boot, OVMF boot and shutdown, five fault
+guests, desktop workflow, clipboard, search, task controls and the full
+storage suite. All guests used QEMU TCG without a network card. Snapshot
+save, restart, corruption and recovery tests used SeaBIOS.
+
+The optimized ELF had four LOAD segments (RW, RX, R, RW), no interpreter
+and no unresolved symbols. xorriso reported both BIOS and UEFI entries
+for the ISO. SHA-256 for the tested release ISO was
+`3828d5f6e5075b99ce2279d107b04fc32de8eeecb7f8c9bb7438a0f1f0c3cf72`.
+Rebuilt ISO timestamps can change this digest.

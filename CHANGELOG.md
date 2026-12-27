@@ -8,3 +8,8 @@
 - Added guarded, non-executable kernel data pages and exercised hardware faults in QEMU.
 - Added an optional QEMU Home disk, explicit snapshots in Settings and
   Terminal, recovery checks and an offline search test across reboots.
+- Fixed the OVMF shutdown hang by reading the PIIX4 power base.
+- Added a guest-only clipboard, Calculator result copying and safe
+  single-line paste in Terminal and Search.
+- Added quoted phrase matching, Home and Guides filters, a Task Manager
+  view in System and a combined verification target.

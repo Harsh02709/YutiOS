@@ -19,3 +19,12 @@
   Three flushes and readback cost latency, but keep write ordering simple
   to test. Change tracking is conservative, so undoing a change can still
   leave the tree marked pending. The disk is a QEMU test fixture.
+- Keep the clipboard entirely inside the guest. A paste into a command line
+  inserts printable text only and never dispatches a keystroke. The user
+  must still press Enter.
+- Reuse prefix postings for exact phrases only where a known internal
+  separator starts a word. Direct verification preserves substring matches
+  such as `"ight sky"` within `night sky`.
+- Put task controls in System so monitoring uses a single existing window.
+  The window table describes live applications. Reporting per-process
+  figures must wait until processes exist.

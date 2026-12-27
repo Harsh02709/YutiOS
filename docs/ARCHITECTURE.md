@@ -60,3 +60,19 @@ After IRQ setup the desktop initializes RAM files and probes the optional
 QEMU ATA device. Loading and saving run on the same thread as the apps.
 Files and Notes keep using the RAM API. See [Home snapshots](STORAGE.md)
 for the disk format, validation, commit ordering and recovery rules.
+
+## Application services
+
+The guest text clipboard holds one bounded selection. Notes accepts
+multiline text. Terminal and Search check capacity and reject control
+characters before changing a line. Clipboard contents are separate from
+the filesystem and have no host bridge. Files uses a separate path buffer.
+
+The Task Manager view queries the window table on each event and reads
+the same physical allocator counters as System. It calls the normal
+launch and close paths. A close veto brings the app forward for the user
+to decide. No per-process scheduling or resource accounting exists yet.
+
+The QEMU PC power path checks the PIIX4 function at PCI 00:01.3 and reads
+the firmware-configured power I/O base. The PM1 control register is four
+bytes above that base. Shutdown tests require the emulator process to exit.

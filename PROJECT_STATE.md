@@ -1,15 +1,18 @@
 # Yuti OS 0.1 • development on finals
 
-The x86-64 modular monolithic kernel boots an interactive desktop via Limine
-on the offline QEMU PC. Seven native apps share the event loop, guarded
-graphics buffers, IRQ-driven input, RTC, RAM files and local search index.
+The original x86-64 modular monolithic kernel boots via Limine on an
+offline QEMU PC. Seven native apps share the desktop event loop, guarded
+graphics buffers, IRQ-driven input, RTC, RAM files and offline index.
+System includes a Task Manager view for open and minimized windows.
 
-At aeb86e3, RAM is still the default. Linux and WSL2 users can opt into
-a dedicated 2 MiB virtual disk. Storage in Files and Settings or the
-Terminal snapshot command saves Home. The guest restores the latest usable
-copy at boot. See docs/STORAGE.md, docs/BUILD.md and docs/CLOUD.md.
+The default is RAM only. Linux and WSL2 hosts can attach a dedicated
+2 MiB virtual disk with `make run-home`. A snapshot saves the contents of
+Home, excluding unsaved editor changes. See [Storage](docs/STORAGE.md).
+Search supports prefixes, quoted text and Home or Guides filters.
+Notes, Calculator, Terminal and Search share a guest text clipboard.
 
-The next integration is firmware-aware shutdown. The current UEFI boot
-test reaches the desktop but shutdown can hang under OVMF. No user-mode
-isolation, networking, permanent installation or physical hardware support.
-See TEST_RESULTS.md and checkpoints/LATEST.md for evidence.
+The latest implementation is effbc79. See [the checkpoint](checkpoints/LATEST.md)
+and [test evidence](TEST_RESULTS.md). Build prerequisites are in
+[Build](docs/BUILD.md) and [Cloud](docs/CLOUD.md). The next priority is a
+clock and calendar. Processes, user-mode isolation, networking, permanent
+installation and physical hardware support remain outside the tested scope.

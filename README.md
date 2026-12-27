@@ -49,8 +49,17 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
   single kernel event loop. There are no separate processes or user-mode
   boundaries yet. The shell, text rendering and search target ASCII.
 - Each RAM volume has 64 entries including directories and guides. Text files
-  hold up to 4,095 bytes each. Search ranks local word prefixes. The calculator
-  uses fixed-point arithmetic with six decimal places.
+  hold up to 4,095 bytes each. Search ranks prefixes and quoted phrases
+  and can filter results to Home or Guides.
+- Calculator uses fixed-point arithmetic with six decimal places. Copy
+  results into Notes with the guest clipboard. Terminal and Search accept
+  single-line pastes.
+- Ctrl+Shift+Esc opens Task Manager in System. Inspect real frame usage,
+  restore minimized applications or request a close.
+
+Run the complete suite with `make -j4 verify`. The [walkthrough](docs/CODE_WALKTHROUGH.md)
+traces a note from the keyboard through the filesystem to a search result.
+See the [learning path](docs/LEARNING_PATH.md) for exercises and source links.
 
 ## Engineering record
 

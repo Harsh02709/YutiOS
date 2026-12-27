@@ -25,3 +25,39 @@ or special demonstration mode is built into the guest.
 For a second run, follow the [Home snapshot walkthrough](STORAGE.md).
 The optional storage test saves a note, reboots, reopens it through Search
 and recovers the older version after damaging the newer one.
+
+## Move text between apps
+
+1. Open Calculator, enter `12*345` and press Enter. Use **Copy** or Ctrl+C.
+2. Press Alt+5 for Notes and paste with Ctrl+V. Check for `4140`.
+   Select with Ctrl+A and copy or cut with Ctrl+C or Ctrl+X.
+3. In Terminal use Ctrl+Shift+V to insert text at the caret. Enter runs
+   the command. Ctrl+Shift+C copies the full command line. Ctrl+C still
+   cancels the line. Only printable single-line text can be pasted here.
+4. In Search, Ctrl+V pastes at the end of the query. A reboot clears the
+   guest text clipboard. Files keeps its own path for copy and move.
+
+## Find a phrase
+
+Search for `"keyboard interrupts"`. Use Tab and Shift+Tab or click
+**All**, **Home** or **Guides**. A filter with no words lists the files
+in that location. Up and Down select a result and Enter opens it. Esc
+clears the query and filter. A second Esc closes Search.
+
+![A phrase in an indexed guide and a user note](screenshots/search.png)
+
+In Terminal, try `search in:docs "keyboard interrupts"` and
+`search in:home`. Quotes match contiguous text, including punctuation and
+spaces. Outside quotes, words are prefixes. Matching ignores ASCII case.
+Search commands stay out of command history. The terminal can still show
+them in scrollback during the session.
+
+## Inspect open applications
+
+Ctrl+Shift+Esc opens Task Manager in System. Alt+6 opens System, where
+Tab switches between the two views. Use the arrows to select an app and
+Enter to bring it forward. Delete requests a normal close. Try this with
+an edited note minimized using Alt+M. Cancel the discard prompt to verify
+the note is still present. The memory bar shows allocated physical frames
+as a share of all frames managed by the kernel. All apps share one address
+space, so memory is reported for the whole system.
