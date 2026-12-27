@@ -1,8 +1,49 @@
 """Verify the requested Limine mode, real pixels, dock and maximized windows."""
 from pathlib import Path
 import sys
+import time
 
 from desktop import Desktop
+
+
+def dock_motion(d):
+    # The cursor stays below the icon. Inspect the first Files slot on an
+    # 800x600 desktop, with identical hover state before and after toggling.
+    d.move(80, 240)
+    d.key("alt-7")
+    d.wait("focus Settings")
+    d.expect_text("motion-settings", "Dock motion", 1)
+    dock = (165, 484, 635, 590)
+    original = d.shot("motion-rest").crop(dock).tobytes()
+
+    def hover(name):
+        d.move(179, 580)
+        d.expect_text(name, "Files", 0, region=(160, 485, 248, 517))
+        time.sleep(0.25)
+        shot = d.shot(name)
+        amber = []
+        for y in range(530, 568):
+            for x in range(188, 220):
+                r, g, b = shot.getpixel((x, y))
+                if r > 200 and r-g > 45 and g-b > 45:
+                    amber.append(y)
+        assert len(amber) > 10, (name, len(amber))
+        return min(amber)
+
+    lifted = hover("motion-raised")
+    d.move(80, 240)
+    end = time.monotonic() + 5
+    while d.shot("motion-return").crop(dock).tobytes() != original:
+        assert time.monotonic() < end, "dock did not return to rest"
+        time.sleep(0.04)
+    d.click(548, 386)
+    d.move(80, 240)
+    d.expect_text("motion-off", "Off", 1, region=(490, 368, 630, 409))
+    fixed = hover("motion-fixed")
+    assert fixed - lifted == 6, (fixed, lifted)
+    d.click(179, 580)
+    d.wait("focus Files")
+    print("PASS six-pixel lift, exact dock restoration, motion off and stable hit target")
 
 
 def check(iso):
@@ -22,6 +63,8 @@ def check(iso):
                       region=(20, 412, 196, 460))
         d.click(width - 26, 59)  # Close at the maximized upper-right corner
         d.wait("close System")
+        if width == 800:
+            dock_motion(d)
         print(f"PASS {mode} desktop, dock click, System resolution and maximize", flush=True)
 
 

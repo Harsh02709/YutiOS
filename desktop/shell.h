@@ -31,6 +31,8 @@ bool alarm_pending(void);
 bool clock_animating(void);
 void compose(const enum app *order, int count, struct rect dirty);
 void draw_window(enum app app, struct rect dirty);
+extern bool dock_motion;
+bool animate_dock(uint64_t tick);
 void panels(void);
 bool panel_click(void);
 void cursor(void);

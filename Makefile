@@ -146,7 +146,8 @@ build/unit/paint: tests/unit/paint.c apps/paint/paint.c apps/dialog.h $(RAMFS) l
 $(OUT)/unit/elf: tests/unit/elf.c kernel/elf.c $(OUT)/hello-image.o include/yuti/elf.h include/yuti/memory.h include/yuti/paging.h
 	@mkdir -p $(@D)
 	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@
-UNIT_SUITES := probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
+build/unit/motion: tests/unit/motion.c desktop/motion.h include/yuti/platform.h
+UNIT_SUITES := motion probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
 test-unit: $(OUT)/unit/elf $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)

@@ -142,7 +142,7 @@ static void storage_view(struct ui_event e) {
     text(x+76,y+48,BODY,color,detail);
 
     struct home_usage usage = fs_home_usage();
-    const char *labels[] = {"Files", "Folders", "Text size"};
+    const char *labels[] = {"Files", "Folders", "Total size"};
     size_t values[] = {usage.files, usage.folders, usage.bytes};
     for (int i=0; i<3; ++i) {
         int col = x+i*w/3;
@@ -156,7 +156,7 @@ static void storage_view(struct ui_event e) {
     if (home_writable()) {
         if (enabled) {
             text(x,save.y,SMALL,INK,"Includes saved files in " FS_HOME ".");
-            text(x,save.y+23,SMALL,MUTED,"Save edits in Notes first.");
+            text(x,save.y+23,SMALL,MUTED,"Save in Notes and Paint first.");
             button(save,"Save snapshot",true);
         } else {
             text(x,save.y,BODY,INK,"Your Home files will return on restart.");
@@ -187,14 +187,20 @@ bool settings_ui(struct ui_event e) {
         return true;
     }
     static const uint32_t colors[] = {0xffb36b,0xf09d8b,0xadd5b6,0xc5b9ed};
-    static const char *names[] = {"Accent", "Large pointer", "Mouse speed", "Clock", "About"};
+    static const char *names[] = {"Accent", "Large pointer", "Mouse speed", "Clock", "Dock motion"};
     const char *choices[] = {"", big_pointer ? "On" : "Off",
                              sensitivity == 1 ? "1x" : "2x", clock_24 ? "24 hours" : "12 hours",
-                             "System"};
+                             dock_motion ? "On" : "Off"};
     struct rect b = e.area;
+    struct rect about = {toggle.x-98,toggle.y,88,34};
     if (e.action == DRAW) {
         text(b.x+24,b.y+22,LARGE,INK,"Preferences");
+        button(about,"System",false);
         text(b.x+24,b.y+b.h-33,SMALL,MUTED,"Preferences reset when you restart.");
+    }
+    if (e.action == CLICK && inside(about,e.x,e.y)) {
+        launch(SYSTEM);
+        return true;
     }
     for (int i=0; i<5; i++) {
         int y = b.y+66+i*46;
@@ -217,7 +223,7 @@ bool settings_ui(struct ui_event e) {
             if (i == 1) big_pointer = !big_pointer;
             if (i == 2) sensitivity = 3-sensitivity;
             if (i == 3) clock_24 = !clock_24;
-            if (i == 4) launch(SYSTEM);
+            if (i == 4) dock_motion = !dock_motion;
         }
     }
     return true;

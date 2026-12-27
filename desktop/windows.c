@@ -302,6 +302,7 @@ _Noreturn void desktop(void) {
             }
         }
         uint64_t tick = ticks(), now = tick/TICKS_PER_SECOND;
+        bool dock_changed = animate_dock(tick);
         bool refresh = now != second;
         bool live_stats = windows[SYSTEM].open && !windows[SYSTEM].minimized;
         bool motion = x != pointer_x || y != pointer_y;
@@ -314,6 +315,10 @@ _Noreturn void desktop(void) {
             full = true;
         if (full) repaint(display);
         else {
+            /* Hover animation changes pixels in the dock only. The hit
+             * rectangles, tooltip and window positions remain stationary. */
+            if (dock_changed)
+                repaint((struct rect){width/2-APP_COUNT*28,height-DOCK,APP_COUNT*56,DOCK});
             if (refresh) {
                 repaint((struct rect){0,0,width,BAR});
                 if (live_stats) repaint(area(SYSTEM));

@@ -34,7 +34,7 @@ jobs:
           export PATH="/usr/bin:$PATH"
           make setup
           make -j4 verify
-      - name: Review the compact alarm in QEMU
+      - name: Inspect synthetic guest controls
         if: matrix.mode == 'release'
         run: |
           /usr/bin/python3 - <<'PY'
@@ -42,13 +42,16 @@ jobs:
           from io import BytesIO
           from PIL import Image
 
-          # Only the synthetic RTC fixture. Crop to the popup and omit the
-          # desktop, serial output, emulator files and unrelated windows.
-          for state in ("midnight", "latched"):
-              with Image.open(f"build/release/800x600-alarm-{state}.png") as frame:
+          # Compact visual checks from test inputs only.
+          for name, box in [
+              ("800x600-motion-off", (148, 82, 652, 474)),
+              ("800x600-motion-raised", (155, 480, 645, 591)),
+              ("notes-count", (435, 260, 929, 466)),
+          ]:
+              with Image.open(f"build/release/{name}.png") as frame:
                   buffer = BytesIO()
-                  frame.crop((418, 46, 788, 508)).save(buffer, format="PNG")
-                  print(f"::group::Alarm {state}")
+                  frame.crop(box).save(buffer, format="PNG")
+                  print(f"::group::{name}")
                   print("data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode())
                   print("::endgroup::")
           PY

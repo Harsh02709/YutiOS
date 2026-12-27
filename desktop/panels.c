@@ -1,4 +1,5 @@
 #include "shell.h"
+#include "motion.h"
 #include <yuti/log.h>
 #include <yuti/time.h>
 
@@ -98,22 +99,37 @@ static void bar(void) {
     }
 }
 
+bool dock_motion = true;
+static struct lift lifts[APP_COUNT];
+
+static bool hot_slot(int i) {
+    return !menu_open && !clock_open && inside(slot(i),pointer_x,pointer_y);
+}
+
+bool animate_dock(uint64_t tick) {
+    bool changed = false;
+    for (int i = 0; i < APP_COUNT; ++i)
+        changed |= lift_step(&lifts[i],tick,!pointer_down && hot_slot(i),dock_motion);
+    return changed;
+}
+
 static void dock(void) {
     struct rect d = {slot(0).x-10,height-76,APP_COUNT*56+20,64};
     round_box((struct rect){d.x-1,d.y-1,d.w+2,d.h+2},17,0x584e45);
     round_box(d,16,0x201e1e);
     for (int i = 0; i < APP_COUNT; ++i) {
         struct rect b = slot(i);
-        bool hot = hovered(b) && !menu_open;
+        bool hot = hot_slot(i);
+        int rise = lifts[i].offset;
         if (hot) {
-            round_box((struct rect){b.x+4,b.y+1,48,46},10,pointer_down ? BORDER : RAISED);
+            round_box((struct rect){b.x+4,b.y+1-rise/2,48,46},10,pointer_down ? BORDER : RAISED);
             int w = measure(SMALL,apps[i].name)+22;
             struct rect tip = {b.x+28-w/2,d.y-36,w,28};
             round_box(tip,7,BG);
             label(tip,SMALL,INK,apps[i].name);
         }
         bool active = (enum app)i == focused();
-        icon(i,b.x+12,b.y+8,hot || active ? accent : INK);
+        icon(i,b.x+12,b.y+8-rise,hot || active ? accent : INK);
         if (windows[i].open)
             round_box((struct rect){b.x+22,b.y+50,12,3},1,active ? accent : DIM);
     }
