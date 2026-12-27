@@ -1,5 +1,6 @@
 #include <yuti/calc.h>
 #include <stdint.h>
+#include <stddef.h>
 
 /* Fixed-point values are symmetric around zero, so negation always fits.
  * Wide intermediates cover products of two full-range magnitudes. */
