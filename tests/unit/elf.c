@@ -46,7 +46,25 @@ static void reject(const void *data, size_t size) {
     assert(!out.text && !out.length && !out.entry);
 }
 
+/* Feed the loader exactly the stripped blob linked into this kernel. The
+ * synthetic fixtures below separately check malformed inputs and bounds. */
+extern const uint8_t _binary_hello_elf_start[], _binary_hello_elf_end[];
+
+static void bundled(void) {
+    const uint8_t *start = _binary_hello_elf_start;
+    size_t size = (uintptr_t)_binary_hello_elf_end - (uintptr_t)start;
+    struct elf_image image;
+    assert(elf_load(start, size, &image));
+    assert(image.entry == VM_PROBE_CODE);
+    assert(image.length && image.length <= PAGE_SIZE);
+    size_t offset = (uintptr_t)image.text - (uintptr_t)start;
+    assert(offset < size && image.length <= size - offset);
+    reject(start, offset + image.length - 1);
+    puts("PASS linked hello ELF entry, segment and truncated payload");
+}
+
 int main(void) {
+    bundled();
     struct elf_image out;
     fixture();
     assert(!elf_load(file, FILE_SIZE, NULL));

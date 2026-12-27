@@ -8,6 +8,10 @@ import tempfile
 import time
 
 
+if not __debug__:
+    raise SystemExit("Guest tests require assertions. Disable PYTHONOPTIMIZE and omit -O.")
+
+
 class Guest:
     def __init__(self, iso, firmware=None, *, extra_args=(), log_name=None):
         self.iso = Path(iso).resolve()
@@ -17,7 +21,9 @@ class Guest:
         self.serial = self.out / (log_name or ("uefi.log" if firmware else "serial.log"))
 
     def __enter__(self):
-        self.tmp = tempfile.TemporaryDirectory(dir=self.out)
+        # Linux limits Unix socket paths to 107 bytes. Nested package builds
+        # can exceed that even with an ordinary checkout path.
+        self.tmp = tempfile.TemporaryDirectory(prefix="yuti-")
         path = Path(self.tmp.name) / "qmp"
         self.serial.write_text("")
         cmd = ["sh", "scripts/qemu.sh", "-cdrom", str(self.iso), "-display", "none",

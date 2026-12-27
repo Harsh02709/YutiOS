@@ -43,8 +43,8 @@ def package():
         if digest(image) != digest(second):
             raise SystemExit("ISO builds differ. No kit published.")
         # Run boot and privilege checks on the same bytes being delivered.
-        subprocess.run(["make", "-s", "MODE=release", "test-boot", "test-uefi",
-                        "test-privilege"], cwd=image.parents[2], check=True)
+        subprocess.run(["make", "-s", "-j1", "MODE=release", "test-boot", "test-uefi",
+                        "test-splash", "test-privilege"], cwd=image.parents[2], check=True)
         media = kit / f"{NAME}.iso"
         shutil.copyfile(image, media)
         if digest(media) != digest(second):
@@ -53,8 +53,10 @@ def package():
         revision.write_text(commit + "\n")
         hashes = kit / "SHA256SUMS"
         hashes.write_text("".join(f"{digest(p)}  {p.name}\n" for p in (media, source, revision)))
+        subprocess.run(["sha256sum", "--check", hashes.name], cwd=kit, check=True)
         target = output / (commit[:12] + "-" + work.name)
         kit.rename(target)
+    print(hashes.name, (target / hashes.name).read_text(), sep="\n", end="")
     print(f"Verified local QEMU kit for {commit}\n{target}")
 
 

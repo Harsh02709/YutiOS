@@ -9,7 +9,7 @@ from desktop import Desktop
 
 def verify(iso):
     image = Path(iso).resolve()
-    with tempfile.TemporaryDirectory(dir=image.parent) as tmp:
+    with tempfile.TemporaryDirectory(prefix="yuti-") as tmp:
         sock = Path(tmp) / "debugger"
         flags = ("-S", "-gdb", f"unix:{sock},server=on,wait=off")
         with Desktop(image, extra_args=flags, log_name="splash.log") as guest:

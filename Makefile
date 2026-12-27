@@ -31,6 +31,9 @@ QEMU = sh scripts/qemu.sh -cdrom $(ISO) -serial stdio
 
 .PHONY: all setup kernel iso run debug clean test test-boot test-unit
 all: iso
+.PHONY: package
+package:
+	python3 scripts/package.py
 setup:
 	python3 -c "from PIL import Image, ImageFont"
 	@for t in git make cc $(KCC) $(KLD) nasm xorriso qemu-system-x86_64 python3; do command -v $$t || exit 1; done
@@ -139,9 +142,12 @@ build/unit/search: tests/unit/search.c $(SNAPSHOT)
 build/unit/time: tests/unit/time.c apps/clock/time.c lib/format.c include/yuti/time.h include/yuti/platform.h include/yuti/log.h
 build/unit/snap: tests/unit/snap.c desktop/snap.c desktop/snap.h desktop/shell.h include/yuti/ui.h include/yuti/platform.h
 build/unit/paint: tests/unit/paint.c apps/paint/paint.c apps/dialog.h $(RAMFS) lib/format.c include/yuti/ui.h include/yuti/graphics.h include/yuti/home.h include/yuti/log.h
-build/unit/elf: tests/unit/elf.c kernel/elf.c include/yuti/elf.h include/yuti/memory.h include/yuti/paging.h
-UNIT_SUITES := elf probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
-test-unit: $(addprefix build/unit/,$(UNIT_SUITES))
+# Mode-specific so switching back to debug cannot use the release user image.
+$(OUT)/unit/elf: tests/unit/elf.c kernel/elf.c $(OUT)/hello-image.o include/yuti/elf.h include/yuti/memory.h include/yuti/paging.h
+	@mkdir -p $(@D)
+	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@
+UNIT_SUITES := probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
+test-unit: $(OUT)/unit/elf $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)
 build/unit/storage: tests/unit/storage.c $(STORAGE)

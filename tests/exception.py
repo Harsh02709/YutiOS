@@ -13,7 +13,7 @@ def test_exception(iso, instruction, vector, error, filename, address=None):
     elf = iso.with_suffix(".elf")
     log = iso.with_name(filename)
     log.write_text("")
-    with tempfile.TemporaryDirectory(dir=iso.parent) as tmp:
+    with tempfile.TemporaryDirectory(prefix="yuti-") as tmp:
         sock = Path(tmp) / "gdb"
         cmd = ["sh", "scripts/qemu.sh", "-cdrom", str(iso), "-display", "none",
                "-serial", f"file:{log}", "-monitor", "none", "-no-reboot", "-S",
