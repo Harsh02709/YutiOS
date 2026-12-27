@@ -14,14 +14,17 @@ Home, excluding unsaved editor changes. See [Storage](docs/STORAGE.md).
 Search supports prefixes, quoted text and Home or Guides filters.
 Notes, Calculator, Terminal and Search share a guest text clipboard.
 
-The clock panel now includes Gregorian date navigation, dated Notes,
-stopwatch splits and a countdown. See [the checkpoint](checkpoints/LATEST.md)
-and [test evidence](TEST_RESULTS.md). Prerequisites are in [Build](docs/BUILD.md)
-and [Cloud](docs/CLOUD.md). Clock runs on a cooperative worker with a guarded stack.
-All applications still run on the same kernel thread. User-mode isolation,
-networking, permanent installation and physical hardware remain future work.
+Calculator supports scientific functions and angle-aware history. Paint
+includes a viewer. Clock uses cooperative timed waits for its RTC sample,
+calendar, dated Notes, stopwatch and countdown. A one-shot alarm was
+added in 6fc97e1. See [test evidence](TEST_RESULTS.md) for coverage.
 
-Session 07 reached 05f37d8. The guest passes a trusted ring 3 boot
-probe. The eight windowed apps remain kernel code. Calculator supports
-scientific functions with angle-aware history. Paint includes a viewer.
-Clock uses timed waits and explicit notifications. See NEXT_TASK.md.
+The eight graphical apps remain kernel code. Terminal's `run hello`
+launches one separately linked ELF64 program synchronously at ring 3.
+The loader only accepts the bundled image. Third-party apps, general
+process isolation, networking and hardware installation remain future work.
+
+See [the checkpoint](checkpoints/LATEST.md), [Build](docs/BUILD.md),
+[Cloud](docs/CLOUD.md) and [Next task](NEXT_TASK.md). GitHub Actions
+runs both verification modes and a local release kit check. No binaries
+are published by the workflow.

@@ -29,3 +29,9 @@
 - Added image viewing, zoom and folder navigation inside Paint.
 - Entered ring 3 with private page tables and verified the interrupt
   gate, protection faults and allocator recovery on each boot.
+- Linked a bundled ELF64 program for Terminal with bounded character
+  output, a PIT deadline, fault recovery and frame accounting.
+- Added a real splash test, deterministic ISO metadata, dual-mode
+  verification on finals and a repeatable local QEMU kit.
+- Extended the ELF tests to the embedded bytes and the OVMF session.
+- Added a visual one-time alarm that follows the guest RTC across midnight.

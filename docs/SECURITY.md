@@ -19,6 +19,16 @@ as an ordinary user. Never install this build on physical hardware.
   frames. Bounds checks remain necessary, including within a mapped page.
   A CPU fault can halt the whole guest.
 
+## Bundled program boundary
+
+The sole user program is linked at build time. Terminal accepts the
+literal name `hello`. There is no path lookup or execution from Home.
+Its private address space has one executable code page and one writable
+non-executable user stack page. The calls accept scalars only. Execution
+is synchronous, and the PIT provides a deadline. This limited interface
+has no provision for third-party executables. The eight graphical apps
+retain kernel privileges.
+
 ## Data lifetime
 
 Search runs locally. Terminal excludes `search` from command history, but

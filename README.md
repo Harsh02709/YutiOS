@@ -50,6 +50,8 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
   single kernel event loop. A trusted ring 3 boot check verifies address
   space changes and protection faults. Desktop apps still share privilege.
   The shell, text rendering and search target ASCII.
+- In Terminal, `run hello` starts one bundled ELF64 program. It reports
+  the privilege level and tick count before returning to the prompt.
 - Each RAM volume has 64 entries including directories and guides. Text files
   hold up to 4,095 bytes each. Search ranks prefixes and quoted phrases
   and can filter results to Home or Guides.
@@ -66,11 +68,11 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
   properties with Ctrl+I. Reopen a drawing from Files or Search. Press V
   in Paint to browse saved drawings, zoom and pan without losing edits.
 - Click the top-bar time or use Alt+C for daily notes, a calendar,
-  stopwatch splits and a countdown that runs while other apps have focus.
+  stopwatch splits, a countdown and a one-time alarm.
 
 ![Scientific keypad at 800×600 with a degree calculation](docs/screenshots/scientific.png)
 
-Run the complete suite with `make -j4 verify`. The [walkthrough](docs/CODE_WALKTHROUGH.md)
+Run the complete suite with `make -j4 verify`. See [local test kits](docs/BUILD.md#local-qemu-test-kit) for `make package`. The [walkthrough](docs/CODE_WALKTHROUGH.md)
 traces a note from the keyboard through the filesystem to a search result.
 See the [learning path](docs/LEARNING_PATH.md) for exercises and source links.
 

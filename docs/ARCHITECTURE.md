@@ -161,3 +161,25 @@ cleared and freed. The entry stack is released after the last trial.
 The boot check requires the starting free-frame count and a consistent
 allocator before starting the scheduler. The desktop apps still run at
 kernel privilege.
+
+## From the shell to the bundled program
+
+The build links [hello.c](../user/hello.c) separately at 0x400000. The
+linker rejects writable globals and text larger than a page. Objcopy
+strips debug sections before embedding the resulting ELF as read-only
+kernel data. Keep the original ELF alongside the kernel for debugging.
+
+Terminal accepts `run hello`. The [loader](../kernel/elf.c) copies fixed
+size ELF64 headers into aligned variables. It accepts one file-backed
+read/execute segment at the designated address and an entry within it.
+It checks the offset before subtracting from the file size. Section
+headers play no role. Validation takes constant time for this profile.
+
+The [launcher](../arch/x86_64/program.c) creates a fresh private mapping
+and guarded supervisor stack and enters ring 3 synchronously. The program
+reads CS and the PIT ticks, converts the tick count to decimal and sends
+one printable character per call. A one-second PIT budget bounds the run.
+The desktop resumes after a clean exit, handled user fault or timeout.
+Teardown restores the kernel root and checks allocator consistency and
+the original free-page count. Boot also exercises fault and timeout
+recovery with two fixed instruction sequences.

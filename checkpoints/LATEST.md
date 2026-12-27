@@ -1,14 +1,22 @@
-# Yuti OS 0.1 • session 07 • finals • 2026-12-27T17:19:57Z
+# Yuti OS 0.1 • session 08 • finals • 2026-12-27T20:10:46Z
 
-Last implemented, built, tested, booted and known working revision
-05f37d83f261fd79ff653abeac2f32cfec3ae8f1. See git diff --stat
-14d4919..05f37d8 and TEST_RESULTS.md for the changes and exact coverage.
+Last implementation 6fc97e181435cac7e72a6dc652de596c6107f952.
+Last tested, built, booted and known working revision
+3d07e7f1dd707c7334b93370380f63edd0d312ce.
 
-Recovered 14d4919 and passed its full debug suite. Implemented timed
-worker notifications, scientific Calculator and Paint viewing. Built
-both ISOs and verified a private ring 3 probe including CPL and CR3
-under GDB. The apps still run on the desktop thread. The new privilege
-path needs the full combined matrices after ELF integration.
+Recovered 82d78c9, including the bundled ELF, ISO staging, splash
+test and local kit. Added .github/workflows/verify.yml. Updated Makefile,
+scripts/package.py and guest tests for short socket paths, serialized
+kit checks, release hashes and OVMF execution. tests/unit/elf.c now
+checks the linked bytes. See git diff --stat 82d78c9..6fc97e1.
 
-Follow NEXT_TASK.md. Keep the disk optional. See KNOWN_BUGS.md for
-the exact display-mode mismatch, narrow snaps and fixed XPM2 support.
+Both modes passed full verification at 3d07e7f. The release kit check
+passed. See TEST_RESULTS.md for the runs, BIOS and UEFI behavior, frame
+recovery, interrupts, input, applications, Home and graphics evidence.
+The Cloud shell failed to reconnect. Checks ran on GitHub Actions.
+
+6fc97e1 added alarm_set and alarm_poll in apps/clock/time.c, the Alarm
+tab in panel.c and an overdue indicator in desktop/panels.c. The alarm
+suite is running. See NEXT_TASK.md for exact checks and the next Notes
+work. Preserve the private user mapping, default RAM-only boot and the
+Home format. See KNOWN_BUGS.md for the display and XPM2 limits.

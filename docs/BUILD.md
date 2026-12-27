@@ -36,3 +36,28 @@ qemu-system-x86_64 -machine pc -accel tcg -smp 1 -m 256M -vga std -nic none -boo
 
 For the optional Home disk, use the repository launcher instead. It selects
 a dedicated image and supplies the identity the kernel expects.
+
+## Local QEMU test kit
+
+Run `make package` from a Git checkout with Python 3.12 or newer and
+GNU coreutils. The script archives **committed HEAD**. Commit any changes
+you intend to include and check `git status` before packaging.
+
+The script extracts two copies of the archive, shares the provisioned
+toolchain and pinned Limine, then builds release images in separate
+directories. It compares their SHA-256 digests, exercises one image in
+QEMU and checks the copied image against the independent build. This
+checks repeatability with the same host dependencies. Fonts, compiler
+versions and SOURCE_DATE_EPOCH can change the bytes between machines.
+
+The printed directory under `build/packages/` contains the ISO, source
+archive, full commit in REVISION and SHA256SUMS. From that directory run
+
+```sh
+sha256sum --check SHA256SUMS
+cat REVISION
+qemu-system-x86_64 -machine pc -accel tcg -smp 1 -m 256M -vga std -nic none -boot d -cdrom YUTI-OS-v0.1.iso -serial stdio
+```
+
+The local kit is unsigned. No upload or release publication is performed.
+Use the two full verification modes before treating a kit as a candidate.

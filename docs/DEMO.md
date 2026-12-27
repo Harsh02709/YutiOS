@@ -65,7 +65,7 @@ space, so memory is reported for the whole system.
 ## Clock, calendar and daily notes
 
 Click the time in the top bar or press **Alt+C**. Tab and Shift+Tab cycle
-through Calendar, Stopwatch and Timer. Esc closes the panel. Alt+7 opens
+through Calendar, Stopwatch, Timer and Alarm. Esc closes the panel. Alt+7 opens
 Settings, where Clock switches between 12-hour and 24-hour time.
 
 - Use the arrow keys to move by day or week. Page Up and Page Down change
@@ -125,3 +125,22 @@ Zoom with the wheel or + and - to 2×, 4× or 8×. Drag or use the arrows
 to pan and press 0 to fit. Esc returns to the canvas with its undo
 history. Edit file explicitly loads a preview after checks for unsaved
 edits and changes to the file.
+
+## Run a bundled ELF
+
+Open Terminal with Alt+2. Type `run hello` twice. Each response includes
+the program's current privilege level and the tick count. Try
+`run other` to see the supported-program message. Then `calc 73+8`
+checks that control returned to the command prompt.
+
+## Set a visual alarm
+
+Open Clock with Alt+C and choose Alarm. Adjust hours with Up and Down
+and minutes with Left and Right. Home selects the next minute. Check the
+date displayed under the time. A minute that has already begun selects
+tomorrow. Enter or Space sets or cancels an alarm.
+
+Close the panel with Esc and return to work. The clock worker compares
+the emulated RTC against the target even when the panel is hidden.
+A notification appears once and a dot by the clock stays until dismissal.
+Reopen Clock and choose Dismiss. Alarms have no audio and reset at boot.

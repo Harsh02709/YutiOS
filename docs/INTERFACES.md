@@ -15,5 +15,21 @@
 | `fs_open(path, out)` | Returns a borrowed entry. Reopen after any mutation. |
 | `fs_search` | Returns borrowed matched entries. Queries are local. |
 
-See include/yuti for lengths, types and error values. The shared kernel
-calls these functions directly. No user-mode system call ABI exists.
+See include/yuti for lengths, types and error values. The desktop calls
+these functions directly.
+
+## Bundled ELF calls
+
+Only the synchronous bundled program uses this small interface. The
+[call numbers](../include/yuti/user.h) go in RAX and one scalar argument
+goes in RDI before `int $0x80`. The return value is in RAX.
+
+| Call | Result |
+|---|---|
+| USER_TICKS | Monotonic PIT tick count |
+| USER_PUTCHAR | Append one printable ASCII byte. Return 1. Invalid input or exceeding 127 characters ends the run with a fault. |
+| USER_EXIT | Zero requests successful return. Other values report failure. |
+| Other number | UINT64_MAX |
+
+There are no file, pointer or device arguments. The pointer returned to
+the kernel by `user_hello()` is for immediate use before another launch.

@@ -4,7 +4,8 @@
 |---|---|
 | make test-unit | Host assertions on runtime, memory, input, files, editor, search, calculator and graphics |
 | make test-boot | New offline SeaBIOS guest, serial markers through desktop, one entry and no panic |
-| make test-uefi | Same checks with OVMF, then issue shutdown and assert QEMU exit. Set OVMF to an OVMF_CODE_4M.fd path if needed |
+| make test-uefi | Boot OVMF, run hello, check its output and frame recovery, then assert shutdown. Set OVMF to an OVMF_CODE_4M.fd path if needed |
+| make test-splash | Pause at platform initialization to inspect the real splash title, credit and amber seam, then continue boot |
 | make test-exceptions | GDB on private QEMU sockets triggers guest faults and checks vector, error, instruction address and registers |
 | make test-integration | QMP injects actual key and mouse events. Checks framebuffer text against glyphs, app events, reboot and clean shutdown |
 | make test-storage | Throwaway images, refusal checks, GUI and terminal saves, snapshot CRCs, reboots, Search, recovery and corruption |
@@ -89,3 +90,20 @@ arena and restoration of the original CR3. Every boot requires the
 protection check marker. `build/unit/probe` tests mapping layout,
 allocation failure at each step, wiping and reuse with simulated CR3s.
 The separate kernel fault tests must still panic on all six cases.
+
+## Desktop, user mode and packaging
+
+`make test-unit` checks the same stripped hello image that is embedded
+in the selected kernel, a truncated copy and independent malformed ELF
+fixtures. The test executable lives under build/debug/unit or
+build/release/unit to follow the selected image. The privilege test also
+checks refusal of an unknown program, three launches of hello and a
+subsequent calculator command. The UEFI test waits for the matching
+Terminal output row before shutdown. Keep Python assertions enabled.
+Use a short local TMPDIR for QEMU and GDB sockets.
+
+The [verification workflow](../.github/workflows/verify.yml) runs debug
+and release on separate Ubuntu 24.04 runners for code pushes to finals.
+Each job serializes guests. Release also runs `make package`. The kit
+test repeats BIOS boot, OVMF, splash and privilege checks in an extracted
+tree. See [Build](BUILD.md#local-qemu-test-kit) for outputs and limits.

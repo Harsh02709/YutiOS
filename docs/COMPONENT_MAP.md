@@ -7,6 +7,8 @@ the headers for ownership and calling conventions before changing an API.
 |---|---|---|
 | Build assets, boot CD and kernel | [Makefile](../Makefile), [scripts](../scripts), [Limine settings](../boot/limine.conf) | `make setup`, `make iso` |
 | Trace the handoff to C | [Linker script](../arch/x86_64/linker.ld), [entry](../arch/x86_64/entry.asm), [kernel_main](../kernel/main.c) | `make test-boot` |
+| Run the bundled ELF | [User code](../user/hello.c), [ELF reader](../kernel/elf.c), [launch and return](../arch/x86_64/program.c) | `make test-unit`, `make test-privilege`, `make test-uefi` |
+| Rebuild the local kit | [Package script](../scripts/package.py), [ISO staging](../scripts/iso.sh) | `make package` |
 | Diagnose faults or power control | [Entry stubs](../arch/x86_64/vectors.asm), [platform](../arch/x86_64/platform.c) | `make test-exceptions`, `make test-uefi` |
 | Manage RAM and mappings | [Allocator](../memory/allocator.c), [paging](../memory/paging.c) | [Host memory tests](../tests/unit/memory.c), guest guard faults |
 | Decode and deliver input | [PS/2](../drivers/input/ps2.c), [decoder](../drivers/input/decode.c), [events](../include/yuti/platform.h) | [Host input tests](../tests/unit/input.c), `make test-integration` |

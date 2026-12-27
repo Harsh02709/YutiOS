@@ -178,3 +178,28 @@ At 05f37d8 both builds booted in SeaBIOS and OVMF and passed the
 GDB CPL and CR3 check. The host mapping test passed. All six intentional
 debug kernel faults still reached their expected panic paths. The new
 boot tests execute a trusted probe only. See docs/ARCHITECTURE.md.
+
+## Session 08 • embedded program and reproducible builds
+
+The working tree on GitHub had advanced through c87c86e (ELF launch),
+6c3cb40 (splash and reproducible ISO) and 82d78c9 (local kit and a
+synchronized Terminal capture). The previous handoff ended at 05f37d8.
+The Cloud shell failed to reconnect with HTTP 502. All results here come
+from fresh GitHub Actions checkouts on Ubuntu 24.04, using the repository's
+offline single-CPU QEMU configuration. No prior workspace drafts were applied.
+
+- [0ba8737](https://github.com/Harsh02709/YutiOS/actions/runs/52164235755)
+  added the workflow. Both incoming debug and release suites passed,
+  including the splash assertions, privilege transitions, three BIOS
+  launches, unknown program refusal and the six intentional kernel faults.
+- [3d07e7f](https://github.com/Harsh02709/YutiOS/actions/runs/52164361495)
+  passed setup and both complete verify targets. The host loader accepted
+  the actual embedded ELF and rejected its truncated payload. OVMF reached
+  desktop, launched hello, showed the expected ring 3 output, recovered
+  frames and shut down. Both modes exercised RAM and optional Home storage,
+  GUI input, rendering and the eight applications.
+- The 3d07e7f release runner additionally built two matching release ISOs,
+  repeated the boot, UEFI, splash and privilege checks and verified the ISO,
+  source and revision checksums. ISO SHA-256 on that runner was
+  `268eaa76ba8aac32cab3fb47a8df20cbcf7e2434e7b2812e5cd87b116dbb4414`.
+  The kit was temporary and stayed on the runner.
