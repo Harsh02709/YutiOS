@@ -1,2 +1,61 @@
-# YutiOS
-🌃
+# Yuti OS 0.1
+
+Yuti is an independent x86-64 operating system led by Harsh. Its C17 kernel
+boots through Limine, receives hardware interrupts, draws a desktop directly
+into the framebuffer and runs native applications. Development happens on
+[`finals`](https://github.com/Harsh02709/YutiOS/tree/finals). **QEMU only.**
+
+![Yuti desktop with the sketched eclipse wallpaper, captured in QEMU](docs/screenshots/desktop.png)
+
+The project connects low-level OS engineering to a working desktop. For
+example, a keystroke in Notes passes through the PS/2 driver and event queue.
+Saving the note updates a local inverted index. Search can then find the
+note by a word in its contents, even with QEMU networking disabled.
+
+## Build and try it
+
+Use [Ubuntu or WSL2 prerequisites](docs/BUILD.md) or the
+[rootless Debian cloud instructions](docs/CLOUD.md).
+
+```sh
+git clone --branch finals https://github.com/Harsh02709/YutiOS.git
+cd YutiOS
+make setup
+make -j4
+make test
+make test-integration
+make run
+```
+
+`make run` needs a graphical host. Headless tests save serial logs and
+framebuffer images in `build/debug/`. Press **Alt+2** to launch Terminal,
+try `sysinfo`, then follow the [demo](docs/DEMO.md). The default VM stores
+files in RAM. Restarting clears them.
+
+![Calculator and Terminal running in overlapping windows](docs/screenshots/calculator.png)
+
+## What runs today
+
+- An original higher-half ELF64 kernel, NASM interrupt entry, frame allocator,
+  heap, PIT clock, PS/2 keyboard and mouse, RTC and serial diagnostics.
+- A software compositor with window focus, stacking, movement, resizing,
+  minimize, maximize and keyboard shortcuts.
+- Files, Terminal, Search, Calculator, Notes, System and Settings share a
+  single kernel event loop. There are no separate processes or user-mode
+  boundaries yet. The shell, text rendering and search target ASCII.
+- Each RAM volume has 64 entries including directories and guides. Text files
+  hold up to 4,095 bytes each. Search ranks local word prefixes. The calculator
+  uses fixed-point arithmetic with six decimal places.
+
+## Engineering record
+
+[Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md) ·
+[Evidence](TEST_RESULTS.md) · [Feature status](FEATURE_MATRIX.md) ·
+[Limitations](KNOWN_BUGS.md) · [Next task](NEXT_TASK.md) ·
+[Checkpoint](checkpoints/LATEST.md)
+
+Harsh created and leads Yuti OS. Implementation, testing, documentation and
+the sketched illustration were developed with AI assistance. Limine v8.7.0
+provides the bootloader and protocol header. Its license ships in the ISO.
+[DejaVu](assets/DejaVu-LICENSE.txt) supplies glyph shapes. QEMU, GNU binutils,
+GCC, NASM, Python, Pillow and xorriso are host tools.

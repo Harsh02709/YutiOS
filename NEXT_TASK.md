@@ -1,9 +1,13 @@
-# Connect the graphical desktop
+# Next integration
 
-The verified kernel idles after timer startup in kernel/main.c. Add a clipped
-backbuffer renderer using the Limine framebuffer and kmalloc, render the Y
-splash then the sketched eclipse desktop, consume input_poll() in the main
-loop, and connect apps to include/yuti/{terminal,fs,calc}.h. Run make test
-then inject QMP input via tests/boot.py and check real framebuffer captures.
-Acceptance requires opening a terminal with a keyboard and mouse and using
-a real command in the guest. Verify the full workflow in MASTER_PLAN §43.
+Start at eaaa42b or a newer checkpoint. Run make setup, make test and
+make test-integration. Preserve the offline and RAM-only defaults.
+
+1. Extend kernel/main.c after init_memory with a private 4-level paging
+   arena using page_alloc, guard pages and NX. Test actual translations,
+   rejection of invalid frees, recovery of physical pages and an expected
+   page fault via tests/exception.py.
+2. Add an optional disposable 2 MiB QEMU IDE image, probe its model, serial
+   and capacity and implement explicit Home snapshots with integrity checks.
+   Test blank, wrong-device, interrupted write and restore after reboot.
+   Avoid writing to any real disk. Rerun the full desktop workflow.

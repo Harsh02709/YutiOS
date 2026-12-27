@@ -3,3 +3,5 @@
 - Established the permanent finals branch, master requirements and recovery protocol.
 - Added the first bootable kernel, low-level drivers, memory services, runtime,
   host-side application engines and offline QEMU tests.
+- Rendered the boot emblem, sketched eclipse wallpaper and native window
+  manager. Integrated seven apps and QMP workflow tests through shutdown.

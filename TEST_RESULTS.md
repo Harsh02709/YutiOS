@@ -13,3 +13,23 @@ Initial finals creation verified by git ls-remote. No OS tests run at this point
   OVMF_CODE_4M.fd both reported memory ready (65068 and 63458 free pages),
   framebuffer 1280x720x32 pitch 5120, keyboard ready, wheel mouse, PIT 100 Hz
   and "timer live, kernel ready". No actual application tests yet.
+
+## eaaa42b • desktop workflow
+
+Fresh shallow clone of finals at eaaa42b97e921bd2595459df7381be759f6d6563,
+reused verified host tools, fresh Limine checkout. make setup, make -j4 test
+test-uefi test-exceptions and make test-integration passed. Seven host
+executables. QEMU BIOS and UEFI reached desktop, #UD and #GP captured expected
+registers, vectors and errors on two additional guests. Manual QMP screenshot
+review confirmed splash and sketch at 8211c2e and desktop, Terminal, Calculator,
+Files, Search, Notes, System and Settings at eaaa42b.
+
+The §43 steps 1–26 were exercised across these runs. QMP mouse launched
+Terminal, keyboard executed sysinfo, memory and calc. Calculator evaluated
+2+3*4 to 14. Moved and resized Calculator, switched, minimized, restored,
+maximized and closed windows. Created draft/entry.txt with sundial487,
+saved in Notes, found via local search, reopened in Notes, checked System
+and Settings, rebooted into the desktop then shut down. No guest NIC.
+The first text assertion missed a visible folder on a selected background.
+Fixed the host matcher and reran successfully. Search results can appear on
+prefixes before the final character is painted. No persistence claimed here.
