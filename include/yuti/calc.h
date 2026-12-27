@@ -18,4 +18,11 @@
 bool calc_eval(const char *expr, char output[64]);
 bool calc_eval_angle(const char *expr, bool degrees, char output[64]);
 
+/* Width controls bitwise operations only. Ordinary arithmetic retains
+ * fixed precision. Optional forms are empty for errors and for results
+ * which are not unsigned integers representable at this width. */
+struct calc_forms { char hex[9], oct[12], bin[33]; };
+bool calc_eval_width(const char *expr, bool degrees, unsigned bits,
+                     char output[64], struct calc_forms *forms);
+
 #endif

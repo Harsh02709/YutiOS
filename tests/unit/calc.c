@@ -87,7 +87,60 @@ static void scientific(void) {
     assert(!calc_eval_angle("sin(0)", true, NULL));
 }
 
+static void width(unsigned bits, const char *expr, const char *want) {
+    char out[64];
+    bool ok = calc_eval_width(expr, false, bits, out, NULL);
+    assert(ok == (want != NULL) && *out);
+    if (ok) assert(!strcmp(out, want));
+}
+
+static void programmer(void) {
+    width(8, "~0", "255");
+    width(8, "~0x0F & 0b11000011", "192");
+    width(8, "0x81 << 1 >> 1", "1");
+    width(8, "0xff >> 7", "1");
+    width(8, "0o77 xor 0x0f | 1", "49");
+    width(8, "1 << 7+1", NULL);
+    width(8, "1 >> -1", NULL);
+    width(8, "1 | 0x100", NULL);
+    width(8, "(255+1) & 1", NULL);
+    width(8, "~0.5", NULL);
+    width(16, "~0", "65535");
+    width(16, "0x8001 << 1", "2");
+    width(16, "0x8000 >> 15", "1");
+    width(16, "~65536", NULL);
+    width(16, "1 >> 16", NULL);
+    width(32, "~0", "4294967295");
+    width(32, "1 << 31", "2147483648");
+    width(32, "1 << 32", NULL);
+    width(0, "~0", NULL);
+    width(64, "~0", NULL);
+    check("~1", "4294967294");
+
+    struct calc_forms forms;
+    char out[64], literal[40];
+    for (unsigned i = 0; i < 256; ++i) {
+        snprintf(literal, sizeof literal, "%u", i);
+        assert(calc_eval_width(literal, false, 8, out, &forms));
+        assert(strlen(forms.hex) == 2 && strlen(forms.oct) == 3 && strlen(forms.bin) == 8);
+        snprintf(literal, sizeof literal, "0x%s", forms.hex);
+        check(literal, out);
+        snprintf(literal, sizeof literal, "0o%s", forms.oct);
+        check(literal, out);
+        snprintf(literal, sizeof literal, "0b%s", forms.bin);
+        check(literal, out);
+    }
+    assert(calc_eval_width("~0", false, 32, out, &forms));
+    assert(!strcmp(forms.hex, "FFFFFFFF") && !strcmp(forms.oct, "37777777777"));
+    assert(!strcmp(forms.bin, "11111111111111111111111111111111"));
+    assert(calc_eval_width("255+1", false, 8, out, &forms) && !strcmp(out, "256"));
+    assert(!*forms.hex && !*forms.oct && !*forms.bin);
+    assert(calc_eval_width("1/2", false, 16, out, &forms) && !*forms.bin);
+    assert(!calc_eval_width("1/0", false, 32, out, &forms) && !*forms.bin);
+}
+
 int main(void) {
+    programmer();
     scientific();
     /* Section 28 acceptance cases */
     check("2 + 3 * 4", "14");

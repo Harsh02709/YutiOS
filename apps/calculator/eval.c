@@ -11,6 +11,8 @@ struct parser {
     const char *at;
     const char *error;
     bool degrees;
+    unsigned bits;
+    uint32_t mask;
 };
 
 static fixed fail(struct parser *p, const char *message) {
@@ -279,8 +281,14 @@ static fixed trig(struct parser *p, enum function fn, fixed x) {
     return negative_sin == negative_cos ? result : -result;
 }
 
-static bool unsigned_word(fixed x) {
-    return x >= 0 && x % SCALE == 0 && x / SCALE <= UINT32_MAX;
+static bool unsigned_word(const struct parser *p, fixed x) {
+    return x >= 0 && x % SCALE == 0 && x / SCALE <= p->mask;
+}
+
+static fixed bad_word(struct parser *p) {
+    return fail(p, p->bits == 8 ? "Unsigned 8-bit integer required" :
+                   p->bits == 16 ? "Unsigned 16-bit integer required" :
+                                   "Unsigned 32-bit integer required");
 }
 
 static fixed apply(struct parser *p, int op, fixed x, fixed y) {
@@ -297,13 +305,14 @@ static fixed apply(struct parser *p, int op, fixed x, fixed y) {
     case '^': return power(p, x, y);
     }
 
-    if (!unsigned_word(x) || !unsigned_word(y))
-        return fail(p, "Unsigned 32-bit integer required");
+    if (!unsigned_word(p, x) || !unsigned_word(p, y))
+        return bad_word(p);
     uint32_t a = x / SCALE, b = y / SCALE;
-    if ((op == '<' || op == '>') && b >= 32)
-        return fail(p, "Shift outside 0..31");
+    if ((op == '<' || op == '>') && b >= p->bits)
+        return fail(p, p->bits == 8 ? "Shift outside 0..7" :
+                       p->bits == 16 ? "Shift outside 0..15" : "Shift outside 0..31");
     switch (op) {
-    case '<': return (fixed)(a << b) * SCALE;
+    case '<': return (fixed)((a << b) & p->mask) * SCALE;
     case '>': return (fixed)(a >> b) * SCALE;
     case '&': return (fixed)(a & b) * SCALE;
     case '|': return (fixed)(a | b) * SCALE;
@@ -397,9 +406,9 @@ static fixed atom(struct parser *p, unsigned depth) {
         return -expression(p, 7, depth);
     if (take(p, "~")) {
         fixed value = expression(p, 7, depth);
-        if (!unsigned_word(value))
-            return fail(p, "Unsigned 32-bit integer required");
-        return (fixed)(~(uint32_t)(value / SCALE)) * SCALE;
+        if (!unsigned_word(p, value))
+            return bad_word(p);
+        return (fixed)(~(uint32_t)(value / SCALE) & p->mask) * SCALE;
     }
     if (take(p, "pi"))
         return 3141593;
@@ -496,14 +505,32 @@ static void format(fixed value, char *out) {
     *out = 0;
 }
 
-bool calc_eval_angle(const char *expr, bool degrees, char output[64]) {
+/* Fixed-length groups show high zero bits too. The leading octal digit
+ * may cover fewer than three bits. */
+static void digits(char *s, uint32_t word, unsigned bits, unsigned group) {
+    unsigned n = (bits + group - 1) / group;
+    s[n] = 0;
+    while (n) {
+        s[--n] = "0123456789ABCDEF"[word & ((1u << group) - 1)];
+        word >>= group;
+    }
+}
+
+bool calc_eval_width(const char *expr, bool degrees, unsigned bits,
+                     char output[64], struct calc_forms *forms) {
+    if (forms) *forms = (struct calc_forms){0};
     if (!output)
         return false;
-    struct parser p = { .at = expr ? expr : "", .degrees = degrees };
+    struct parser p = { .at = expr ? expr : "", .degrees = degrees, .bits = bits };
+    if (bits == 8 || bits == 16 || bits == 32)
+        p.mask = UINT32_MAX >> (32 - bits);
+    else
+        fail(&p, "Choose 8, 16 or 32 bits");
     unsigned length = 0;
     while (length < 256 && p.at[length])
         ++length;
-    fixed value = length == 256 ? fail(&p, "Expression too long") : expression(&p, 1, 0);
+    if (length == 256) fail(&p, "Expression too long");
+    fixed value = p.error ? 0 : expression(&p, 1, 0);
     if (!p.error && *p.at)
         fail(&p, "Unexpected input");
     if (p.error) {
@@ -513,7 +540,17 @@ bool calc_eval_angle(const char *expr, bool degrees, char output[64]) {
         return false;
     }
     format(value, output);
+    if (forms && unsigned_word(&p, value)) {
+        uint32_t word = value / SCALE;
+        digits(forms->hex, word, bits, 4);
+        digits(forms->oct, word, bits, 3);
+        digits(forms->bin, word, bits, 1);
+    }
     return true;
+}
+
+bool calc_eval_angle(const char *expr, bool degrees, char output[64]) {
+    return calc_eval_width(expr, degrees, 32, output, NULL);
 }
 
 bool calc_eval(const char *expr, char output[64]) {

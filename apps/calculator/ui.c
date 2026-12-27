@@ -36,6 +36,7 @@ static const char *const programmer[ROWS][6] = {
 struct calculation {
     char expr[256], value[64];
     enum mode mode;
+    unsigned bits;
     bool degrees;
 };
 
@@ -45,8 +46,27 @@ static struct {
     bool result, history, degrees;
     char input[256], error[64], memory[64];
     struct calculation log[HISTORY];
-    unsigned count;
-} calc;
+    unsigned count, bits;
+} calc = { .bits = 32 };
+
+static unsigned width_bits(void) {
+    return calc.mode == PROGRAMMER ? calc.bits : 32;
+}
+
+static const char *width_name(unsigned bits) {
+    return bits == 8 ? "8 bit" : bits == 16 ? "16 bit" : "32 bit";
+}
+
+static void set_width(unsigned bits) {
+    if (calc.bits == bits) return;
+    calc.bits = bits;
+    *calc.error = 0;
+    /* Re-evaluate the original expression, keeping the old result in History. */
+    if (calc.result && calc.count && calc.log[0].mode == PROGRAMMER) {
+        strcpy(calc.input, calc.log[0].expr);
+        calc.result = false;
+    }
+}
 
 static bool is_operator(char c) {
     return c && strchr("+-*/^&|<>~(", c);
@@ -112,7 +132,7 @@ static void recall(const char *value) {
 
 static void calculate(const char *key) {
     char value[64];
-    if (!calc_eval_angle(*calc.input ? calc.input : "0", calc.degrees, value)) {
+    if (!calc_eval_width(*calc.input ? calc.input : "0", calc.degrees, width_bits(), value, NULL)) {
         strcpy(calc.error, value);
         return;
     }
@@ -132,6 +152,7 @@ static void calculate(const char *key) {
         ++calc.count;
     memmove(calc.log + 1, calc.log, (calc.count - 1) * sizeof calc.log[0]);
     calc.log[0].mode = calc.mode;
+    calc.log[0].bits = width_bits();
     calc.log[0].degrees = calc.degrees;
     strcpy(calc.log[0].expr, calc.input);
     strcpy(calc.log[0].value, value);
@@ -230,6 +251,8 @@ static void keyboard(struct ui_event e) {
         copy_result();
     } else if (e.key == KEY_D && (e.mods & MOD_CTRL)) {
         if (!e.repeat) set_angle(!calc.degrees);
+    } else if (e.key == KEY_W && (e.mods & MOD_CTRL) && calc.mode == PROGRAMMER && !calc.history) {
+        if (!e.repeat) set_width(calc.bits == 32 ? 8 : calc.bits * 2);
     } else if (e.key == KEY_TAB) {
         calc.mode = (calc.mode + 1) % 3;
         calc.history = false;
@@ -262,10 +285,10 @@ static void aligned(struct rect box, enum font font, uint32_t color, const char 
     restore_clip(previous);
 }
 
-static void display(struct rect area) {
+static void display(struct rect area, const char *preview) {
     const char *shown = *calc.input ? calc.input : "0";
-    char preview[64], note[72] = "";
-    if (!calc.result && *calc.input && calc_eval_angle(calc.input, calc.degrees, preview) && strcmp(preview, calc.input))
+    char note[72] = "";
+    if (!calc.result && *calc.input && preview && strcmp(preview, calc.input))
         format(note, sizeof note, "= %s", preview);
     bool failed = *calc.error;
     const char *small = failed ? shown : calc.result && calc.count ? calc.log[0].expr : note;
@@ -329,6 +352,7 @@ static void history(struct ui_event e, struct rect keys, struct rect bar) {
         struct rect row = cell(keys, 0, 1, (int)i, HISTORY, 3);
         if (e.action == CLICK && inside(row, e.x, e.y)) {
             calc.mode = calc.log[i].mode;
+            if (calc.mode == PROGRAMMER) calc.bits = calc.log[i].bits;
             calc.degrees = calc.log[i].degrees;
             strcpy(calc.input, calc.log[i].expr);
             calc.result = calc.history = false;
@@ -339,6 +363,10 @@ static void history(struct ui_event e, struct rect keys, struct rect bar) {
             round_box(row, 5, hovered(row) ? RAISED : PANEL);
             int split = row.x + row.w - 12 - measure(BOLD, calc.log[i].value);
             int x = row.x + 10, y = row.y + (row.h - 15) / 2;
+            if (calc.log[i].mode == PROGRAMMER) {
+                text(x, y+1, SMALL, accent, width_name(calc.log[i].bits));
+                x += 48;
+            }
             if (uses_angle(calc.log[i].expr)) {
                 text(x, y+1, SMALL, accent, calc.log[i].degrees ? "DEG" : "RAD");
                 x += 42;
@@ -349,6 +377,44 @@ static void history(struct ui_event e, struct rect keys, struct rect bar) {
             text(split, y, BOLD, INK, calc.log[i].value);
         }
     }
+}
+
+static void radix(struct ui_event e, struct rect box, const char *name,
+                  const char *prefix, const char *digits) {
+    if (e.action == DRAW) {
+        round_box(box, 4, hovered(box) ? RAISED : PANEL);
+        text(box.x+7, box.y+5, SMALL, accent, name);
+        aligned((struct rect){box.x+39,box.y+4,box.w-46,18}, MONO, INK, digits);
+    } else if (inside(box,e.x,e.y)) {
+        char literal[35];
+        format(literal,sizeof literal,"%s%s",prefix,digits);
+        if (clipboard_copy(literal,strlen(literal))) notify("Number copied with base prefix");
+    }
+}
+
+static void conversions(struct ui_event e, struct rect bar, const struct calc_forms *forms) {
+    struct rect widths = {bar.x+180, bar.y, bar.w-180, bar.h};
+    for (int i = 0; i < 3; ++i) {
+        unsigned bits = 8u << i;
+        struct rect box = cell(widths, i, 3, 0, 1, 3);
+        if (e.action == CLICK && inside(box,e.x,e.y)) {
+            set_width(bits);
+            return;
+        }
+        if (e.action != DRAW) continue;
+        bool active = bits == calc.bits;
+        round_box(box, 5, active ? RAISED : hovered(box) ? BORDER : PANEL);
+        label(box, SMALL, active ? accent : MUTED, width_name(bits));
+    }
+    struct rect strip = {bar.x, bar.y+33, bar.w, 50};
+    if (!*forms->bin) {
+        if (e.action == DRAW)
+            label(strip, SMALL, MUTED, "Enter an unsigned integer within the selected width");
+        return;
+    }
+    radix(e,cell(strip,0,2,0,2,4),"HEX","0x",forms->hex);
+    radix(e,cell(strip,1,2,0,2,4),"OCT","0o",forms->oct);
+    radix(e,cell(strip,0,1,1,2,4),"BIN","0b",forms->bin);
 }
 
 bool calculator_ui(struct ui_event e) {
@@ -388,8 +454,13 @@ bool calculator_ui(struct ui_event e) {
         screen.x += copy.w + 8;
         screen.w -= copy.w + 8;
     }
+    bool words = calc.mode == PROGRAMMER && !calc.history;
+    struct calc_forms forms;
+    char preview[64];
+    bool valid = calc_eval_width(*calc.input ? calc.input : "0", calc.degrees,
+                                 width_bits(), preview, words ? &forms : NULL);
     if (e.action == DRAW)
-        display(screen);
+        display(screen, valid ? preview : NULL);
 
     if (calc.history) {
         history(e, keys, bar);
@@ -406,7 +477,11 @@ bool calculator_ui(struct ui_event e) {
             return true;
         }
     }
-    if (e.action == DRAW && *calc.memory) {
+    if (words) {
+        conversions(e, bar, &forms);
+        keys.y += 54;
+        keys.h -= 54;
+    } else if (e.action == DRAW && *calc.memory) {
         char value[68];
         format(value, sizeof value, "M  %s", calc.memory);
         aligned((struct rect){x + 180, bar.y + 6, width - 184, 20}, SMALL, accent, value);

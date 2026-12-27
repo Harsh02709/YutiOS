@@ -47,9 +47,9 @@ jobs:
           for name, box in [
               ("paint-filter", (315, 105, 965, 440)),
               ("search-guides", (315, 105, 965, 440)),
-              ("800x600-motion-off", (148, 82, 652, 474)),
-              ("800x600-motion-raised", (155, 480, 645, 591)),
-              ("notes-count", (365, 220, 940, 510)),
+              ("800x600-programmer-8", (195, 40, 605, 516)),
+              ("800x600-programmer-32", (195, 40, 605, 516)),
+              ("800x600-programmer-history", (195, 40, 605, 516)),
           ]:
               path = Path(f"build/release/{name}.png")
               if not path.exists():
