@@ -167,11 +167,29 @@ _Noreturn void reboot(void) {
         __asm__ volatile("hlt");
 }
 
+/* QEMU i440FX PIIX4 power management at PCI 00:01.3. The firmware
+ * programs PMBASE differently under SeaBIOS and OVMF. */
+static uint32_t piix4_config(uint8_t offset) {
+    uint32_t address = (1u << 31) | (1u << 11) | (3u << 8) | offset;
+    uint32_t data;
+    __asm__ volatile("outl %0, %1" :: "a"(address), "Nd"((uint16_t)0xcf8) : "memory");
+    __asm__ volatile("inl %1, %0" : "=a"(data) : "Nd"((uint16_t)0xcfc) : "memory");
+    return data;
+}
+
 _Noreturn void shutdown(void) {
-    klog("INFO", "Shutdown via QEMU PC ACPI");
     __asm__ volatile("cli" ::: "memory");
-    /* QEMU i440FX PM1a control, S5 sleep type zero, SLP_EN bit set. */
-    __asm__ volatile("outw %0, %1" :: "a"((uint16_t)0x2000), "Nd"((uint16_t)0x604));
+    enum { PMBASE = 0x40, PMREGMISC = 0x80, PM1_CNT = 4, SLP_EN = 1 << 13 };
+    uint32_t base = piix4_config(PMBASE);
+    if (piix4_config(0) == 0x71138086 && (piix4_config(PMREGMISC) & 1) &&
+        (base & 1) && (base & 0xffc0)) {
+        uint16_t port = (base & 0xffc0) + PM1_CNT;
+        klog("INFO", "Shutdown via QEMU PC ACPI at 0x%x", (unsigned)port);
+        /* QEMU PC uses sleep type zero for S5. */
+        __asm__ volatile("outw %0, %1" :: "a"((uint16_t)SLP_EN), "Nd"(port));
+    } else {
+        klog("WARNING", "No enabled PIIX4 PM I/O range, halting");
+    }
     for (;;)
         __asm__ volatile("hlt");
 }

@@ -4,7 +4,7 @@
 |---|---|
 | make test-unit | Host assertions on runtime, memory, input, files, editor, search, calculator and graphics |
 | make test-boot | New offline SeaBIOS guest, serial markers through desktop, one entry and no panic |
-| make test-uefi | Same checks with OVMF. Set OVMF to an OVMF_CODE_4M.fd path if needed |
+| make test-uefi | Same checks with OVMF, then issue shutdown and assert QEMU exit. Set OVMF to an OVMF_CODE_4M.fd path if needed |
 | make test-exceptions | GDB on private QEMU sockets triggers guest faults and checks vector, error, instruction address and registers |
 | make test-integration | QMP injects actual key and mouse events. Checks framebuffer text against glyphs, app events, reboot and clean shutdown |
 | make test-storage | Throwaway images, refusal checks, GUI and terminal saves, snapshot CRCs, reboots, Search, recovery and corruption |

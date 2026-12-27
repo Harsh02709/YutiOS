@@ -73,7 +73,7 @@ test-graphics: test-integration build/unit/graphics
 OVMF ?= $(firstword $(wildcard $(TOOLS)/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE_4M.fd))
 test-uefi: iso
 	test -f "$(OVMF)"
-	python3 tests/boot.py $(ISO) "$(OVMF)"
+	python3 tests/shutdown.py $(ISO) "$(OVMF)"
 test-exceptions: iso
 	python3 tests/exception.py $(ISO)
 test: test-unit test-boot
