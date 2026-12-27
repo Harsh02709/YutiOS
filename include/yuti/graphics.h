@@ -3,6 +3,10 @@
 #include <yuti/ui.h>
 
 struct limine_framebuffer;
+struct xpm_image;
+/* Scale a decoded Paint drawing into a positive area, keeping its aspect ratio. */
+struct rect image_fit(struct rect box, int zoom);
+void image_draw(struct rect box, const struct xpm_image *image);
 extern int width, height;
 void display_init(const struct limine_framebuffer *fb);
 struct rect intersection(struct rect a, struct rect b);

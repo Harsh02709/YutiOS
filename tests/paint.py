@@ -153,6 +153,12 @@ def persist(iso):
             d.click(590, 237)  # Cycle to Paint
             d.move(1100, 420)
             d.expect_text("paint-filter", "Paint drawing", 0, threshold=92)
+            d.key("f2")
+            expect_pixels(d, "preview-paint", {(640,260): GOLD, (640,460): INK})
+            assert d.log().count("drawing opened") == 1
+            d.click(372, 172)  # Back
+            d.move(1100, 420)
+            d.expect_text("preview-return", "Paint drawing", 0, threshold=92)
             d.key("shift-f3")
             d.expect_text("paint-excluded-again", "No matches", 4)
             d.key("f3")

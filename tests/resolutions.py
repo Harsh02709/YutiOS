@@ -65,6 +65,15 @@ def check(iso):
         d.wait("close System")
         if width == 800:
             dock_motion(d)
+            d.key("ctrl-spc")
+            d.key("alt-left")
+            d.move(764, 410)
+            d.type("interrupts")
+            d.key("f2")
+            d.expect_text("preview-compact", "processor react")
+            d.key("esc")
+            d.expect_text("results-compact", "docs/interrupts.txt", 2)
+            print("PASS compact Search preview and results")
         print(f"PASS {mode} desktop, dock click, System resolution and maximize", flush=True)
 
 

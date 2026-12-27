@@ -27,6 +27,12 @@ def workflow(iso):
         d.click(517, 237)  # Guides
         d.move(1100, 420)
         d.expect_text("search-guides", "docs/interrupts.txt", 2)
+        d.click(890, 287)  # Preview the selected guide without opening Notes
+        d.move(1100, 420)
+        d.expect_text("preview-guide", "processor react")
+        assert "document opened" not in d.log()
+        d.repeat_key("esc")
+        d.expect_text("preview-back", "docs/interrupts.txt", 2)
         d.key("shift-tab")
         d.expect_text("search-home", "first.txt", 2)
         d.key("ret")
@@ -34,6 +40,42 @@ def workflow(iso):
         d.expect_text("search-opened", "keyboard interrupts today")
         assert "keyboard" not in d.log().split("desktop ready", 1)[1].lower()
         print("PASS shell phrases and file type, two scopes, mouse and keyboard selection, Notes")
+
+        # The first body hit is below the fold. Home and End must scroll
+        # inside the read-only preview, without editing the open document.
+        d.key("ctrl-a")
+        d.type("top of journal\n" + "row\n"*18 + "marker final paragraph")
+        d.key("ctrl-s")
+        d.key("alt-f4")
+        d.wait("close Notes")
+        d.key("ctrl-spc")
+        d.key("ctrl-l")
+        d.type("marker")
+        d.expect_text("preview-match", "first.txt", 2)
+        d.key("f2")
+        d.expect_text("preview-hit", "final paragraph")
+        d.key("home")
+        d.expect_text("preview-top", "top of journal")
+        d.key("end")
+        d.expect_text("preview-end", "final paragraph")
+
+        # Remove the selected path while it is being previewed. Enter
+        # must not open the new first result.
+        d.key("alt-2")
+        d.type("write third.txt marker replacement\nrm first.txt\n")
+        d.wait("terminal command complete", 5)
+        d.key("ctrl-spc")
+        d.expect_text("preview-missing", "This file is no longer in the results", 1, threshold=92)
+        d.key("ret")
+        d.key("esc")
+        d.expect_text("preview-remaining", "third.txt", 2)
+        assert d.log().count("document opened") == 1
+        d.key("f2")
+        d.key("ret")
+        d.wait("document opened", 2)
+        d.expect_text("preview-open", "marker replacement")
+        assert "marker" not in d.log()
+        print("PASS Search preview, match positioning, scrolling, deletion, Back and Open")
 
 
 if __name__ == "__main__":

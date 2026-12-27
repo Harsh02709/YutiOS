@@ -283,37 +283,6 @@ static void keyboard(struct ui_event e) {
     if (e.ascii == ']' && radius < 2) radius++;
 }
 
-/* Match the pointer's floor mapping with ceil-rounded display boundaries.
- * This keeps strokes aligned even after a non-integer window resize. */
-static struct rect fit_image(struct rect b, int zoom) {
-    int w = b.w, h = b.h;
-    if (w*H > h*W) w = h*W/H;
-    else h = w*H/W;
-    w *= zoom;
-    h *= zoom;
-    return (struct rect){b.x+(b.w-w)/2, b.y+(b.h-h)/2, w, h};
-}
-
-static int edge(int index, int extent, int cells) {
-    return (index*extent + cells-1)/cells;
-}
-
-static void draw_image(struct rect r, const struct xpm_image *image) {
-    fill((struct rect){r.x-1,r.y-1,r.w+2,r.h+2}, BORDER);
-    for (int y = 0; y < H; ++y) {
-        const uint8_t *row = &image->pixels[y*W];
-        int top = edge(y,r.h,H);
-        int h = edge(y+1,r.h,H) - top;
-        for (int x = 0; x < W;) {
-            int end = x+1;
-            while (end < W && row[end] == row[x]) ++end;
-            int left = edge(x,r.w,W);
-            fill((struct rect){r.x+left, r.y+top, edge(end,r.w,W)-left, h}, xpm_palette[row[x]]);
-            x = end;
-        }
-    }
-}
-
 /* Keep previews independent of the editing history. A preview owns its pixels
  * and canonical path so a change in another app cannot invalidate a borrow. */
 static struct {
@@ -443,7 +412,7 @@ static void viewer(struct ui_event e) {
         return;
     }
 
-    struct rect image = fit_image(panel,view.zoom);
+    struct rect image = image_fit(panel,view.zoom);
     view.x = limit(view.x,image.w,panel.w);
     view.y = limit(view.y,image.h,panel.h);
     if (e.action != DRAW) return;
@@ -451,7 +420,7 @@ static void viewer(struct ui_event e) {
     image.x += view.x;
     image.y += view.y;
     struct rect old = clip_to(panel);
-    draw_image(image,*view.name ? &view.image : &history[current]);
+    image_draw(image,*view.name ? &view.image : &history[current]);
     restore_clip(old);
     button(prev,"Prev",false);
     button(next,"Next",false);
@@ -574,10 +543,10 @@ bool paint_ui(struct ui_event e) {
         return true;
     }
     struct rect b = e.area;
-    struct rect canvas = fit_image((struct rect){b.x+112,b.y+54,b.w-126,b.h-108},1);
+    struct rect canvas = image_fit((struct rect){b.x+112,b.y+54,b.w-126,b.h-108},1);
     if (e.action == DRAW) {
         toolbar(e);
-        draw_image(canvas,drawing ? &pending : &history[current]);
+        image_draw(canvas,drawing ? &pending : &history[current]);
     }
     if (mode != CANVAS) {
         dialog(e);

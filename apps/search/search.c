@@ -1,3 +1,4 @@
+#include "preview.h"
 #include <string.h>
 #include <yuti/clipboard.h>
 #include <yuti/fs.h>
@@ -71,12 +72,15 @@ bool search_ui(struct ui_event e) {
     struct rect b = e.area;
     struct rect field = {b.x+22,b.y+19,b.w-44,52};
     struct rect clear = {field.x+field.w-69,field.y+9,59,34};
-    if (e.action == CLOSE || (e.action == CLICK && inside(clear,e.x,e.y))) {
+    if (e.action == KEY && e.repeat && (e.key == KEY_ESC || e.key == KEY_F2 ||
+        e.key == KEY_ENTER || e.key == KEY_NUM_ENTER || e.key == KEY_F3)) return true;
+    if (e.action == CLOSE || (!preview_active() && e.action == CLICK && inside(clear,e.x,e.y))) {
+        preview_close();
         query[0] = 0;
         selected = scope = file_type = 0;
         return true;
     }
-    if (e.action == KEY) {
+    if (!preview_active() && e.action == KEY) {
         size_t n = strlen(query);
         if (e.key == KEY_TAB) {
             scope = (scope + ((e.mods & MOD_SHIFT) ? 2 : 1)) % 3;
@@ -100,14 +104,19 @@ bool search_ui(struct ui_event e) {
         else if (e.key == KEY_UP) selected--;
         if (e.key == KEY_BACKSPACE || e.ascii >= ' ') selected = 0;
     }
-    scopes(e);
+    if (!preview_active()) scopes(e);
     struct fs_match hits[FS_MAX_ENTRIES];
     char terms[sizeof query + sizeof "in:home type:paint "];
     format(terms,sizeof terms,"%s%s%s",filters[scope],types[file_type],query);
     int count = fs_search(terms, hits, FS_MAX_ENTRIES);
+    if (preview_active() && preview_event(e,hits,count,&selected)) return true;
     if (e.action == SCROLL) selected -= e.wheel;
     if (selected >= count) selected = count - 1;
     if (selected < 0) selected = 0;
+    if (e.action == KEY && e.key == KEY_F2 && count) {
+        preview_begin(hits+selected);
+        return true;
+    }
     if (e.action == KEY && (e.key == KEY_ENTER || e.key == KEY_NUM_ENTER) && count) {
         open_document(hits[selected].file->path);
         return true;
@@ -133,19 +142,23 @@ bool search_ui(struct ui_event e) {
                   *terms ? "Try a shorter word or change the filter." :
                            "Use quotes for exact phrases like \"keyboard interrupts\".");
         }
-        text(b.x+26,b.y+b.h-28,SMALL,DIM,"Tab   Place     F3   Type     Up / Down   Select     Enter   Open     Esc   Clear");
+        text(b.x+26,b.y+b.h-28,SMALL,DIM,"Tab   Place     F3   Type     F2   Preview     Enter   Open     Esc   Clear");
     }
     int rows = (b.h-153)/62;
     int first = selected >= rows ? selected-rows+1 : 0;
     for (int i = first; i < count && i < first+rows; ++i) {
         struct rect r = {b.x+18,b.y+117+(i-first)*62,b.w-36,59};
+        struct rect peek = {r.x+r.w-99,r.y+13,88,33};
         if (e.action == CLICK && inside(r,e.x,e.y)) {
             selected = i;
-            open_document(hits[i].file->path);
+            if (inside(peek,e.x,e.y)) preview_begin(hits+i);
+            else open_document(hits[i].file->path);
             break;
         }
         if (e.action != DRAW) continue;
         if (i == selected || hovered(r)) round_box(r,7,i == selected ? RAISED : PANEL);
+        if (i == selected || hovered(r)) button(peek,"Preview",false);
+        r.w -= 100;
         bool drawing = hits[i].file->drawing;
         icon(drawing ? PAINT : NOTES,r.x+10,r.y+13,i == selected ? accent : MUTED);
         struct rect old = clip_to((struct rect){r.x+52,r.y,r.w-64,r.h});
