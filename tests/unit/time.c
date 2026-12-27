@@ -98,7 +98,34 @@ static void durations(void) {
     assert(timer_poll(&t, 7) && timer_elapsed(&t, 7) == UINT64_MAX);
 }
 
+static void alarms(void) {
+    struct wall_alarm a = {0};
+    struct rtc_time t = {2024,2,28,23,59,47};
+    assert(!alarm_poll(&a,&t) && !alarm_set(&a,NULL,0));
+    assert(!alarm_set(&a,&t,1440) && alarm_set(&a,&t,0));
+    assert(a.target.day == 29 && a.target.month == 2 && !a.target.second);
+    assert(!alarm_poll(&a,&t));
+    t.day = 30;
+    assert(!alarm_poll(&a,&t) && a.armed);
+    t = (struct rtc_time){2024,2,29,0,1,9};
+    assert(alarm_poll(&a,&t) && !alarm_poll(&a,&t));
+    assert(alarm_set(&a,&t,1) && a.target.month == 3 && a.target.day == 1);
+    assert(alarm_set(&a,&t,2) && a.target.day == 29);
+    --t.day;
+    assert(!alarm_poll(&a,&t));
+    t = (struct rtc_time){2024,2,29,0,2,0};
+    assert(alarm_poll(&a,&t) && !a.armed);
+    t = (struct rtc_time){2025,12,31,23,59,59};
+    assert(alarm_set(&a,&t,0) && a.target.year == 2026 && a.target.month == 1);
+    t.year = 2099;
+    assert(!alarm_set(&a,&t,0) && a.armed && a.target.year == 2026);
+    a.armed = false;
+    assert(!alarm_poll(&a,&t));
+    puts("PASS one-shot alarm, leap day, missed sample, clock rollback and date limits");
+}
+
 int main(void) {
+    alarms();
     calendar();
     wall_clock();
     durations();

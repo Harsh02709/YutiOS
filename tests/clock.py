@@ -73,7 +73,7 @@ def workflow(iso, resolution):
         d.key("r")
         d.expect_text("stopwatch-reset", "00:00:00.0", 4, similarity=0.99)
 
-        d.click(width-80, 138)  # Timer
+        d.click(width-155, 138)  # Timer
         d.click(x+53, 355)      # Five seconds
         d.move(96, 238)
         d.expect_text("timer", "00:00:05", 4, similarity=0.99)
@@ -115,6 +115,49 @@ def workflow(iso, resolution):
         print(f"PASS {width}x{height} 12-hour clock, split, hidden and visible timer notifications")
 
 
+def alarm(iso):
+    # The worker samples the real emulated RTC. Let it cross midnight with
+    # Terminal in front and check a single, persistent visual reminder.
+    with Desktop(iso, resolution=(800, 600), log_name="alarm.log",
+                 extra_args=["-rtc", "base=2024-02-29T23:59:30,clock=vm"]) as d:
+        d.boot()
+        d.key("alt-2")
+        d.wait("focus Terminal")
+        d.key("alt-c")
+        d.key("shift-tab")
+        d.move(100, 240)
+        d.expect_text("alarm-edit", "One-time alarm", 1, threshold=92)
+        d.key("up")
+        d.expect_text("alarm-hour", "01:00", 4, region=(430, 207, 770, 251))
+        d.click(605, 355)  # Next minute
+        d.move(100, 240)
+        d.expect_text("alarm-rollover", "1 March 2024", 0, threshold=92)
+        d.expect_text("alarm-midnight", "00:00", 4, region=(430, 207, 770, 251))
+        d.key("ret")
+        d.wait("wall alarm armed")
+        d.key("spc")
+        d.wait("wall alarm canceled")
+        d.key("home")
+        d.key("ret")
+        d.wait("wall alarm armed", 2)
+        d.key("tab")  # Leave Calendar selected. An overdue alarm takes priority.
+        d.expect_text("alarm-calendar", "February 2024", 2)
+        d.key("esc")
+        d.type("echo waiting\\n")
+        d.wait("terminal command complete")
+        d.wait("wall alarm reached", timeout=60)
+        d.expect_text("alarm-notice", "Alarm reached", 0)
+        time.sleep(2.3)
+        d.key("alt-c")
+        d.expect_text("alarm-latched", "Dismiss to set another alarm", 1)
+        d.click(606, 418)
+        d.wait("wall alarm dismissed")
+        d.expect_text("alarm-dismissed", "One-time alarm", 1, threshold=92)
+        assert d.log().count("wall alarm reached") == 1
+        print("PASS RTC alarm edit, cancel, leap midnight, background expiry and dismissal")
+
+
 if __name__ == "__main__":
     workflow(sys.argv[1], (1280, 720))
     workflow(sys.argv[2], (800, 600))
+    alarm(sys.argv[2])

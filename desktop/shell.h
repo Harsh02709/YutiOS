@@ -27,6 +27,7 @@ void clock_panel(struct ui_event e);
 void clock_start(void);
 bool clock_read(struct rtc_time *date);
 bool clock_expired(void);
+bool alarm_pending(void);
 bool clock_animating(void);
 void compose(const enum app *order, int count, struct rect dirty);
 void draw_window(enum app app, struct rect dirty);

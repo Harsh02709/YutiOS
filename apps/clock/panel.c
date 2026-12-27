@@ -7,7 +7,7 @@
 /* The popup owns input while visible. Its durations outlive the popup,
  * and only the monotonic tick counter contributes to them. */
 enum { WIDTH = 370, HEIGHT = 462, PAD = 17, CONTENT = WIDTH - 2 * PAD };
-enum view { CALENDAR, STOPWATCH, COUNTDOWN };
+enum view { CALENDAR, STOPWATCH, COUNTDOWN, ALARM, VIEWS };
 static enum view view;
 bool clock_open;
 static struct timer watch, countdown = {.limit = 5 * 60 * TICKS_PER_SECOND};
@@ -24,6 +24,9 @@ struct rect clock_area(void) {
  * the UI can copy the entire sample and consume the expiry without a lock. */
 static struct rtc_time sample;
 static bool available, expired;
+static struct wall_alarm alarm;
+static bool alarm_notice, ringing;
+static int alarm_minute = -1;
 static unsigned clock_id;
 enum { TIMER_CHANGED = 1 };
 
@@ -38,6 +41,7 @@ static void clock_worker(void *unused) {
         uint64_t now = ticks();
         if (now-last >= TICKS_PER_SECOND) {
             available = rtc_read(&sample) && valid_rtc(&sample);
+            if (available && alarm_poll(&alarm,&sample)) ringing = alarm_notice = true;
             last = now;
         }
         if (timer_poll(&countdown,now)) expired = true;
@@ -77,15 +81,18 @@ static void select_today(void) {
 void toggle_clock(void) {
     menu_open = false;
     clock_open = !clock_open;
+    if (clock_open && ringing) view = ALARM;
     if (clock_open && (!year || follow_today)) select_today();
     klog("DEBUG", "clock panel %s", clock_open ? "opened" : "closed");
 }
 
 bool clock_expired(void) {
-    if (!expired) return false;
-    expired = false;
-    notify("Timer finished");
-    klog("INFO", "countdown completed");
+    if (!expired && !alarm_notice) return false;
+    if (expired) klog("INFO","countdown completed");
+    if (alarm_notice) klog("INFO","wall alarm reached");
+    notify(expired && alarm_notice ? "Alarm and timer finished" :
+           alarm_notice ? "Alarm reached" : "Timer finished");
+    expired = alarm_notice = false;
     return true;
 }
 
@@ -347,8 +354,74 @@ static void timer_view(struct ui_event e) {
     }
 }
 
+bool alarm_pending(void) { return ringing; }
+
+static void alarm_view(struct ui_event e) {
+    int x = e.area.x+PAD, y = e.area.y+128;
+    bool key = e.action == KEY;
+    int next = (sample.hour*60 + sample.minute + 1) % 1440;
+    if (alarm_minute < 0 && available) alarm_minute = next;
+    bool editing = !alarm.armed && !ringing;
+    if (editing && !available) {
+        if (e.action == DRAW)
+            label((struct rect){x,y,CONTENT,250},BODY,MUTED,"Waiting for a valid clock");
+        return;
+    }
+    if (editing) {
+        const char *steps[] = {"-1 h","+1 h","-1 min","+1 min"};
+        const int deltas[] = {-60,60,-1,1};
+        const enum key_code keys[] = {KEY_DOWN,KEY_UP,KEY_LEFT,KEY_RIGHT};
+        for (int i = 0; i < 4; ++i) {
+            if (press(e,(struct rect){x+86*i,y+121,78,34},steps[i],false) ||
+                (key && e.key == keys[i]))
+                alarm_minute = (alarm_minute+1440+deltas[i]) % 1440;
+        }
+        if (press(e,(struct rect){x,y+166,CONTENT,34},"Next minute",false) ||
+            (key && e.key == KEY_HOME))
+            alarm_minute = next;
+    }
+    struct wall_alarm preview = alarm;
+    bool valid = !editing || alarm_set(&preview,&sample,alarm_minute);
+    if (e.action == DRAW) {
+        const char *state = ringing ? "Alarm reached" : !available ? "Waiting for clock" :
+                            editing ? "One-time alarm" : "Alarm set";
+        label((struct rect){x,y+5,CONTENT,30},BODY,ringing ? accent : MUTED,state);
+        char stamp[24], date[48];
+        struct rtc_time time = sample;
+        time.hour = alarm_minute/60;
+        time.minute = alarm_minute%60;
+        format_time(stamp,sizeof stamp,editing ? &time : &alarm.target,clock_24,false);
+        label((struct rect){x,y+38,CONTENT,37},LARGE,INK,stamp);
+        struct rtc_time t = preview.target;
+        if (valid) format(date,sizeof date,"%u %s %u",t.day,month_name(t.month),t.year);
+        label((struct rect){x,y+78,CONTENT,24},SMALL,MUTED,valid ? date : "Date out of range");
+        if (!editing) {
+            line(x,y+118,x+CONTENT,y+118,BORDER);
+            label((struct rect){x,y+132,CONTENT,60},BODY,INK,
+                  ringing ? "Dismiss to set another alarm" : "Active while this session runs");
+        }
+    }
+    const char *action = ringing ? "Dismiss" : alarm.armed ? "Cancel alarm" : "Set alarm";
+    struct rect submit = {x,y+225,CONTENT,38};
+    if (!valid) {
+        if (e.action == DRAW) label(submit,BODY,DIM,action);
+        return;
+    }
+    if (press(e,submit,action,true) ||
+        (key && !e.repeat && (e.key == KEY_SPACE || e.key == KEY_ENTER || e.key == KEY_NUM_ENTER))) {
+        if (editing) {
+            alarm = preview;
+            klog("DEBUG","wall alarm armed");
+        } else {
+            klog("DEBUG",ringing ? "wall alarm dismissed" : "wall alarm canceled");
+            ringing = alarm.armed = false;
+            alarm_minute = -1;
+        }
+    }
+}
+
 void clock_panel(struct ui_event e) {
-    static const char *tabs[] = {"Calendar","Stopwatch","Timer"};
+    static const char *tabs[] = {"Calendar","Stopwatch","Timer","Alarm"};
     struct rect b = e.area = clock_area();
     if (e.action == DRAW) {
         round_box((struct rect){b.x-1,b.y-1,b.w+2,b.h+2},13,BORDER);
@@ -358,12 +431,13 @@ void clock_panel(struct ui_event e) {
     } else if (e.action == KEY) {
         if (e.key == KEY_ESC) { toggle_clock(); return; }
         if (e.key == KEY_TAB) {
-            view = (view + (e.mods & MOD_SHIFT ? 2 : 1)) % 3;
+            view = (view + (e.mods & MOD_SHIFT ? VIEWS-1 : 1)) % VIEWS;
             return;
         }
     }
-    for (unsigned i = 0; i < 3; i++) {
-        struct rect r = {b.x+PAD+(int)i*112,b.y+76,112,38};
+    for (unsigned i = 0; i < VIEWS; i++) {
+        int w = CONTENT/VIEWS;
+        struct rect r = {b.x+PAD+(int)i*w,b.y+76,w,38};
         if (e.action == CLICK && inside(r,e.x,e.y)) { view = i; return; }
         if (e.action != DRAW) continue;
         if (hovered(r)) round_box(r,5,PANEL);
@@ -371,5 +445,6 @@ void clock_panel(struct ui_event e) {
         if (view == i) fill((struct rect){r.x+8,r.y+r.h-2,r.w-16,3},accent);
     }
     if (view == CALENDAR) calendar(e);
+    else if (view == ALARM) alarm_view(e);
     else timer_view(e);
 }

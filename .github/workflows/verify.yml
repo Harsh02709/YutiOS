@@ -34,6 +34,24 @@ jobs:
           export PATH="/usr/bin:$PATH"
           make setup
           make -j4 verify
+      - name: Review the compact alarm in QEMU
+        if: matrix.mode == 'release'
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import base64
+          from io import BytesIO
+          from PIL import Image
+
+          # Only the synthetic RTC fixture. Crop to the popup and omit the
+          # desktop, serial output, emulator files and unrelated windows.
+          for state in ("midnight", "latched"):
+              with Image.open(f"build/release/800x600-alarm-{state}.png") as frame:
+                  buffer = BytesIO()
+                  frame.crop((418, 46, 788, 508)).save(buffer, format="PNG")
+                  print(f"::group::Alarm {state}")
+                  print("data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode())
+                  print("::endgroup::")
+          PY
       - name: Rebuild and verify a local kit
         if: matrix.mode == 'release'
         run: |

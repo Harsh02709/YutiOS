@@ -14,6 +14,16 @@ bool shift_month(unsigned *year, unsigned *month, int delta); /* unchanged on er
 bool valid_rtc(const struct rtc_time *rtc);
 void format_time(char *out, size_t cap, const struct rtc_time *rtc, bool use_24, bool seconds);
 
+/* One-shot alarm on the emulated RTC. An equal or earlier minute means
+ * tomorrow. A missed minute is reported on the first later valid sample. */
+struct wall_alarm {
+    struct rtc_time target;
+    bool armed;
+};
+
+bool alarm_set(struct wall_alarm *a, const struct rtc_time *now, unsigned minute_of_day);
+bool alarm_poll(struct wall_alarm *a, const struct rtc_time *now);
+
 /* All times are PIT ticks. Set limit to zero for a stopwatch. While running,
  * elapsed holds only previously completed intervals. Clock polls on its
  * own stack before desktop input. Polling consumes each expiry once. */

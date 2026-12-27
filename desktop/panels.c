@@ -87,7 +87,9 @@ static void bar(void) {
         const char *m = month_name(time.month);
         format(clock,sizeof clock,"%c%c%c %u    %s",m[0],m[1],m[2],time.day,stamp);
     }
-    text(width-56-measure(SMALL,clock),11,SMALL,clock_open ? accent : INK,clock);
+    int left = width-56-measure(SMALL,clock);
+    text(left,11,SMALL,clock_open ? accent : INK,clock);
+    if (alarm_pending()) circle(left-12,18,4,accent);
     for (int i = 0; i < 2; i++) {
         int x = width-33, y = 14+i*8;
         uint32_t c = pointer_x >= width-48 && pointer_y < BAR ? accent : INK;

@@ -89,3 +89,33 @@ bool timer_poll(struct timer *t, uint64_t now) {
     t->running = false;
     return true;
 }
+
+bool alarm_set(struct wall_alarm *a, const struct rtc_time *now, unsigned minute_of_day) {
+    if (!a || !valid_rtc(now) || minute_of_day >= 24 * 60) return false;
+    struct rtc_time t = *now;
+    if (minute_of_day <= now->hour * 60 + now->minute) {
+        if (++t.day > month_days(t.year,t.month)) {
+            t.day = 1;
+            if (!shift_month(&t.year,&t.month,1) || t.year > 2099) return false;
+        }
+    }
+    t.hour = minute_of_day / 60;
+    t.minute = minute_of_day % 60;
+    t.second = 0;
+    *a = (struct wall_alarm){.target=t, .armed=true};
+    return true;
+}
+
+/* This key preserves calendar order. Gaps between months are harmless
+ * because this comparison never measures an elapsed interval. */
+static unsigned minute_key(const struct rtc_time *t) {
+    unsigned days = ((t->year - 2000) * 12 + t->month) * 32 + t->day;
+    return (days * 24 + t->hour) * 60 + t->minute;
+}
+
+bool alarm_poll(struct wall_alarm *a, const struct rtc_time *now) {
+    if (!a || !a->armed || !valid_rtc(now) || minute_key(now) < minute_key(&a->target))
+        return false;
+    a->armed = false;
+    return true;
+}
