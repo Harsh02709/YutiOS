@@ -21,6 +21,15 @@ integration serially as both write serial.log. Frame captures use the default
 1280x720 mode. The error tests intentionally panic separate guests and never
 write faulting code to the ELF. Only disposable VMs are supported.
 
+On shared hosts, run one verification mode at a time. A new boot has
+45 seconds to reach kernel entry. The normal 15-second desktop wait
+starts after that marker. For QMP `system_reset`, use `wait_reset()`.
+For the guest reboot command, use `wait_reboot()`, which also requires
+the guest's reset log entry. Both wait for the new kernel and desktop
+and restore the relative mouse coordinates to the center. The first GDB
+batch in the exception and privilege tests includes firmware startup,
+so it has a combined 60-second limit.
+
 The snapshot and storage host suites run under `make test-unit`. The first
 checks bounded encoding and invalid records. The second injects failures
 at each operation of a multi-sector save, including partial sector writes.

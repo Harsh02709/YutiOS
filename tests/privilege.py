@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 
+from boot import GDB_BOOT_TIMEOUT
 from desktop import Desktop
 from shutdown import check_duet
 
@@ -66,7 +67,7 @@ def verify(iso):
                 cmd += ["-ex", "thbreak *" + location, "-ex", "continue", "-ex",
                         'printf "sample=%lx,%lx,%lx,%lx,%lx\\n",$cs,$ss,$cr3,$rip,$rsp']
             cmd += ["-ex", "detach"]
-            log = subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=35)
+            log = subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=GDB_BOOT_TIMEOUT)
             records = [[int(n, 16) for n in row.split(",")] for row in
                        re.findall(r"sample=([0-9a-f,]+)", log.stdout)]
             assert len(records) == 4, (log.stdout, log.stderr)

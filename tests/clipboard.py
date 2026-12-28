@@ -65,7 +65,7 @@ def workflow(iso):
         d.type("09")
         d.expect_text("clipboard-copy", "813209")
         d.call("system_reset")
-        d.wait("desktop ready", 2)
+        d.wait_reset()
         d.key("alt-2")
         d.type("calc 2")
         d.key("ctrl-shift-v")

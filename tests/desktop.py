@@ -28,6 +28,10 @@ class Desktop(Guest):
 
     def wait_reboot(self, count=1):
         self.wait("Reboot via", count)
+        self.wait_reset(count)
+
+    def wait_reset(self, count=1):
+        # QMP system_reset bypasses the guest's reboot command and log line.
         self.wait_kernel(count + 1)
         self.wait("desktop ready", count + 1)
         self.reset_pointer()

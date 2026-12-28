@@ -7,6 +7,8 @@ import sys
 import tempfile
 import time
 
+from boot import GDB_BOOT_TIMEOUT
+
 
 def test_exception(iso, instruction, vector, error, filename, address=None):
     iso = Path(iso).resolve()
@@ -43,7 +45,7 @@ def test_exception(iso, instruction, vector, error, filename, address=None):
                     *target, "-ex", trigger,
                     "-ex", 'printf "fault-ip=%lx\\n", $rip',
                     "-ex", "detach",
-                ], check=True, timeout=30, text=True, stdout=subprocess.PIPE)
+                ], check=True, timeout=GDB_BOOT_TIMEOUT, text=True, stdout=subprocess.PIPE)
                 fault_ip = re.search(r"fault-ip=([0-9a-f]+)", result.stdout)
                 fault_address = re.search(r"fault-address=([0-9a-f]+)", result.stdout)
                 if not fault_ip or (address and not fault_address):

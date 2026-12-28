@@ -11,6 +11,11 @@ import time
 if not __debug__:
     raise SystemExit("Guest tests require assertions. Disable PYTHONOPTIMIZE and omit -O.")
 
+# TCG can spend most of a cold boot or a reset in firmware on shared hosts.
+# A GDB batch that resumes a paused machine includes this same boot phase.
+FIRMWARE_TIMEOUT = 45
+GDB_BOOT_TIMEOUT = FIRMWARE_TIMEOUT + 15
+
 
 class Guest:
     def __init__(self, iso, firmware=None, *, extra_args=(), log_name=None):
@@ -87,9 +92,7 @@ class Guest:
                 return msg["return"]
 
     def wait_kernel(self, count=1):
-        # Firmware and loading the ISO can take over 15 s under TCG on
-        # shared hosts. Keep the normal deadline for kernel and UI work.
-        self.wait("kernel entry", count, timeout=45)
+        self.wait("kernel entry", count, timeout=FIRMWARE_TIMEOUT)
 
     def boot(self):
         self.wait_kernel()
