@@ -63,12 +63,13 @@ bool terminal_system(const char *cmd, const char *args) {
     else if (!strcmp(cmd,"run"))
         print("%s", !strcmp(args,"hello") ? user_hello() :
                     !strcmp(args,"duet") ? user_duet() :
-                    "Bundled programs: run hello, run duet or wc path");
-    else if (!strcmp(cmd,"wc")) {
+                    "Use run hello, run duet, wc path or letters path");
+    else if (!strcmp(cmd,"wc") || !strcmp(cmd,"letters")) {
         const struct fs_entry *file;
         enum fs_status status = fs_open(args,&file);
         if (status == FS_OK && file->directory) status = FS_IS_DIR;
-        if (status != FS_OK) print("wc: %s",fs_error(status));
+        if (status != FS_OK) print("%s: %s",cmd,fs_error(status));
+        else if (!strcmp(cmd,"letters")) print("%s",user_letters(file->text,file->size));
         else print("%s",user_wc(file->text,file->size));
     } else if (!strcmp(cmd,"calc")) {
         bool ok = calc_eval(args,result);

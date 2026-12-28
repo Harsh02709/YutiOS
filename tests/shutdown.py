@@ -32,6 +32,10 @@ def shutdown(iso, firmware=None):
         guest.wait("user ELF exited, frames recovered", 2)
         guest.expect_text("uefi-wc" if firmware else "bios-wc",
                           "0 lines, 18 words, 124 bytes", region=(326, 478, 900, 498))
+        guest.type("letters /docs/memory.txt\n")
+        guest.wait("pipe: waits=")
+        guest.expect_text("uefi-pipe" if firmware else "bios-pipe",
+                          "105 letters, 21 distinct, top a (14)", region=(326, 478, 900, 498))
         guest.type("run duet\n")
         check_duet(guest, "uefi-duet" if firmware else "bios-duet")
         guest.type("run hello\n")
@@ -45,7 +49,7 @@ def shutdown(iso, firmware=None):
         assert log.count("user ELF exited") == 3, log
         assert "Shutdown via QEMU PC ACPI" in log, log
         print(log, end="")
-        print("PASS QEMU", "UEFI" if firmware else "BIOS", "boot, hello, wc, duet, return and shutdown")
+        print("PASS QEMU", "UEFI" if firmware else "BIOS", "boot, hello, wc, pipe, duet, return and shutdown")
 
 
 if __name__ == "__main__":

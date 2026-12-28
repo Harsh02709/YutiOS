@@ -25,6 +25,19 @@ void close_app(enum app app)
     ++closed;
 }
 
+static unsigned stats_calls;
+const char *user_wc(const char *text, size_t length)
+{
+    assert(length == 3 && !memcmp(text, "abc", length));
+    ++stats_calls;
+    return "0 lines, 1 word, 3 bytes";
+}
+const char *user_letters(const char *text, size_t length)
+{
+    assert(length == 3 && !memcmp(text, "abc", length));
+    ++stats_calls;
+    return "3 letters, 3 distinct, top a (1)";
+}
 void open_storage(void) { assert(false); }
 static unsigned searches;
 void search_folder(const char *path)
@@ -446,6 +459,22 @@ static void longest_path(void)
     assert(!strstr(labels, "Properties"));
 }
 
+static void statistics(void)
+{
+    ui = notes_ui;
+    assert(fs_write("sample", "abcdef") == FS_OK);
+    assert(notes_load("sample"));
+    for (int i = 0; i < 3; ++i) key(KEY_RIGHT, MOD_SHIFT);
+    key(KEY_I, MOD_CTRL);
+    assert(stats_calls == 2);
+    key(KEY_X, 0);
+    key(KEY_ESC, 0);
+    assert(stats_calls == 2);
+    type("Z");
+    key(KEY_S, MOD_CTRL);
+    expect("sample", "Zdef");
+}
+
 int main(void)
 {
     fs_init();
@@ -457,6 +486,8 @@ int main(void)
     substitutions();
     inspect_files();
     longest_path();
+    fs_init();
+    statistics();
     puts("PASS Files sorting and properties, Notes edits, search and conflict prompts");
     return 0;
 }

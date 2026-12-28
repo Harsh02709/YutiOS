@@ -114,10 +114,18 @@ bool system_ui(struct ui_event e) {
     return true;
 }
 
-static bool storage;
+/* The palette is one tab stop. Arrow keys change its selected swatch. */
+enum preference {
+    PREF_NONE = -1, PREF_ACCENT, PREF_POINTER, PREF_SPEED, PREF_CLOCK, PREF_MOTION,
+    PREF_LOAD, PREF_SAVE, PREF_SYSTEM, PREF_STORAGE, PREF_COUNT
+};
+static int selected = PREF_NONE;
+static bool storage, keyboard_focus;
 
 void open_storage(void) {
     storage = true;
+    selected = PREF_STORAGE;
+    keyboard_focus = false;
     launch(SETTINGS);
 }
 
@@ -213,16 +221,62 @@ static void store_preferences(void) {
                                   "Saved Yuti.prefs in RAM until restart.");
 }
 
-bool settings_ui(struct ui_event e) {
-    if (e.action == CLOSE) {
-        storage = false;
+static bool navigate(struct ui_event e) {
+    if (e.action != KEY || (e.mods & MOD_CTRL)) return false;
+    bool back = e.key == KEY_UP || (e.key == KEY_TAB && (e.mods & MOD_SHIFT));
+    if (e.key == KEY_ESC) {
+        if (storage) storage = false;
+        else selected = PREF_NONE;
+    } else if (back || e.key == KEY_TAB || e.key == KEY_DOWN) {
+        if (storage) selected = PREF_STORAGE;
+        else if (selected == PREF_NONE) selected = back ? PREF_STORAGE : PREF_ACCENT;
+        else selected = (selected + (back ? -1 : 1) + PREF_COUNT) % PREF_COUNT;
+    } else if (e.key == KEY_HOME || e.key == KEY_END) {
+        selected = storage || e.key == KEY_END ? PREF_STORAGE : PREF_ACCENT;
+    } else {
+        return false;
+    }
+    keyboard_focus = selected != PREF_NONE;
+    return true;
+}
+
+/* Clicks move the tab stop. Draw the outline only for keyboard users. */
+static bool control(struct ui_event e, int id, struct rect box, const char *title) {
+    if (e.action == DRAW) {
+        if (keyboard_focus && selected == id && focused() == SETTINGS) {
+            round_box((struct rect){box.x-3,box.y-3,box.w+6,box.h+6},9,accent);
+            round_box((struct rect){box.x-1,box.y-1,box.w+2,box.h+2},7,BG);
+        }
+        if (title) button(box,title,false);
+    }
+    if (e.action == CLICK && inside(box,e.x,e.y)) {
+        selected = id;
         return true;
     }
-    struct rect toggle = {e.area.x+e.area.w-150, e.area.y+17, 126, 34};
-    if (e.action == DRAW)
-        button(toggle,storage ? "Preferences" : "Storage",false);
-    if ((e.action == CLICK && inside(toggle,e.x,e.y)) ||
-        (e.action == KEY && storage && e.key == KEY_ESC)) {
+    if (e.action != KEY || e.repeat || (e.mods & MOD_CTRL) || selected != id)
+        return false;
+    if (e.key == KEY_ENTER || e.key == KEY_NUM_ENTER || e.key == KEY_SPACE ||
+        (id <= PREF_MOTION && (e.key == KEY_LEFT || e.key == KEY_RIGHT))) {
+        keyboard_focus = true;
+        return true;
+    }
+    return false;
+}
+
+bool settings_ui(struct ui_event e) {
+    if (e.action == CLOSE) {
+        storage = keyboard_focus = false;
+        selected = PREF_NONE;
+        return true;
+    }
+    if (e.action == CLICK) {
+        selected = storage ? PREF_STORAGE : PREF_NONE;
+        keyboard_focus = false;
+    }
+    if (navigate(e)) return true;
+    struct rect b = e.area;
+    struct rect toggle = {b.x+b.w-150,b.y+17,126,34};
+    if (control(e,PREF_STORAGE,toggle,storage ? "Preferences" : "Storage")) {
         storage = !storage;
         return true;
     }
@@ -230,43 +284,53 @@ bool settings_ui(struct ui_event e) {
         storage_view(e);
         return true;
     }
-    static const char *names[] = {"Accent", "Large pointer", "Mouse speed", "Clock", "Dock motion"};
-    const char *choices[] = {"", big_pointer ? "On" : "Off",
-                             sensitivity == 1 ? "1x" : "2x", clock_24 ? "24 hours" : "12 hours",
-                             dock_motion ? "On" : "Off"};
-    struct rect b = e.area;
     struct rect about = {toggle.x-98,toggle.y,88,34};
     struct rect save = {b.x+b.w-126,b.y+b.h-46,102,32};
     struct rect load = {save.x-80,save.y,72,32};
     bool shortcut = e.action == KEY && (e.mods & MOD_CTRL) && !e.repeat;
-    if ((e.action == CLICK && inside(save,e.x,e.y)) || (shortcut && e.key == KEY_S)) {
+    if (control(e,PREF_SAVE,save,"Save preset") || (shortcut && e.key == KEY_S)) {
         store_preferences();
         return true;
     }
-    if ((e.action == CLICK && inside(load,e.x,e.y)) || (shortcut && e.key == KEY_O)) {
+    if (control(e,PREF_LOAD,load,"Load") || (shortcut && e.key == KEY_O)) {
         restore_preferences(false);
+        return true;
+    }
+    if (control(e,PREF_SYSTEM,about,"System")) {
+        launch(SYSTEM);
         return true;
     }
     if (e.action == DRAW) {
         text(b.x+24,b.y+22,LARGE,INK,"Preferences");
-        button(about,"System",false);
-        text(b.x+24,save.y+9,SMALL,MUTED,home_writable() ?
-             "Save, then snapshot to keep." : "Home is in RAM until restart.");
-        button(load,"Load",false);
-        button(save,"Save preset",false);
+        const char *hint = home_writable() ? "Save, then snapshot to keep." : "Home is in RAM until restart.";
+        if (keyboard_focus && focused() == SETTINGS)
+            hint = selected == PREF_ACCENT ? "Left / Right   Change color" : "Tab   Move      Enter   Select";
+        text(b.x+24,save.y+9,SMALL,MUTED,hint);
     }
-    if (e.action == CLICK && inside(about,e.x,e.y)) {
-        launch(SYSTEM);
-        return true;
-    }
-    for (int i=0; i<5; i++) {
+
+    static const char *names[] = {"Accent", "Large pointer", "Mouse speed", "Clock", "Dock motion"};
+    const char *choices[] = {"", big_pointer ? "On" : "Off",
+                             sensitivity == 1 ? "1x" : "2x", clock_24 ? "24 hours" : "12 hours",
+                             dock_motion ? "On" : "Off"};
+    for (int i=PREF_ACCENT; i<=PREF_MOTION; i++) {
         int y = b.y+66+i*46;
         if (e.action == DRAW) text(b.x+24,y+9,BODY,INK,names[i]);
-        if (!i) {
+        if (i == PREF_ACCENT) {
+            int x = b.x+b.w-164;
+            struct rect palette = {x-18,y-2,36+38*(ACCENTS-1),36};
+            if (control(e,PREF_ACCENT,palette,NULL) && e.action == KEY) {
+                int j = 0;
+                while (j < ACCENTS && colors[j] != accent) ++j;
+                accent = colors[(j + (e.key == KEY_LEFT ? -1 : 1) + ACCENTS) % ACCENTS];
+            }
+            static const char *swatches[ACCENTS] = {"Amber","Coral","Sage","Lilac"};
             for (int j=0; j<ACCENTS; j++) {
-                int cx = b.x+b.w-164+38*j;
+                int cx = x+38*j;
                 if (e.action == DRAW) {
-                    if (accent == colors[j]) circle(cx,y+16,15,INK);
+                    if (accent == colors[j]) {
+                        text(x-90,y+9,BODY,MUTED,swatches[j]);
+                        circle(cx,y+16,15,INK);
+                    }
                     circle(cx,y+16,13,BG);
                     circle(cx,y+16,11,colors[j]);
                 } else if (e.action == CLICK && inside((struct rect){cx-15,y,30,32},e.x,e.y))
@@ -275,12 +339,11 @@ bool settings_ui(struct ui_event e) {
             continue;
         }
         struct rect choose = {b.x+b.w-158,y,128,34};
-        if (e.action == DRAW) button(choose,choices[i],false);
-        else if (e.action == CLICK && inside(choose,e.x,e.y)) {
-            if (i == 1) big_pointer = !big_pointer;
-            if (i == 2) sensitivity = 3-sensitivity;
-            if (i == 3) clock_24 = !clock_24;
-            if (i == 4) dock_motion = !dock_motion;
+        if (control(e,i,choose,choices[i])) {
+            if (i == PREF_POINTER) big_pointer = !big_pointer;
+            if (i == PREF_SPEED) sensitivity = 3-sensitivity;
+            if (i == PREF_CLOCK) clock_24 = !clock_24;
+            if (i == PREF_MOTION) dock_motion = !dock_motion;
         }
     }
     return true;

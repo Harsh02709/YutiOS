@@ -2,6 +2,21 @@
 
 static void enqueue(struct input_state *s, struct input_event e) {
     if (s->count == INPUT_CAPACITY) {
+        const struct input_event *old = &s->queue[s->head];
+        if (old->type == INPUT_MOUSE) {
+            /* Only release buttons the reader has seen. If a press was
+             * evicted, suppress its drag packets until that button goes up. */
+            if (s->buttons & ~old->buttons) {
+                s->buttons &= old->buttons;
+                s->release_pending = true;
+                s->release_mods = old->mods;
+            }
+            s->suppressed = old->buttons & ~s->buttons;
+        } else if (!old->pressed && !(old->mods & MOD_ALT) &&
+                   (old->key == KEY_LALT || old->key == KEY_RALT)) {
+            /* The window switcher accepts on the last Alt release. */
+            s->alt_release = *old;
+        }
         s->head = (s->head + 1) % INPUT_CAPACITY;
         --s->count;
         ++s->dropped;
@@ -11,9 +26,27 @@ static void enqueue(struct input_state *s, struct input_event e) {
 }
 
 bool input_take(struct input_state *s, struct input_event *out) {
+    /* Overflow leaves the ring full. Deliver one coalesced release before
+     * the surviving events, without replaying discarded motion or scroll. */
+    if (s->release_pending) {
+        s->release_pending = false;
+        *out = (struct input_event){.type = INPUT_MOUSE, .buttons = s->buttons,
+                                    .mods = s->release_mods};
+        return true;
+    }
+    if (s->alt_release.key) {
+        *out = s->alt_release;
+        s->alt_release.key = 0;
+        return true;
+    }
     if (!s->count)
         return false;
     *out = s->queue[s->head];
+    if (out->type == INPUT_MOUSE) {
+        s->suppressed &= out->buttons;
+        out->buttons &= ~s->suppressed;
+        s->buttons = out->buttons;
+    }
     s->head = (s->head + 1) % INPUT_CAPACITY;
     --s->count;
     return true;

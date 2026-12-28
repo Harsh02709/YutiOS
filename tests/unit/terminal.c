@@ -17,7 +17,7 @@ void terminal_output(const char *text)
 
 bool terminal_system(const char *command, const char *args)
 {
-    if (strcmp(command, "calc") && strcmp(command, "wc") && strcmp(command, "run"))
+    if (strcmp(command, "calc") && strcmp(command, "wc") && strcmp(command, "letters") && strcmp(command, "run"))
         return false;
     terminal_output(args);
     return true;
@@ -201,6 +201,9 @@ static void test_commands(void)
     run("echo xyz\\", "Unclosed quote or incomplete escape.\n");
     run("calc 1 + 2", "1 + 2");
     run("wc", "Usage: wc path\n");
+    run("letters", "Usage: letters path\n");
+    run("letters one two", "Usage: letters path\n");
+    run("letters 'my note'", "my note");
     run("wc one two", "Usage: wc path\n");
     run("wc 'my note'", "my note");
     run("help run", "Usage: run hello|duet\n");

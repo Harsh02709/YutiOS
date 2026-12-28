@@ -101,10 +101,88 @@ static void test_overflow(void) {
     assert(key(&s, 0x1c).ascii == '\n');
 }
 
+static void mouse(struct input_state *s, unsigned buttons) {
+    input_mouse_byte(s, 8 | buttons);
+    input_mouse_byte(s, 3);
+    input_mouse_byte(s, 4);
+    if (s->wheel_enabled) input_mouse_byte(s, 1);
+}
+
+static void test_capture_overflow(void) {
+    struct input_state s = {.wheel_enabled = true};
+    struct input_event e;
+    mouse(&s, MOUSE_LEFT);
+    assert(take(&s).buttons == MOUSE_LEFT);
+    assert(key(&s, KEY_LSHIFT).mods == MOD_SHIFT);
+
+    /* Lose the release and the Shift break while a drag is captured.
+     * Repair the button before any retained key, even with a wrapped queue. */
+    mouse(&s, 0);
+    input_key_byte(&s, KEY_LSHIFT | 0x80);
+    for (unsigned i = 0; i < 2 * INPUT_CAPACITY; ++i)
+        input_key_byte(&s, 2 + i % 10);
+    assert(s.count == INPUT_CAPACITY && s.dropped == INPUT_CAPACITY + 2);
+    e = take(&s);
+    assert(e.type == INPUT_MOUSE && !e.buttons && e.mods == MOD_SHIFT);
+    assert(!e.dx && !e.dy && !e.wheel);
+    for (unsigned i = 0; i < INPUT_CAPACITY; ++i) {
+        e = take(&s);
+        assert(e.type == INPUT_KEY && e.key == 2 + (INPUT_CAPACITY + i) % 10 && !e.mods);
+    }
+    assert(!input_take(&s, &e));
+
+    /* A lost press followed by retained drag packets must not click
+     * anything. Release re-enables that button independently. */
+    mouse(&s, MOUSE_LEFT);
+    mouse(&s, MOUSE_LEFT);
+    mouse(&s, MOUSE_LEFT | MOUSE_RIGHT);
+    mouse(&s, MOUSE_RIGHT);
+    mouse(&s, MOUSE_LEFT | MOUSE_RIGHT);
+    for (unsigned i = 4; i < INPUT_CAPACITY; ++i) input_key_byte(&s, KEY_A);
+    e = take(&s);
+    assert(e.type == INPUT_MOUSE && !e.buttons && e.dx == 3 && e.dy == -4 && e.wheel == 1);
+    assert(take(&s).buttons == MOUSE_RIGHT);
+    assert(take(&s).buttons == MOUSE_RIGHT);
+    assert(take(&s).buttons == (MOUSE_LEFT | MOUSE_RIGHT));
+    while (input_take(&s, &e)) assert(e.type == INPUT_KEY);
+
+    /* A release and a later press both lost must end the old capture,
+     * while a button held throughout remains down. */
+    mouse(&s, MOUSE_RIGHT);
+    mouse(&s, MOUSE_LEFT | MOUSE_RIGHT);
+    mouse(&s, MOUSE_LEFT | MOUSE_RIGHT);
+    mouse(&s, 0);
+    mouse(&s, MOUSE_LEFT);
+    for (unsigned i = 3; i < INPUT_CAPACITY; ++i) input_key_byte(&s, KEY_B);
+    e = take(&s);
+    assert(e.type == INPUT_MOUSE && e.buttons == MOUSE_RIGHT && !e.dx && !e.wheel);
+    e = take(&s);
+    assert(e.type == INPUT_MOUSE && e.buttons == MOUSE_RIGHT && e.dx == 3);
+    assert(!take(&s).buttons);
+    assert(take(&s).buttons == MOUSE_LEFT);
+}
+
+static void test_switch_overflow(void) {
+    struct input_state s = {0};
+    assert(key(&s, KEY_LALT).mods == MOD_ALT);
+    assert(key(&s, KEY_TAB).mods == MOD_ALT);
+    input_key_byte(&s, 0xe0);
+    assert(key(&s, KEY_LALT).key == KEY_RALT);
+    input_key_byte(&s, KEY_LALT | 0x80);  /* right Alt still held */
+    input_key_byte(&s, 0xe0);
+    input_key_byte(&s, KEY_LALT | 0x80);
+    for (unsigned i = 0; i < INPUT_CAPACITY; ++i) input_key_byte(&s, KEY_A);
+    struct input_event e = take(&s);
+    assert(e.type == INPUT_KEY && e.key == KEY_RALT && !e.pressed && !e.mods);
+    assert(take(&s).key == KEY_A && s.dropped == 2);
+}
+
 int main(void) {
     test_keyboard();
     test_mouse();
     test_overflow();
-    puts("PASS input: set 1 keyboard, PS/2 packets, overflow");
+    test_capture_overflow();
+    test_switch_overflow();
+    puts("PASS input: set 1 keyboard, PS/2 packets, overflow and capture recovery");
     return 0;
 }

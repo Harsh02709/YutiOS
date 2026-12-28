@@ -80,7 +80,7 @@ def verify(iso):
             guest.key("alt-2")
             guest.move(90, 240)
             guest.type("run other\n")
-            guest.expect_text("elf-refusal", "Bundled programs: run hello, run duet or wc path")
+            guest.expect_text("elf-refusal", "Use run hello, run duet, wc path or letters path")
             assert "user ELF exited" not in guest.log()
             for count in range(1, 4):
                 guest.type("run hello\n")
@@ -121,6 +121,24 @@ def verify(iso):
             assert guest.log().count("user ELF exited") == 7
             assert "full.txt" not in guest.log() and "one two three" not in guest.log()
             print("PASS seven ELF launches, refusal, empty and full wc inputs, isolation and shell return")
+            guest.type("letters /docs\n")
+            guest.expect_text("pipe-directory", "letters: is a directory", region=last)
+            guest.type("letters nowhere\n")
+            guest.expect_text("pipe-missing", "letters: not found", region=last)
+            assert "pipe: waits=" not in guest.log()
+            for n, (path, expected) in enumerate((
+                ("sample.txt", "11 letters, 7 distinct, top e (3)"),
+                ("full.txt", "2048 letters, 2 distinct, top a (1024)"),
+                ("blank", "0 letters, 0 distinct"),
+                ("full.txt", "2048 letters, 2 distinct, top a (1024)"),
+            ), 1):
+                guest.type(f"letters {path}\n")
+                guest.wait("pipe: waits=", n)
+                guest.expect_text(f"pipe-{n}", expected, region=last)
+            waits = re.findall(r"pipe: waits=(\d+) frames recovered", guest.log())
+            assert len(waits) == 4 and int(waits[1]) > 0 and int(waits[3]) > 0, waits
+            assert "full.txt" not in guest.log() and "one two three" not in guest.log()
+            print("PASS paired ELFs, pipe blocking, EOF, repeated full input and shell return")
             sample_duet(guest, debugger, before[2])
             guest.type("run hello\n")
             guest.wait("user ELF exited, frames recovered", 8)

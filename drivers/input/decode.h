@@ -13,6 +13,11 @@ struct input_state {
     uint8_t packet[4];
     unsigned packet_used;
     bool wheel_enabled;
+    /* Button state at the ring head, plus presses lost to overflow. */
+    unsigned buttons, suppressed;
+    bool release_pending;
+    unsigned release_mods;
+    struct input_event alt_release; /* final Alt break lost during switching */
     struct input_event queue[INPUT_CAPACITY];
     unsigned head, count;
     uint64_t dropped;

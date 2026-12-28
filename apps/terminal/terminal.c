@@ -23,6 +23,7 @@ static const struct command commands[] = {
     {"touch", "path", 1, 1},
     {"cat", "path", 1, 1},
     {"wc", "path", 1, 1},
+    {"letters", "path", 1, 1},
     {"write", "path text ...", 2, MAX_ARGS},
     {"append", "path text ...", 2, MAX_ARGS},
     {"rm", "path", 1, 1},

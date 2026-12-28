@@ -26,7 +26,7 @@ $(error MODE must be release or debug)
 endif
 CSRC := $(wildcard kernel/*.c kernel/scheduler/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c graphics/*.c desktop/*.c filesystem/*.c apps/*/*.c)
 ASM := $(wildcard arch/x86_64/*.asm arch/x86_64/assembly/*.asm)
-USER_APPS := hello wc duet
+USER_APPS := hello wc duet fold letters
 USER_OBJECTS := $(USER_APPS:%=$(OUT)/user/%.o)
 USER_ELFS := $(USER_APPS:%=$(OUT)/%.elf)
 USER_IMAGES := $(USER_APPS:%=$(OUT)/%-image.o)
@@ -86,7 +86,9 @@ RESOLUTIONS := 800x600 1024x768 1920x1080
 TEST_ISOS := $(addprefix $(OUT)/yuti-,$(addsuffix .iso,$(RESOLUTIONS)))
 $(TEST_ISOS): $(OUT)/yuti-%.iso: $(ISO_INPUTS)
 	OBJCOPY=$(CROSS)objcopy sh scripts/iso.sh $(ELF) $@ $*
-.PHONY: test-snap test-paint
+.PHONY: test-snap test-paint test-keyboard
+test-keyboard: $(ISO) $(OUT)/yuti-800x600.iso
+	python3 tests/keyboard.py $^
 test-snap: $(ISO) $(OUT)/yuti-800x600.iso
 	python3 tests/snap.py $^
 test-paint: $(ISO) $(OUT)/yuti-800x600.iso
@@ -130,7 +132,7 @@ test-exceptions: iso
 # guest and some use the same default serial log.
 .PHONY: verify
 verify: iso test-unit
-	@set -e; for suite in test-boot test-uefi test-splash test-privilege test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint test-calculator; do \
+	@set -e; for suite in test-boot test-uefi test-splash test-privilege test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint test-calculator test-keyboard; do \
 		$(MAKE) --no-print-directory $$suite; \
 	done
 
@@ -154,7 +156,8 @@ $(OUT)/unit/elf: tests/unit/elf.c kernel/elf.c $(USER_IMAGES) include/yuti/elf.h
 build/unit/motion: tests/unit/motion.c desktop/motion.h include/yuti/platform.h
 build/unit/activity: tests/unit/activity.c desktop/activity.h include/yuti/platform.h
 build/unit/preferences: tests/unit/preferences.c apps/system/preferences.c apps/system/preferences.h $(SNAPSHOT)
-UNIT_SUITES := preferences activity motion probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
+build/unit/pipe: tests/unit/pipe.c kernel/pipe.c include/yuti/pipe.h
+UNIT_SUITES := pipe preferences activity motion probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
 test-unit: $(OUT)/unit/elf $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)
@@ -178,7 +181,7 @@ clean:
 	rm -rf build
 -include $(OBJ:.o=.d) $(USER_OBJECTS:.o=.d)
 
-build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/paint/paint.c graphics/image.c apps/dialog.h $(STORAGE) tests/unit/no_disk.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
+build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/paint/paint.c graphics/image.c apps/dialog.h include/yuti/user.h $(STORAGE) tests/unit/no_disk.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
 build/unit/graphics: tests/unit/graphics.c tests/unit/compositor.c desktop/compositor.c desktop/shell.h graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine
 	@mkdir -p $(@D)
 	cc -std=c17 $(WARN) -fno-builtin -Iinclude -I$(LIMINE) -O2 -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@

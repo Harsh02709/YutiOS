@@ -16,10 +16,10 @@ __attribute__((section(".text.start"))) _Noreturn void _start(void) {
         in_word = !space;
     }
     print_number(lines);
-    print(" lines, ");
+    print(lines == 1 ? " line, " : " lines, ");
     print_number(words);
-    print(" words, ");
+    print(words == 1 ? " word, " : " words, ");
     print_number(bytes);
-    print(" bytes");
+    print(bytes == 1 ? " byte" : " bytes");
     terminate(0);
 }

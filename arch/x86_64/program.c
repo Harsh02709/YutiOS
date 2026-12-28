@@ -5,18 +5,20 @@
 #include <yuti/memory.h>
 #include <yuti/paging.h>
 #include <yuti/platform.h>
+#include <yuti/pipe.h>
 #include <yuti/user.h>
 
 /* A synchronous group of trusted, integer-only ELFs on one CPU. The only
  * preemption point is IRQ0 from CPL 3. No kernel worker can change stacks
  * in this path. Each task owns its lower half, saved GPRs and iret frame. */
-enum result { RUNNING, EXITED, FAULT, TIMEOUT };
+enum result { RUNNING, WAITING, EXITED, FAULT, TIMEOUT };
 enum { ENTRY_PAGES = 8 };
 struct launch {
     struct elf_image image;
     const char *input;
     size_t length;
 };
+struct metrics { unsigned switches, waits; };
 struct outcome {
     enum result result;
     unsigned slices;
@@ -31,8 +33,9 @@ struct task {
     size_t length;
 };
 static struct {
-    bool active;
-    unsigned count, current, budget, switches;
+    bool active, piped;
+    unsigned count, current, budget, switches, waits;
+    struct byte_pipe pipe;
     uintptr_t entry_top;
     struct task tasks[VM_PROBE_LIMIT];
 } group;
@@ -47,20 +50,41 @@ static bool resumable(const struct interrupt_frame *f) {
            f->rsp >= VM_PROBE_STACK_TOP-PAGE_SIZE && f->rsp <= VM_PROBE_STACK_TOP;
 }
 
+/* The only pipe is private to a pair. Task 0 sends, task 1 receives.
+ * No user pointer or saved frame is shared with the other address space.
+ * A blocked call has already advanced past INT. Finish it in the saved
+ * frame before making the task runnable, including on a peer failure. */
+static int transfer(unsigned i, uint64_t arg, bool closed) {
+    return i == 0 ? pipe_send(&group.pipe,arg,closed) : pipe_receive(&group.pipe,closed);
+}
+
+static void wake_peer(bool closed) {
+    if (!group.piped) return;
+    unsigned other = 1-group.current;
+    struct task *peer = &group.tasks[other];
+    if (peer->report.result != WAITING) return;
+    int result = transfer(other,peer->frame.rdi,closed);
+    if (result == PIPE_WAIT) panic("pipe wake without progress");
+    peer->frame.rax = (uint64_t)result;
+    peer->report.result = RUNNING;
+}
+
 /* IRQ0 has already been acknowledged. The common vector epilogue restores
  * the replacement frame and executes iretq. All saved frames originate
  * here or in the ring 0 initializer below, never in user memory. */
 static void schedule(struct interrupt_frame *f, enum result state) {
     struct task *prev = &group.tasks[group.current];
     prev->report.result = state;
+    if (state != RUNNING && state != WAITING) wake_peer(true);
     for (unsigned offset = 1; offset <= group.count; ++offset) {
         unsigned i = (group.current + offset) % group.count;
         struct task *next = &group.tasks[i];
         if (next->report.result != RUNNING) continue;
         if (i == group.current) return;
-        if (state == RUNNING) {
+        if (state == RUNNING || state == WAITING) {
             prev->frame = *f;
-            ++group.switches;
+            if (state == WAITING) ++group.waits;
+            else ++group.switches;
         }
         group.current = i;
         *f = next->frame;
@@ -69,6 +93,7 @@ static void schedule(struct interrupt_frame *f, enum result state) {
         __asm__ volatile("mov %0, %%cr3" :: "r"(next->root) : "memory");
         return;
     }
+    if (state == WAITING) panic("pipe has no runnable peer");
     group.active = false;
     probe_leave();
 }
@@ -106,6 +131,24 @@ bool program_trap(struct interrupt_frame *f) {
     case USER_READ_BYTE:
         f->rax = f->rdi < task->length ? task->input[f->rdi] : UINT64_MAX;
         break;
+    case USER_SEND:
+    case USER_RECEIVE: {
+        if (!group.piped || (f->rax == USER_SEND) != (group.current == 0)) {
+            f->rax = UINT64_MAX;
+            break;
+        }
+        enum result peer = group.tasks[1-group.current].report.result;
+        int result = transfer(group.current,f->rdi,peer != RUNNING && peer != WAITING);
+        if (result == PIPE_WAIT) {
+            /* A full FIFO cannot have a waiting reader and an empty FIFO
+             * cannot have a waiting writer. There is always a runnable peer. */
+            schedule(f,WAITING);
+        } else {
+            f->rax = (uint64_t)result;
+            if (result != PIPE_END) wake_peer(false);
+        }
+        break;
+    }
     case USER_EXIT:
         schedule(f,f->rdi == 0 ? EXITED : FAULT);
         break;
@@ -128,7 +171,8 @@ bool program_trap(struct interrupt_frame *f) {
  * without running any task. The group owns one guarded interrupt stack,
  * never switched while a kernel continuation is suspended on it. */
 static bool run(const struct launch *jobs, unsigned count, unsigned budget,
-                struct outcome *reports, unsigned *switches) {
+                struct outcome *reports, struct metrics *stats, bool piped) {
+    if (piped && count != 2) return false;
     if (group.active || !count || count > VM_PROBE_LIMIT || !budget) return false;
     for (unsigned i = 0; i < count; ++i)
         if (jobs[i].length > USER_INPUT_MAX || (jobs[i].length && !jobs[i].input))
@@ -136,6 +180,7 @@ static bool run(const struct launch *jobs, unsigned count, unsigned budget,
     size_t free = memory_stats().free_pages;
     void *stack = vm_alloc(ENTRY_PAGES);
     if (!stack) return false;
+    group.piped = piped;
     group.budget = budget;
     group.entry_top = (uintptr_t)stack + ENTRY_PAGES*PAGE_SIZE;
     for (unsigned i = 0; i < count; ++i) {
@@ -160,7 +205,7 @@ static bool run(const struct launch *jobs, unsigned count, unsigned budget,
         user_entry_stack(0);
         if (group.active) panic("user group still active");
         for (unsigned i = 0; i < count; ++i) reports[i] = group.tasks[i].report;
-        if (switches) *switches = group.switches;
+        if (stats) *stats = (struct metrics){group.switches,group.waits};
     }
     /* probe_leave restored the boot CR3. Erase inputs, saved registers,
      * outputs and all private pages before allowing another launch. */
@@ -177,13 +222,32 @@ extern const uint8_t _binary_hello_elf_start[], _binary_hello_elf_end[];
 extern const uint8_t _binary_wc_elf_start[], _binary_wc_elf_end[];
 extern const uint8_t _binary_duet_elf_start[], _binary_duet_elf_end[];
 
+extern const uint8_t _binary_fold_elf_start[], _binary_fold_elf_end[];
+extern const uint8_t _binary_letters_elf_start[], _binary_letters_elf_end[];
+
+const char *user_letters(const char *input, size_t length) {
+    static struct outcome reports[2];
+    struct launch jobs[2] = {{.input=input,.length=length}};
+    size_t fold_size = (uintptr_t)_binary_fold_elf_end - (uintptr_t)_binary_fold_elf_start;
+    size_t letters_size = (uintptr_t)_binary_letters_elf_end - (uintptr_t)_binary_letters_elf_start;
+    if (!elf_load(_binary_fold_elf_start,fold_size,&jobs[0].image) ||
+        !elf_load(_binary_letters_elf_start,letters_size,&jobs[1].image))
+        return "Invalid bundled ELF";
+    struct metrics stats;
+    if (!run(jobs,2,TICKS_PER_SECOND,reports,&stats,true)) return "Program resources unavailable";
+    klog("DEBUG","pipe: waits=%u frames recovered",stats.waits);
+    if (reports[0].result == TIMEOUT || reports[1].result == TIMEOUT) return "Pipeline timed out";
+    if (reports[0].result != EXITED || reports[1].result != EXITED) return "Pipeline failed";
+    return reports[1].output;
+}
+
 static const char *launch_elf(const uint8_t *start, const uint8_t *end,
                               const char *input, size_t length) {
     static struct outcome report;
     struct launch job = {.input=input, .length=length};
     if (!elf_load(start,(uintptr_t)end-(uintptr_t)start,&job.image))
         return "Invalid bundled ELF";
-    if (!run(&job,1,TICKS_PER_SECOND,&report,NULL)) return "Program resources unavailable";
+    if (!run(&job,1,TICKS_PER_SECOND,&report,NULL,false)) return "Program resources unavailable";
     if (report.result == EXITED) {
         klog("DEBUG","user ELF exited, frames recovered");
         return report.output;
@@ -206,33 +270,43 @@ const char *user_duet(void) {
     if (!elf_load(_binary_duet_elf_start,size,&image)) return "Invalid bundled ELF";
     struct launch jobs[] = {{image,"A",1},{image,"B",1}};
     struct outcome reports[2];
-    unsigned switches;
-    if (!run(jobs,2,TICKS_PER_SECOND,reports,&switches)) return "Program resources unavailable";
+    struct metrics stats;
+    if (!run(jobs,2,TICKS_PER_SECOND,reports,&stats,false)) return "Program resources unavailable";
     for (unsigned i = 0; i < 2; ++i) {
         if (reports[i].result == TIMEOUT) return "Duet timed out";
         if (reports[i].result != EXITED || strcmp(reports[i].output,jobs[i].input))
             return "Duet task failed";
     }
     unsigned a = reports[0].slices, b = reports[1].slices;
-    klog("DEBUG","duet: PIT switches=%u slices=%u/%u frames recovered",switches,a,b);
+    klog("DEBUG","duet: PIT switches=%u slices=%u/%u frames recovered",stats.switches,a,b);
     format(message,sizeof message,"Duet %s%s   /   Ring 3   /   PIT switches %u   /   Slices %u + %u",
-           reports[0].output,reports[1].output,switches,a,b);
+           reports[0].output,reports[1].output,stats.switches,a,b);
     return message;
 }
 
 void program_self_test(void) {
     static const uint8_t invalid[] = {0x0f,0x0b}; /* UD2 */
     static const uint8_t spin[] = {0xeb,0xfe};    /* JMP to self */
-    const struct launch jobs[] = {
+    struct launch jobs[] = {
         {.image={spin,sizeof spin,VM_PROBE_CODE}},
         {.image={invalid,sizeof invalid,VM_PROBE_CODE}}
     };
     struct outcome reports[2];
-    unsigned switches;
+    struct metrics stats;
     /* The first task is preempted. The peer faults. Resume the survivor
      * until its own PIT deadline and reclaim both address spaces. */
-    if (!run(jobs,2,2,reports,&switches) || !switches ||
+    if (!run(jobs,2,2,reports,&stats,false) || !stats.switches ||
         reports[0].result != TIMEOUT || reports[1].result != FAULT)
         panic("user program recovery failed");
     klog("INFO","user program fault and PIT timeout recovered after preemption");
+
+    /* Block a real ELF on an empty pipe while the producer consumes its
+     * budget. A closed write end must release the reader with EOF. */
+    size_t size = (uintptr_t)_binary_letters_elf_end - (uintptr_t)_binary_letters_elf_start;
+    if (!elf_load(_binary_letters_elf_start,size,&jobs[1].image) ||
+        !run(jobs,2,5,reports,&stats,true) || stats.waits != 1 ||
+        reports[0].result != TIMEOUT || reports[1].result != EXITED ||
+        strcmp(reports[1].output,"0 letters, 0 distinct"))
+        panic("pipe recovery failed");
+    klog("INFO","blocked pipe reader recovered EOF after writer timeout");
 }

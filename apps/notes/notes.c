@@ -1,6 +1,7 @@
 #include "apps/dialog.h"
 #include <yuti/clipboard.h>
 #include <yuti/home.h>
+#include <yuti/user.h>
 
 #define CELL 9
 #define LEADING 21
@@ -20,7 +21,7 @@ static char saved[FS_TEXT_MAX + 1];
 static char path[FS_PATH_MAX + 1], query[FS_PATH_MAX + 1];
 static bool dragging, reveal, at_wrap;
 static int first;
-static enum { EDIT, SAVE_AS, OVERWRITE, DISCARD, DISCARD_NEW, CLOSE_NOTE, FIND, MATCH, SUBSTITUTE } mode;
+static enum { EDIT, SAVE_AS, OVERWRITE, DISCARD, DISCARD_NEW, CLOSE_NOTE, FIND, MATCH, SUBSTITUTE, STATS } mode;
 static struct dialog dialog;
 static char needle[FS_PATH_MAX + 1], replace_hint[80];
 
@@ -245,8 +246,52 @@ static void replace_all(void)
     }
 }
 
+/* Launch once on explicit input. Never start a program from DRAW.
+ * Copy each bounded reply before launching the next job. */
+static char counts[USER_OUTPUT], frequency[USER_OUTPUT];
+
+static void statistics(void)
+{
+    bool selection = start() != end();
+    const char *text = doc->value + (selection ? start() : 0);
+    size_t length = selection ? (size_t)(end() - start()) : strlen(text);
+    format(counts, sizeof counts, "%s", user_wc(text, length));
+    format(frequency, sizeof frequency, "%s", user_letters(text, length));
+    mode = STATS;
+}
+
+static void show_statistics(struct ui_event e)
+{
+    int x = e.area.x + (e.area.w - 438) / 2;
+    int y = e.area.y + (e.area.h - 242) / 2;
+    struct rect done = {x + 329, y + 193, 89, 32};
+    if ((e.action == CLICK && inside(done, e.x, e.y)) ||
+        (e.action == KEY && !e.repeat &&
+         (e.key == KEY_ENTER || e.key == KEY_NUM_ENTER || e.key == KEY_ESC)))
+        mode = EDIT;
+    if (e.action != DRAW)
+        return;
+    shade(e.area, 0, 98);
+    round_box((struct rect){x-1, y-1, 440, 244}, 11, BORDER);
+    round_box((struct rect){x, y, 438, 242}, 10, PANEL);
+    text(x+20, y+16, BOLD, INK, start() == end() ? "Document statistics" : "Selection statistics");
+    text(x+374, y+17, SMALL, DIM, "Ctrl+I");
+    round_box((struct rect){x+20, y+46, 398, 131}, 7, BG);
+    text(x+34, y+59, SMALL, accent, "Text");
+    text(x+34, y+81, BODY, INK, counts);
+    line(x+34, y+110, x+402, y+110, PANEL);
+    text(x+34, y+122, SMALL, accent, "Letters   /   A to Z, ignoring case");
+    text(x+34, y+144, BODY, INK, frequency);
+    text(x+20, y+202, SMALL, MUTED, "Lines count newline characters.");
+    button(done, "Done", true);
+}
+
 static void modal(struct ui_event e)
 {
+    if (mode == STATS) {
+        show_statistics(e);
+        return;
+    }
     static const struct { const char *title, *hint, *action; } choices[] = {
         [SAVE_AS] = {"Save as", "Use a name in Home or an absolute path.", "Save"},
         [OVERWRITE] = {"Overwrite existing file?", "This will replace the current file contents.", "Replace"},
@@ -405,7 +450,8 @@ static void keyboard(struct ui_event e)
 {
     bool shift = (e.mods & MOD_SHIFT) != 0;
     if (e.mods & MOD_CTRL) {
-        shortcut(e.key, shift);
+        if (e.key == KEY_I && !e.repeat) statistics();
+        else shortcut(e.key, shift);
         return;
     }
     int a = start(), b = end();
@@ -445,6 +491,13 @@ static void toolbar(struct ui_event e)
         {"New", KEY_N, false}, {"Save", KEY_S, false}, {"Save as", KEY_S, true},
         {"Find", KEY_F, false}, {"Undo", KEY_Z, false}, {"Redo", KEY_Y, false}
     };
+    struct rect info = {e.area.x + e.area.w - 282, e.area.y + e.area.h - 30, 69, 26};
+    if (e.action == DRAW)
+        button(info, "Stats", false);
+    else if (e.action == CLICK && inside(info, e.x, e.y)) {
+        statistics();
+        return;
+    }
     int x = e.area.x + 14;
     for (size_t i = 0; i < sizeof buttons / sizeof *buttons; ++i) {
         enum key_code key = buttons[i].key;
@@ -495,7 +548,7 @@ static void draw(struct rect a, struct rect page)
            doc->caret - line_start + 1, strlen(doc->value));
     text(a.x + a.w - 15 - measure(SMALL, status), bottom - 24, SMALL, MUTED, status);
     const char *filename = *path ? path : "Untitled";
-    while (*filename && measure(SMALL, filename) > a.w - 260)
+    while (*filename && measure(SMALL, filename) > a.w - 326)
         ++filename;
     if (dirty())
         circle(a.x + 18, bottom - 17, 4, accent);
