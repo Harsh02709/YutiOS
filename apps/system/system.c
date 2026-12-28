@@ -1,5 +1,6 @@
 #include "desktop/shell.h"
 #include "desktop/activity.h"
+#include "preferences.h"
 #include <yuti/fs.h>
 #include <yuti/home.h>
 #include <yuti/memory.h>
@@ -126,7 +127,7 @@ static void storage_view(struct ui_event e) {
     bool enabled = home_writable() && (fs_home_dirty() || !home_generation() ||
                                        home_state() == HOME_RECOVERED);
     if (enabled && ((e.action == CLICK && inside(save, e.x, e.y)) ||
-                    (e.action == KEY && e.key == KEY_S && (e.mods & MOD_CTRL)))) {
+                    (e.action == KEY && !e.repeat && e.key == KEY_S && (e.mods & MOD_CTRL)))) {
         home_save();
         notify(home_message());
     }
@@ -182,6 +183,36 @@ static void storage_view(struct ui_event e) {
     }
 }
 
+static const uint32_t colors[ACCENTS] = {0xffb36b,0xf09d8b,0xadd5b6,0xc5b9ed};
+
+void restore_preferences(bool startup) {
+    struct preferences value;
+    const char *error = preferences_load(&value);
+    if (error) {
+        if (!startup) notify(error);
+        return;
+    }
+    accent = colors[value.color];
+    big_pointer = value.large;
+    sensitivity = (int)value.speed;
+    clock_24 = value.clock24;
+    dock_motion = value.motion;
+    if (!startup) notify("Loaded Yuti.prefs from Home");
+}
+
+static void store_preferences(void) {
+    unsigned i = 0;
+    while (i < ACCENTS && colors[i] != accent) ++i;
+    struct preferences value = {
+        .color = i, .large = big_pointer, .speed = (unsigned)sensitivity,
+        .clock24 = clock_24, .motion = dock_motion
+    };
+    const char *error = preferences_save(&value);
+    if (error) notify(error);
+    else notify(home_writable() ? "Saved in Home. Take a snapshot to keep settings." :
+                                  "Saved Yuti.prefs in RAM until restart.");
+}
+
 bool settings_ui(struct ui_event e) {
     if (e.action == CLOSE) {
         storage = false;
@@ -199,17 +230,30 @@ bool settings_ui(struct ui_event e) {
         storage_view(e);
         return true;
     }
-    static const uint32_t colors[] = {0xffb36b,0xf09d8b,0xadd5b6,0xc5b9ed};
     static const char *names[] = {"Accent", "Large pointer", "Mouse speed", "Clock", "Dock motion"};
     const char *choices[] = {"", big_pointer ? "On" : "Off",
                              sensitivity == 1 ? "1x" : "2x", clock_24 ? "24 hours" : "12 hours",
                              dock_motion ? "On" : "Off"};
     struct rect b = e.area;
     struct rect about = {toggle.x-98,toggle.y,88,34};
+    struct rect save = {b.x+b.w-126,b.y+b.h-46,102,32};
+    struct rect load = {save.x-80,save.y,72,32};
+    bool shortcut = e.action == KEY && (e.mods & MOD_CTRL) && !e.repeat;
+    if ((e.action == CLICK && inside(save,e.x,e.y)) || (shortcut && e.key == KEY_S)) {
+        store_preferences();
+        return true;
+    }
+    if ((e.action == CLICK && inside(load,e.x,e.y)) || (shortcut && e.key == KEY_O)) {
+        restore_preferences(false);
+        return true;
+    }
     if (e.action == DRAW) {
         text(b.x+24,b.y+22,LARGE,INK,"Preferences");
         button(about,"System",false);
-        text(b.x+24,b.y+b.h-33,SMALL,MUTED,"Preferences reset when you restart.");
+        text(b.x+24,save.y+9,SMALL,MUTED,home_writable() ?
+             "Save, then snapshot to keep." : "Home is in RAM until restart.");
+        button(load,"Load",false);
+        button(save,"Save preset",false);
     }
     if (e.action == CLICK && inside(about,e.x,e.y)) {
         launch(SYSTEM);
@@ -219,7 +263,7 @@ bool settings_ui(struct ui_event e) {
         int y = b.y+66+i*46;
         if (e.action == DRAW) text(b.x+24,y+9,BODY,INK,names[i]);
         if (!i) {
-            for (int j=0; j<4; j++) {
+            for (int j=0; j<ACCENTS; j++) {
                 int cx = b.x+b.w-164+38*j;
                 if (e.action == DRAW) {
                     if (accent == colors[j]) circle(cx,y+16,15,INK);

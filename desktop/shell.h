@@ -19,6 +19,7 @@ extern int pointer_x, pointer_y, sensitivity;
 extern bool pointer_down, menu_open, clock_24, big_pointer;
 enum app focused(void);
 void open_tasks(void);
+void restore_preferences(bool startup);
 void tasks_view(struct ui_event e);
 extern bool clock_open;
 struct rect clock_area(void);

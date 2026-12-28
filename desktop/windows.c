@@ -297,6 +297,7 @@ _Noreturn void desktop(void) {
     clipboard_clear();
     terminal_init();
     home_init();
+    restore_preferences(true);
     clock_start();
     if (home_state() != HOME_RAM && home_state() != HOME_RESTORED)
         notify(home_message());

@@ -1,0 +1,17 @@
+#ifndef YUTI_PREFERENCES_H
+#define YUTI_PREFERENCES_H
+
+#include <stdbool.h>
+
+enum { ACCENTS = 4 };
+struct preferences {
+    unsigned color, speed;
+    bool large, clock24, motion;
+};
+
+/* NULL on success. A failed read leaves every setting unchanged.
+ * Saving updates a RAM file. Only the existing snapshot action writes disk. */
+const char *preferences_load(struct preferences *out);
+const char *preferences_save(const struct preferences *value);
+
+#endif

@@ -62,17 +62,41 @@ def save_and_reboot(iso, image):
         d.click(375, 430)  # Files > Storage
         d.wait("focus Settings")
         d.expect_text("storage-ready", "Home storage", 4)
+        d.key("esc")
+        d.expect_text("preset-ready", "Save preset", 1)
+        d.click(830, 288)  # Sage
+        d.click(830, 426)  # 12-hour clock
+        d.click(830, 472)  # Dock motion off
+        d.click(842, 530)  # Save preset to RAM
+        d.move(1070, 565)
+        d.expect_text("preset-saved", "Saved in Home.", 0)
+        d.click(830, 426)
+        d.move(1070, 565)
+        d.expect_text("preset-changed", "24 hours", 1)
+        d.key("ctrl-o")
+        d.expect_text("preset-reloaded", "12 hours", 1)
+        d.click(837, 240)
+        d.expect_text("storage-preset", "Home storage", 4)
         assert not any(image.read_bytes()), "RAM save unexpectedly wrote the disk"
         d.click(817, 516)  # Save snapshot
         d.wait("Home: saved")
         d.move(1070, 565)
-        d.expect_text("storage-saved", "Snapshot #1", 1, channel="R")
+        d.expect_text("storage-saved", "Snapshot #1", 1, channel="G")
         d.key("alt-2")
         d.type("disk\nwrite /temp/skip transient835\n")
         # Only the explicit snapshot should survive, even for files in Home.
         d.type("write draft/entry.txt unsaved172\nreboot\n")
         d.wait_reboot()
         d.wait("Home: restored")
+        d.key("alt-7")
+        d.move(1070, 565)
+        d.expect_text("preset-restored", "12 hours", 1)
+        restored = d.expect_text("preset-restored", "Off", 1, region=(748,427,875,466))
+        assert restored.getpixel((804,262)) == (173,213,182)
+        # The selected color has an ivory halo outside its swatch.
+        assert restored.getpixel((818,262)) == (245,242,236)
+        d.key("alt-f4")
+        d.wait("close Settings")
         find_note(d, "sundial487", "restored")
 
         d.key("alt-2")
@@ -95,6 +119,10 @@ def save_and_reboot(iso, image):
         assert zlib.crc32(payload) == int.from_bytes(header[20:24], "little")
     assert b"sundial487" in data[:SLOT] and b"lantern239" in data[SLOT:]
     assert b"transient835" not in data and b"unsaved172" not in data
+    preset = (b"Yuti preferences v1\naccent=sage\nlarge_pointer=off\n"
+              b"mouse_speed=1\nclock_24=off\ndock_motion=off\n")
+    assert preset in data[:SLOT] and preset in data[SLOT:]
+    print("PASS explicit preset, RAM-only save, reload, snapshot, reboot and restored controls")
     print("PASS explicit Home snapshots, two reboots, offline Search and Notes", flush=True)
 
 

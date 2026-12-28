@@ -153,7 +153,8 @@ $(OUT)/unit/elf: tests/unit/elf.c kernel/elf.c $(USER_IMAGES) include/yuti/elf.h
 	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@
 build/unit/motion: tests/unit/motion.c desktop/motion.h include/yuti/platform.h
 build/unit/activity: tests/unit/activity.c desktop/activity.h include/yuti/platform.h
-UNIT_SUITES := activity motion probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
+build/unit/preferences: tests/unit/preferences.c apps/system/preferences.c apps/system/preferences.h $(SNAPSHOT)
+UNIT_SUITES := preferences activity motion probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
 test-unit: $(OUT)/unit/elf $(addprefix build/unit/,$(UNIT_SUITES))
 	@set -e; for t in $^; do $$t; done
 build/unit/snapshot: tests/unit/snapshot.c $(SNAPSHOT)
