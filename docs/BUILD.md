@@ -61,6 +61,8 @@ cat REVISION
 ```
 
 Follow [the boot instructions](#try-a-prebuilt-iso) or open
-`QUICKSTART.txt` in the kit. The kit is unsigned and stays local.
+`QUICKSTART.txt` in the kit. The kit is unsigned. The local command does
+not upload files. On `main`, the release job also attaches its verified
+kit to the workflow run for 14 days. Sign in to GitHub to download it.
 Run `make -j4 verify` and `make -j4 MODE=release verify` before
 treating a kit as a candidate.

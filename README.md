@@ -1,14 +1,36 @@
 # Yuti OS v0.1
 
-An x86-64 operating system built by Harsh with AI assistance. A C17 kernel
-boots through Limine, handles interrupts, draws every window into a
-framebuffer and runs eight desktop apps. **The target is an offline QEMU PC.**
+Yuti OS boots its own x86-64 kernel and graphical desktop from a live ISO.
+The C17 kernel handles interrupts, draws windows into a framebuffer and
+runs eight desktop apps. It uses Limine to boot and needs no Linux kernel,
+Linux installation or guest disk.
 
 [Boot the kit](docs/QUICKSTART.txt) · [Desktop tour](docs/DEMO.md) ·
 [Architecture](docs/ARCHITECTURE.md) · [Test evidence](TEST_RESULTS.md) ·
 [Limits](KNOWN_BUGS.md)
 
 ![The Yuti launcher over a pencil sketch of a lake and an eclipse, captured in QEMU](docs/screenshots/desktop.png)
+
+## Run in a VM
+
+Use **QEMU** with an x86-64 PC, one CPU, 256 MiB RAM and standard VGA.
+Mount the ISO as a virtual CD and boot from it. SeaBIOS and OVMF with
+Secure Boot disabled are the tested firmware options. Other hypervisors
+are unverified.
+
+Download **YUTI-OS-v0.1-QEMU-kit** from the artifacts of a successful
+[main build](https://github.com/Harsh02709/YutiOS/actions/workflows/verify.yml?query=branch%3Amain)
+while available, or [build from source](#build-and-run). Extract the kit
+and follow [QUICKSTART.txt](docs/QUICKSTART.txt) to check its hashes.
+From the extracted directory run
+
+```sh
+qemu-system-x86_64 -machine pc -accel tcg -smp 1 -m 256M -vga std -nic none -boot d -cdrom YUTI-OS-v0.1.iso -serial stdio
+```
+
+The guest runs offline. Files are lost when the VM restarts unless you
+use a dedicated [Home snapshot disk](docs/STORAGE.md). Keep physical disks
+disconnected.
 
 ## Follow one file through the OS
 
@@ -35,11 +57,10 @@ traces the path from a keyboard interrupt to a search result.
 ## Build and run
 
 Use [Ubuntu or WSL2 prerequisites](docs/BUILD.md) or the
-[rootless Debian instructions](docs/CLOUD.md). Development lives on
-[`finals`](https://github.com/Harsh02709/YutiOS/tree/finals).
+[rootless Debian instructions](docs/CLOUD.md).
 
 ```sh
-git clone --branch finals https://github.com/Harsh02709/YutiOS.git
+git clone https://github.com/Harsh02709/YutiOS.git
 cd YutiOS
 make setup
 make -j4
@@ -47,9 +68,7 @@ make test
 make run
 ```
 
-`make run` opens a graphical VM. The default guest keeps files in RAM
-until restart. For optional persistence use [Home snapshots](docs/STORAGE.md)
-on a dedicated 2 MiB virtual disk. Keep physical disks disconnected.
+`make run` starts the graphical VM with the ISO you built.
 
 | To reproduce | Command |
 |---|---|
@@ -122,8 +141,7 @@ physical machines. See the [security boundaries](docs/SECURITY.md).
 [Interview guide](docs/INTERVIEW_GUIDE.md) · [Change log](CHANGELOG.md) ·
 [Checkpoint](checkpoints/LATEST.md)
 
-Harsh created and leads Yuti OS. Implementation, testing, documentation and
-the sketched illustration were developed with AI assistance. Limine v8.7.0
+Harsh leads Yuti OS. Limine v8.7.0
 provides the bootloader and protocol header. Its license ships in the ISO.
 [DejaVu](assets/DejaVu-LICENSE.txt) supplies glyph shapes. QEMU, GNU binutils,
 GCC, NASM, Python, Pillow and xorriso are host tools.

@@ -1,9 +1,7 @@
 # Extending Yuti OS
 
-Start with [AGENTS.md](../AGENTS.md), [the directive](../MASTER_PLAN.md)
-and [the latest checkpoint](../checkpoints/LATEST.md). Inspect local work,
-fetch `origin/finals` and compare commits before integrating. Preserve other
-developers' changes. Use the existing checkout and one integration writer.
+Read the [architecture overview](ARCHITECTURE.md) and the
+[latest checkpoint](../checkpoints/LATEST.md) for the verified scope.
 Follow [Build](BUILD.md) or [Cloud](CLOUD.md) from the repository root.
 
 ## Add a native app
@@ -49,7 +47,7 @@ with interrupts disabled or while holding a critical section. Return from
 the worker to let the scheduler reclaim its stack after switching away.
 Use **Ctrl+Shift+Esc**, then **W**, to inspect live worker IDs and switches.
 
-## Verify and hand off
+## Verify changes
 
 Add host assertions in `tests/unit/` and register the target in `UNIT_SUITES`
 in the Makefile. For guest behavior use [Desktop](../tests/desktop.py) to
@@ -63,7 +61,6 @@ make -j4 MODE=release verify
 ```
 
 Inspect actual logs and captures in `build/debug/` and `build/release/`.
-See [Testing](TESTING.md) for focused checks. Commit the tested code first,
-then record its hash, evidence, limitations and next task. Fetch and
-inspect changes before pushing directly to `finals`. Compare local HEAD
-with `git ls-remote origin refs/heads/finals` after the push.
+See [Testing](TESTING.md) for focused checks and the
+[desktop acceptance checklist](ACCEPTANCE.md) for the end-to-end workflow.
+Record the tested revision, evidence and known limitations.

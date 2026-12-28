@@ -1,6 +1,6 @@
 # Rootless builds on the Debian cloud image
 
-Use the existing YutiOS checkout on `finals`. The following commands run
+Use a YutiOS checkout on `main`. The following commands run
 from the repository root on the x86-64 Debian 13 cloud image.
 
 ```sh

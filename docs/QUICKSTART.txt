@@ -1,9 +1,12 @@
 Yuti OS v0.1 | Local QEMU kit
 =============================
 
-Use a Linux host with graphical x86 QEMU installed. This guest runs
-offline from a virtual CD. Files live in RAM and vanish on restart.
-Keep physical disks and personal disk images disconnected from the VM.
+Yuti OS boots its own x86-64 kernel from a virtual CD. No guest Linux
+installation or hard drive is needed. These commands use a Linux host
+with graphical x86 QEMU installed. Use one CPU, 256 MiB RAM, standard
+VGA and SeaBIOS or OVMF with Secure Boot off. Keep physical disks and
+personal disk images disconnected. The guest runs offline. Files in
+RAM are lost on restart.
 
 Check the unsigned kit
 ----------------------

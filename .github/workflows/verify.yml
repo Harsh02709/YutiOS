@@ -1,7 +1,7 @@
 name: Verify Yuti OS
 on:
   push:
-    branches: [finals]
+    branches: [main, finals]
     paths-ignore:
       - '**/*.md'
       - 'docs/screenshots/**'
@@ -67,3 +67,11 @@ jobs:
         run: |
           export PATH="/usr/bin:$PATH"
           make package
+      - name: Attach the verified QEMU kit
+        if: matrix.mode == 'release' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: YUTI-OS-v0.1-QEMU-kit
+          path: build/packages/*/*
+          if-no-files-found: error
+          retention-days: 14

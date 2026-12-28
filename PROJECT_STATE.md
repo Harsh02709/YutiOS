@@ -1,4 +1,4 @@
-# Yuti OS v0.1 • finals
+# Yuti OS v0.1
 
 The desktop, visual refinements and local QEMU kit were tested together
 at [a901f63](https://github.com/Harsh02709/YutiOS/commit/a901f635911d37ae7e65731f69aa9ef3b368e88e).
@@ -44,9 +44,9 @@ third-party installation, kernel preemption, networking or hardware target.
 
 See [the checkpoint](checkpoints/LATEST.md), [Build](docs/BUILD.md),
 [Cloud](docs/CLOUD.md) and [Next task](NEXT_TASK.md). GitHub Actions
-checks both modes and the local QEMU kit on code pushes to finals.
+checks both modes and the local QEMU kit on code pushes to `main` and `finals`.
 
-All 26 steps of the §43 desktop workflow passed. Both verification
+All 26 steps of the [desktop workflow](docs/ACCEPTANCE.md) passed. Both verification
 jobs for a901f63 passed on [GitHub Actions](https://github.com/Harsh02709/YutiOS/actions/runs/52255642265).
 The release job also rebuilt the committed source twice and checked
 the ISO, source archive, revision and quick start. The kit is unsigned.

@@ -1,6 +1,6 @@
-# Shared v0.1 checkpoint • complete • finals • 2026-12-28
+# Yuti OS v0.1 verification • 2026-12-28
 
-The final tested source and local kit revision is
+The original desktop and local kit were tested at
 `a901f635911d37ae7e65731f69aa9ef3b368e88e`. The desktop polish
 from `141b374` and recording from `4eb9dd8` are included. The final
 guest checks account for firmware time on resets and GDB boots, and
@@ -9,7 +9,7 @@ production ISO is byte-identical to the 4eb9dd8 build.
 The completion commit changes documentation only.
 
 Both [verification jobs](https://github.com/Harsh02709/YutiOS/actions/runs/52255642265)
-passed, including the §43 desktop workflow. Local checks covered SeaBIOS,
+passed, including the [desktop workflow](../docs/ACCEPTANCE.md). Local checks covered SeaBIOS,
 OVMF, the graphical splash, ring 3 execution, the desktop tour and the
 kit boot instructions. Two independent local builds matched the release
 ISO. Its SHA-256 on Debian 13 was
@@ -23,9 +23,8 @@ kit is unsigned and local. The guest is offline and RAM-only by default.
 Desktop apps share kernel privilege and wait for bundled jobs. Exact
 1366×768 output remains firmware-dependent. See [limits](../KNOWN_BUGS.md).
 
-**Stop here for all four developers.** No milestone or handoff commit
-remains for this round. See [NEXT_TASK.md](../NEXT_TASK.md) only for
-reproduction or if Harsh explicitly reopens development.
+The `REVISION` file identifies the exact source in each kit. See
+[reproduction instructions and future work](../NEXT_TASK.md).
 
 ## Earlier evidence
 
@@ -43,5 +42,5 @@ was 0cdebd5831502e6780dc02014fa1604bae63bf1b. New work includes blocking
 pipes, Notes statistics, keyboard controls in Settings and lost input
 release recovery. Both normal ISOs were unchanged by the extra tests.
 See TEST_RESULTS.md for local verification, the QMP failure and reruns.
-All 26 steps of §43 are covered. Desktop apps still run in the kernel
+All 26 desktop steps are covered. Desktop apps still run in the kernel
 and wait on bundled jobs.

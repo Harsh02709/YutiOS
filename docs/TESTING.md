@@ -116,7 +116,7 @@ after each launch before shutdown. Keep Python assertions enabled.
 Use a short local TMPDIR for QEMU and GDB sockets.
 
 The [verification workflow](../.github/workflows/verify.yml) runs debug
-and release on separate Ubuntu 24.04 runners for code pushes to finals.
+and release on separate Ubuntu 24.04 runners for code pushes to `main` and `finals`.
 Each job serializes guests. Release also runs `make package`. The kit
 test repeats BIOS boot, OVMF, splash and privilege checks in an extracted
 tree. See [Build](BUILD.md#local-qemu-test-kit) for outputs and limits.

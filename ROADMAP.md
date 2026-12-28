@@ -1,16 +1,19 @@
-# Dependency order
+# Yuti OS development milestones
 
-The detailed backlog lives in [MASTER_PLAN.md](MASTER_PLAN.md). Within each
-row use the requirements in the cited sections. Recheck §43 end to end.
+The [feature matrix](FEATURE_MATRIX.md) identifies which checks cover each
+capability. The [desktop checklist](docs/ACCEPTANCE.md) defines the v0.1
+workflow.
 
-| Priority | Work | Sections |
-|---|---|---|
-| A | Reproducible build, Limine, kernel, serial, allocator, exceptions, IRQs, branded boot and boot tests | 12–15,18,38 |
-| B | Timer, keyboard, mouse, event delivery, RAM filesystem, shell | 16–17,26 |
-| C | Renderer, desktop, dock, windows, widgets and application lifecycle | 19–25 |
-| D | Offline search, calculator, explorer, notes, system information and settings | 27–32 |
-| E | Richer window operations, animations, advanced search/math, clipboard, persistent virtual disk and extra apps | 17,22–24,27–28,33 |
-| F | Scheduling, isolation, user mode, ELF applications, networking and other drivers | 34–37 |
-| G | Regression, measurement, accessibility, design review, learning, demo and release | 38–46 |
+| Area | Implemented in v0.1 |
+|---|---|
+| Boot and kernel | Limine, serial, allocator, exceptions, interrupts and boot tests |
+| Input and files | Timer, keyboard, mouse, events, RAM filesystem and shell |
+| Desktop | Renderer, dock, window management and application lifecycle |
+| Apps | Offline Search, Calculator, Files, Notes, System, Settings, Terminal and Paint |
+| Desktop tools | Snapping, clipboard, animation, clock and optional Home snapshots |
+| Scheduling | Cooperative kernel workers and five trusted user programs |
+| Verification | Host tests, BIOS and UEFI guests, desktop workflow and reproducible local kit |
 
-Security, tests, documentation and visual inspection accompany every phase.
+The [next systems milestone](NEXT_TASK.md#future-work) is keeping the desktop
+responsive while a bundled job runs. General application loading, networking
+and physical hardware support remain outside v0.1.

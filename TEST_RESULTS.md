@@ -24,7 +24,7 @@ registers, vectors and errors on two additional guests. Manual QMP screenshot
 review confirmed splash and sketch at 8211c2e and desktop, Terminal, Calculator,
 Files, Search, Notes, System and Settings at eaaa42b.
 
-The §43 steps 1–26 were exercised across these runs. QMP mouse launched
+The [desktop checks](docs/ACCEPTANCE.md) 1–26 were exercised across these runs. QMP mouse launched
 Terminal, keyboard executed sysinfo, memory and calc. Calculator evaluated
 2+3*4 to 14. Moved and resized Calculator, switched, minimized, restored,
 maximized and closed windows. Created draft/entry.txt with sundial487,
@@ -322,7 +322,7 @@ Each mode built its ISO and ran 21 host executables and 17 guest test
 targets. Release also passed `make package`, including the fourth
 checksum for QUICKSTART.txt.
 
-| §43 steps | Evidence at this revision |
+| [Desktop checks](docs/ACCEPTANCE.md) | Evidence at this revision |
 |---|---|
 | 1–3 | Fresh checkouts, pinned Limine, host build and ISO generation |
 | 4–7 | SeaBIOS, OVMF, serial initialization and GDB splash capture |
