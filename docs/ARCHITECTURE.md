@@ -31,6 +31,11 @@ a fixed table. A compact z-order list contains only visible windows. A close
 can be vetoed, for example by a dirty Notes document. The idle path checks
 the input queue with interrupts masked before STI and HLT.
 
+Alt+Tab copies the visible stack in front-to-back order, then appends
+minimized apps in dock order. Cycling changes only the highlighted tile.
+Releasing Alt, pressing Enter or clicking a tile uses the normal launch
+path to focus or restore the selection. Esc leaves the stack unchanged.
+
 The compositor draws in RGB into kernel RAM, clips app painting to its
 content rectangle and copies rows using the bootloader pitch. The native
 renderer reads coverage masks generated from DejaVu and vector dock symbols.
@@ -58,8 +63,10 @@ counts toward physical usage and no longer appears in the heap counters.
 
 After IRQ setup the desktop initializes RAM files and probes the optional
 QEMU ATA device. Loading and saving run on the same thread as the apps.
-Files and Notes keep using the RAM API. See [Home snapshots](STORAGE.md)
-for the disk format, validation, commit ordering and recovery rules.
+Settings reads `Yuti.prefs` through the RAM API after Home initialization.
+It checks the complete versioned text record in a temporary structure
+before applying any field. See [Home snapshots](STORAGE.md) for the
+preset workflow, disk format, commit ordering and recovery rules.
 
 ## Application services
 
@@ -72,6 +79,13 @@ The Task Manager view queries the window table on each event and reads
 the same physical allocator counters as System. It calls the normal
 launch and close paths. A close veto brings the app forward for the user
 to decide. No per-process scheduling or resource accounting exists yet.
+
+The desktop samples display transfers and PS/2 keyboard and mouse IRQ
+counts even while System is closed. It divides each change by elapsed
+PIT time, waiting at least one second between samples. System's Activity
+view plots the last 60 rates and each metric's peak over that history.
+The renderer counts nonempty clipped rectangles and their pixel areas.
+Several transfers can contribute to a single repaint.
 
 The QEMU PC power path checks the PIIX4 function at PCI 00:01.3 and reads
 the firmware-configured power I/O base. The PM1 control register is four

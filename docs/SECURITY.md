@@ -47,8 +47,10 @@ the standard interactive launcher. Use a trusted checkout and image.
 The launcher checks file ownership, links and size. The driver checks the
 virtual device identity. These checks reduce accidental writes. They cannot
 authenticate a disk. An explicit snapshot persists saved Home files in
-plaintext. Previous versions may survive deletion. CRC-32 checks accidental
-damage. See [Storage](STORAGE.md) before attempting recovery.
+plaintext. Any app with access to Home can change `Yuti.prefs`, which
+Settings reads at startup. The parser accepts only a fixed set of display
+and pointer options. Previous file versions may survive deletion. CRC-32
+checks accidental damage. See [Storage](STORAGE.md) before recovery.
 
 ## Diagnostics and sharing
 
