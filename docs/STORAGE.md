@@ -36,19 +36,22 @@ RAM volume. A change anywhere in Home marks the tree as pending.
 ## Keep desktop preferences
 
 1. Open Settings with Alt+7. Choose the accent, pointer size, mouse speed,
-   clock format and dock motion. **Save preset** (Ctrl+S on Preferences)
+   clock format, dock motion and wallpaper. **Save preset** (Ctrl+S)
    writes `/home/Harsh/Yuti.prefs` in RAM. **Load** (Ctrl+O) reapplies it.
 2. With `make run-home`, open **Storage** and choose **Save snapshot**
    (Ctrl+S on Storage). This saves the entire Home tree. Startup applies
    a valid preset after restoring Home. Without a snapshot, the previous
    on-disk version, if any, still applies on restart.
 
-The preset uses one ordinary, searchable file entry. The v1 reader requires
-fewer than 128 bytes, all five fields in order and a final newline.
+The preset uses one ordinary, searchable file entry. Eclipse uses the
+original five-field v1 format. Frost and Midnight use v2 with a sixth
+line, `paper=frost` or `paper=midnight`. Both formats require fewer than
+128 bytes, exact field order and a final newline. Loading a v1 file
+restores the original sketch, even after selecting a different finish.
 Settings only replaces a file matching the last preset loaded or saved
 this boot. If it has changed, load it first or rename it in Files. A folder
 at that path also needs renaming. Loading a missing or malformed file
-leaves all five settings unchanged. To restore defaults on the next boot,
+leaves all settings unchanged. To restore defaults on the next boot,
 rename the preset and take another snapshot.
 
 ## Failure and recovery

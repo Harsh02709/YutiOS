@@ -164,6 +164,29 @@ static void images(void) {
             changes += pixel(x, y) != pixel(x - 1, y);
     assert(changes > width * height / 5);
     uint32_t sample = pixel(width / 2, height / 2);
+    assert(current_wallpaper() == ECLIPSE);
+    size_t free_pages = memory_stats().free_pages;
+    uint32_t previous = sample;
+    for (int i=1; i<=PAPER_COUNT; ++i) {
+        enum paper_style style = i % PAPER_COUNT;
+        select_wallpaper(style);
+        assert(current_wallpaper() == style && memory_stats().free_pages == free_pages);
+        wallpaper(full);
+        present(full);
+        uint32_t now = pixel(width/2,height/2);
+        assert(now != previous);
+        previous = now;
+    }
+    assert(previous == sample);
+    select_wallpaper(PAPER_COUNT);
+    assert(current_wallpaper() == ECLIPSE);
+    fill(full, 0);
+    struct rect old = clip_to((struct rect){100,90,80,50});
+    wallpaper_preview((struct rect){94,85,128,72},MIDNIGHT);
+    restore_clip(old);
+    present(full);
+    assert(lit(full) == 80*50);
+    assert(pixel(100,90) && pixel(179,139));
     fill(full, 0xff00ff);
     wallpaper((struct rect){width / 2, height / 2, 1, 1});
     present(full);

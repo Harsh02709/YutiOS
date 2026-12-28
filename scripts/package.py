@@ -43,16 +43,20 @@ def package():
         if digest(image) != digest(second):
             raise SystemExit("ISO builds differ. No kit published.")
         # Run boot and privilege checks on the same bytes being delivered.
+        repo = image.parents[2]
         subprocess.run(["make", "-s", "-j1", "MODE=release", "test-boot", "test-uefi",
-                        "test-splash", "test-privilege"], cwd=image.parents[2], check=True)
+                        "test-splash", "test-privilege"], cwd=repo, check=True)
         media = kit / f"{NAME}.iso"
         shutil.copyfile(image, media)
         if digest(media) != digest(second):
             raise SystemExit("ISO changed during verification.")
         revision = kit / "REVISION"
         revision.write_text(commit + "\n")
+        guide = kit / "QUICKSTART.txt"
+        shutil.copyfile(repo / "docs" / guide.name, guide)
         hashes = kit / "SHA256SUMS"
-        hashes.write_text("".join(f"{digest(p)}  {p.name}\n" for p in (media, source, revision)))
+        files = (media, source, revision, guide)
+        hashes.write_text("".join(f"{digest(p)}  {p.name}\n" for p in files))
         subprocess.run(["sha256sum", "--check", hashes.name], cwd=kit, check=True)
         target = output / (commit[:12] + "-" + work.name)
         kit.rename(target)

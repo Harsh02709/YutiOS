@@ -19,8 +19,16 @@ def workflow(iso):
         d.key("ctrl-spc")
         d.wait("focus Search")
         d.move(1100, 420)
+        d.expect_text("search-empty", "Esc   Close", 0, threshold=92)
         d.type('"keyboard interrupts"')
-        d.expect_text("search-phrase", "2 results", 0, threshold=92, similarity=0.995)
+        first = d.expect_text("search-phrase", "2 results", 0, threshold=92, similarity=0.995)
+        # With the pointer outside Search, Preview and the accent bar
+        # must both follow the keyboard selection.
+        d.key("down")
+        second = d.expect_text("search-selected", "Preview", 1, region=(848,335,936,368))
+        amber = (255, 179, 107)
+        assert first.getpixel((334,284)) == second.getpixel((334,346)) == amber
+        assert second.getpixel((334,284)) != amber
         d.key("tab")
         d.expect_text("search-home", "first.txt", 2)
         d.expect_text("search-one", "1 result", 0, threshold=92, similarity=0.995)

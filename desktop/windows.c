@@ -140,8 +140,16 @@ void draw_window(enum app app, struct rect dirty) {
             line(x-5,y-5,x+5,y+5,INK);
             line(x-5,y+5,x+5,y-5,INK);
         } else if (i == 1) {
-            fill((struct rect){x-5,y-5,11,11},INK);
-            fill((struct rect){x-4,y-4,9,9},hovered(b) ? BORDER : PANEL);
+            uint32_t ground = hovered(b) ? BORDER : PANEL;
+            if (win.maximized) {
+                fill((struct rect){x-3,y-6,10,10},INK);
+                fill((struct rect){x-2,y-5,8,8},ground);
+                fill((struct rect){x-6,y-3,10,10},INK);
+                fill((struct rect){x-5,y-2,8,8},ground);
+            } else {
+                fill((struct rect){x-5,y-5,11,11},INK);
+                fill((struct rect){x-4,y-4,9,9},ground);
+            }
         } else line(x-5,y+3,x+5,y+3,INK);
     }
     struct rect client = intersection(body,dirty);

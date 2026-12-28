@@ -166,7 +166,7 @@ $(OUT)/unit/elf: tests/unit/elf.c kernel/elf.c $(USER_IMAGES) include/yuti/elf.h
 	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude -Wl,-z,noexecstack $(filter %.c %.o,$^) -o $@
 build/unit/motion: tests/unit/motion.c desktop/motion.h include/yuti/platform.h
 build/unit/activity: tests/unit/activity.c desktop/activity.h include/yuti/platform.h
-build/unit/preferences: tests/unit/preferences.c apps/system/preferences.c apps/system/preferences.h $(SNAPSHOT)
+build/unit/preferences: tests/unit/preferences.c apps/system/preferences.c apps/system/preferences.h include/yuti/graphics.h $(SNAPSHOT)
 build/unit/pipe: tests/unit/pipe.c kernel/pipe.c include/yuti/pipe.h
 UNIT_SUITES := pipe preferences activity motion probe paint snap scheduler time search clipboard snapshot storage files graphics memory runtime input terminal calc
 test-unit: $(OUT)/unit/elf $(addprefix build/unit/,$(UNIT_SUITES))

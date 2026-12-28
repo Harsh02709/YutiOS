@@ -2,10 +2,12 @@
 #define YUTI_PREFERENCES_H
 
 #include <stdbool.h>
+#include <yuti/graphics.h>
 
 enum { ACCENTS = 4 };
 struct preferences {
     unsigned color, speed;
+    enum paper_style paper;
     bool large, clock24, motion;
 };
 

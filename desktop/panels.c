@@ -91,9 +91,11 @@ static void bar(void) {
     int left = width-56-measure(SMALL,clock);
     text(left,11,SMALL,clock_open ? accent : INK,clock);
     if (alarm_pending()) circle(left-12,18,4,accent);
+    struct rect settings = {width-48,0,48,BAR};
+    if (hovered(settings)) fill(settings,RAISED);
     for (int i = 0; i < 2; i++) {
         int x = width-33, y = 14+i*8;
-        uint32_t c = pointer_x >= width-48 && pointer_y < BAR ? accent : INK;
+        uint32_t c = hovered(settings) ? accent : INK;
         line(x,y,x+16,y,c);
         circle(x+5+i*6,y,2,c);
     }
@@ -135,6 +137,24 @@ static void dock(void) {
     }
 }
 
+static void power_row(struct rect item, bool restart) {
+    int x = item.x+20, y = item.y+20;
+    uint32_t fg = restart ? INK : DANGER;
+    uint32_t bg = hovered(item) ? RAISED : BG;
+    circle(x,y,9,fg);
+    circle(x,y,7,bg);
+    if (restart) {
+        fill((struct rect){x+3,y-10,8,9},bg);
+        fill((struct rect){x+1,y-6,7,2},fg);
+        fill((struct rect){x+6,y-11,2,7},fg);
+        line(item.x+6,item.y-2,item.x+item.w-6,item.y-2,BORDER);
+    } else {
+        fill((struct rect){x-4,y-10,9,7},bg);
+        round_box((struct rect){x-1,y-11,3,11},1,fg);
+    }
+    text(item.x+47,item.y+12,BODY,fg,restart ? "Restart" : "Shut down");
+}
+
 void panels(void) {
     bar();
     dock();
@@ -149,10 +169,7 @@ void panels(void) {
                 icon(i,item.x+4,item.y+4,accent);
                 text(item.x+47,item.y+12,BODY,INK,apps[i].name);
                 text(item.x+167,item.y+13,SMALL,DIM,shortcut);
-            } else {
-                text(item.x+15,item.y+12,BODY,i == APP_COUNT ? INK : DANGER,
-                     i == APP_COUNT ? "Restart" : "Shut down");
-            }
+            } else power_row(item,i == APP_COUNT);
         }
     }
     if (clock_open) clock_panel((struct ui_event){.action=DRAW});

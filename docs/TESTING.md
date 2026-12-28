@@ -137,7 +137,8 @@ after release, and restoration of a minimized app by clicking its tile.
 
 - `make test-keyboard` boots 1280×720 and 800×600 guests. It checks a
   focus outline, named swatch, held Space, clock and motion changes,
-  Storage, System, whole-document and selection statistics, a subsequent
+  wallpaper switching and pixel restoration, Storage, System,
+  whole-document and selection statistics, a subsequent
   edit, undo and dirty close. The host Notes test checks that a redraw
   causes no extra launches.
 - `make test-unit` exercises FIFO capacity, wrap and endpoint closure.
@@ -152,3 +153,16 @@ after release, and restoration of a minimized app by clicking its tile.
   normal peer output and full frame recovery. A subsequent analysis of
   `aZz` must return three letters, two distinct and two occurrences of z.
   The diagnostic has its own logs and does not ship on the normal ISO.
+
+
+## Desktop presentation
+
+- The graphics and preferences host tests check preview clipping, reuse of
+  the wallpaper allocation, all 192 preset combinations and invalid files.
+  `make test-storage` selects Midnight by mouse, verifies that a preset
+  stays in RAM until a snapshot and compares a patch of the restored lake
+  sketch after reboot.
+- `make test-integration` compares command and output colors for text
+  beginning with a prompt, scrolls to the oldest line, and exercises
+  clipped paths and long pasted input. `make test-search` checks that
+  the result marker and Preview button follow keyboard selection.

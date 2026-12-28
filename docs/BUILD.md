@@ -27,11 +27,11 @@ See [Home snapshots](STORAGE.md) for the dedicated test image and limits.
 
 ## Try a prebuilt ISO
 
-With QEMU installed, save the ISO as `yuti.iso` and run this from the
-directory containing it. This starts an offline, RAM-only guest with a CD.
+With graphical QEMU installed, run this from the directory containing
+`YUTI-OS-v0.1.iso`. This starts an offline, RAM-only guest with a CD.
 
 ```sh
-qemu-system-x86_64 -machine pc -accel tcg -smp 1 -m 256M -vga std -nic none -boot d -cdrom yuti.iso -serial stdio
+qemu-system-x86_64 -machine pc -accel tcg -smp 1 -m 256M -vga std -nic none -boot d -cdrom YUTI-OS-v0.1.iso -serial stdio
 ```
 
 For the optional Home disk, use the repository launcher instead. It selects
@@ -51,13 +51,16 @@ checks repeatability with the same host dependencies. Fonts, compiler
 versions and SOURCE_DATE_EPOCH can change the bytes between machines.
 
 The printed directory under `build/packages/` contains the ISO, source
-archive, full commit in REVISION and SHA256SUMS. From that directory run
+archive, full commit in `REVISION` and a [quick tour](QUICKSTART.txt)
+copied from the archived source. Check all four files against
+`SHA256SUMS` before booting. From that directory run
 
 ```sh
 sha256sum --check SHA256SUMS
 cat REVISION
-qemu-system-x86_64 -machine pc -accel tcg -smp 1 -m 256M -vga std -nic none -boot d -cdrom YUTI-OS-v0.1.iso -serial stdio
 ```
 
-The local kit is unsigned. No upload or release publication is performed.
-Use the two full verification modes before treating a kit as a candidate.
+Follow [the boot instructions](#try-a-prebuilt-iso) or open
+`QUICKSTART.txt` in the kit. The kit is unsigned and stays local.
+Run `make -j4 verify` and `make -j4 MODE=release verify` before
+treating a kit as a candidate.

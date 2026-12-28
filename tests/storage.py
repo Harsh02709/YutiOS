@@ -67,6 +67,12 @@ def save_and_reboot(iso, image):
         d.click(830, 288)  # Sage
         d.click(830, 426)  # 12-hour clock
         d.click(830, 472)  # Dock motion off
+        d.click(675, 240)  # Wallpaper
+        d.expect_text("preset-paper", "Midnight", 1)
+        d.click(816, 384)
+        d.key("esc")
+        dark = d.expect_text("preset-night", "Save preset", 1)
+        assert max(dark.getpixel((100,90))) < 95
         d.click(842, 530)  # Save preset to RAM
         d.move(1070, 565)
         d.expect_text("preset-saved", "Saved in Home.", 0)
@@ -92,6 +98,7 @@ def save_and_reboot(iso, image):
         d.move(1070, 565)
         d.expect_text("preset-restored", "12 hours", 1)
         restored = d.expect_text("preset-restored", "Off", 1, region=(748,427,875,466))
+        assert restored.crop((0,36,200,300)).tobytes() == dark.crop((0,36,200,300)).tobytes()
         assert restored.getpixel((804,262)) == (173,213,182)
         # The selected color has an ivory halo outside its swatch.
         assert restored.getpixel((818,262)) == (245,242,236)
@@ -119,8 +126,8 @@ def save_and_reboot(iso, image):
         assert zlib.crc32(payload) == int.from_bytes(header[20:24], "little")
     assert b"sundial487" in data[:SLOT] and b"lantern239" in data[SLOT:]
     assert b"transient835" not in data and b"unsaved172" not in data
-    preset = (b"Yuti preferences v1\naccent=sage\nlarge_pointer=off\n"
-              b"mouse_speed=1\nclock_24=off\ndock_motion=off\n")
+    preset = (b"Yuti preferences v2\naccent=sage\nlarge_pointer=off\n"
+              b"mouse_speed=1\nclock_24=off\ndock_motion=off\npaper=midnight\n")
     assert preset in data[:SLOT] and preset in data[SLOT:]
     print("PASS explicit preset, RAM-only save, reload, snapshot, reboot and restored controls")
     print("PASS explicit Home snapshots, two reboots, offline Search and Notes", flush=True)

@@ -15,7 +15,7 @@ static const struct preferences sample = {
 static void same(struct preferences a, struct preferences b)
 {
     assert(a.color == b.color && a.speed == b.speed && a.large == b.large);
-    assert(a.clock24 == b.clock24 && a.motion == b.motion);
+    assert(a.clock24 == b.clock24 && a.motion == b.motion && a.paper == b.paper);
 }
 
 static void check_file(const char *text)
@@ -55,17 +55,20 @@ static void round_trip(void)
     static uint8_t image[SNAPSHOT_MAX];
     static const char *const colors[] = {"amber", "coral", "sage", "lilac"};
     _Static_assert(ACCENTS == sizeof colors / sizeof colors[0], "color count");
-    for (unsigned i = 0; i < 64; ++i) {
+    for (unsigned i = 0; i < 64*PAPER_COUNT; ++i) {
         struct preferences p = {
-            .color = i % 4, .speed = 1 + ((i >> 2) & 1),
+            .color = i % 4, .speed = 1 + ((i >> 2) & 1), .paper = i / 64,
             .large = i & 8, .clock24 = i & 16, .motion = i & 32
         };
         char expected[128];
         snprintf(expected, sizeof expected,
-                 "Yuti preferences v1\naccent=%s\nlarge_pointer=%s\n"
-                 "mouse_speed=%u\nclock_24=%s\ndock_motion=%s\n",
+                 "Yuti preferences v%u\naccent=%s\nlarge_pointer=%s\n"
+                 "mouse_speed=%u\nclock_24=%s\ndock_motion=%s\n%s",
+                 p.paper == ECLIPSE ? 1u : 2u,
                  colors[p.color], p.large ? "on" : "off", p.speed,
-                 p.clock24 ? "on" : "off", p.motion ? "on" : "off");
+                 p.clock24 ? "on" : "off", p.motion ? "on" : "off",
+                 p.paper == FROST ? "paper=frost\n" :
+                 p.paper == MIDNIGHT ? "paper=midnight\n" : "");
         fs_init();
         assert(fs_cd("/temp") == FS_OK);
         assert(!preferences_save(&p));
@@ -118,6 +121,13 @@ static void malformed(void)
     strcpy(bad, preset);
     strcpy(bad + strlen(bad), "extra=on\n");
     reject(bad);
+    strcpy(bad, preset);
+    bad[strlen("Yuti preferences v")] = '2';
+    reject(bad); /* missing v2 style */
+    strcpy(bad + strlen(bad), "paper=other\n");
+    reject(bad);
+    strcpy(strstr(bad, "paper="), "paper=midnight\nextra");
+    reject(bad);
     memset(bad, 'a', FS_TEXT_MAX);
     bad[FS_TEXT_MAX] = 0;
     reject(bad);
@@ -127,6 +137,9 @@ static void limits(void)
 {
     fs_init();
     struct preferences value = sample;
+    value.paper = PAPER_COUNT;
+    assert(preferences_save(&value));
+    value = sample;
     value.color = ACCENTS;
     assert(preferences_save(&value));
     value = sample;
@@ -165,5 +178,5 @@ int main(void)
     round_trip();
     malformed();
     limits();
-    puts("PASS all 64 preference snapshots, atomic parsing, conflicts and capacity");
+    puts("PASS all 192 preference snapshots, atomic parsing, conflicts and capacity");
 }

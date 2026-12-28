@@ -117,13 +117,14 @@ bool system_ui(struct ui_event e) {
 /* The palette is one tab stop. Arrow keys change its selected swatch. */
 enum preference {
     PREF_NONE = -1, PREF_ACCENT, PREF_POINTER, PREF_SPEED, PREF_CLOCK, PREF_MOTION,
-    PREF_LOAD, PREF_SAVE, PREF_SYSTEM, PREF_STORAGE, PREF_COUNT
+    PREF_PAPER, PREF_LOAD, PREF_SAVE, PREF_SYSTEM, PREF_STORAGE, PREF_COUNT
 };
 static int selected = PREF_NONE;
-static bool storage, keyboard_focus;
+static enum { PREFERENCES, STORAGE, WALLPAPER } page;
+static bool keyboard_focus;
 
 void open_storage(void) {
-    storage = true;
+    page = STORAGE;
     selected = PREF_STORAGE;
     keyboard_focus = false;
     launch(SETTINGS);
@@ -205,6 +206,7 @@ void restore_preferences(bool startup) {
     sensitivity = (int)value.speed;
     clock_24 = value.clock24;
     dock_motion = value.motion;
+    select_wallpaper(value.paper);
     if (!startup) notify("Loaded Yuti.prefs from Home");
 }
 
@@ -213,7 +215,7 @@ static void store_preferences(void) {
     while (i < ACCENTS && colors[i] != accent) ++i;
     struct preferences value = {
         .color = i, .large = big_pointer, .speed = (unsigned)sensitivity,
-        .clock24 = clock_24, .motion = dock_motion
+        .clock24 = clock_24, .motion = dock_motion, .paper = current_wallpaper()
     };
     const char *error = preferences_save(&value);
     if (error) notify(error);
@@ -225,14 +227,14 @@ static bool navigate(struct ui_event e) {
     if (e.action != KEY || (e.mods & MOD_CTRL)) return false;
     bool back = e.key == KEY_UP || (e.key == KEY_TAB && (e.mods & MOD_SHIFT));
     if (e.key == KEY_ESC) {
-        if (storage) storage = false;
+        if (page == STORAGE) page = PREFERENCES;
         else selected = PREF_NONE;
     } else if (back || e.key == KEY_TAB || e.key == KEY_DOWN) {
-        if (storage) selected = PREF_STORAGE;
+        if (page == STORAGE) selected = PREF_STORAGE;
         else if (selected == PREF_NONE) selected = back ? PREF_STORAGE : PREF_ACCENT;
         else selected = (selected + (back ? -1 : 1) + PREF_COUNT) % PREF_COUNT;
     } else if (e.key == KEY_HOME || e.key == KEY_END) {
-        selected = storage || e.key == KEY_END ? PREF_STORAGE : PREF_ACCENT;
+        selected = page == STORAGE || e.key == KEY_END ? PREF_STORAGE : PREF_ACCENT;
     } else {
         return false;
     }
@@ -263,28 +265,98 @@ static bool control(struct ui_event e, int id, struct rect box, const char *titl
     return false;
 }
 
+static void wallpaper_view(struct ui_event e) {
+    static const char *const names[PAPER_COUNT] = {"Eclipse", "Frost", "Midnight"};
+    struct rect b = e.area;
+    struct rect back = {b.x+b.w-150,b.y+17,126,34};
+    struct rect save = {b.x+b.w-126,b.y+b.h-46,102,32};
+    int active = current_wallpaper();
+    if (e.action == KEY && !e.repeat) {
+        if (e.mods & MOD_CTRL) {
+            if (e.key == KEY_S) store_preferences();
+            if (e.key == KEY_O) restore_preferences(false);
+        } else if (e.key == KEY_ESC || e.key == KEY_ENTER || e.key == KEY_NUM_ENTER) {
+            page = PREFERENCES;
+            keyboard_focus = true;
+        } else if (e.key == KEY_HOME || e.key == KEY_END) {
+            select_wallpaper(e.key == KEY_HOME ? ECLIPSE : PAPER_COUNT-1);
+        } else if (e.key == KEY_LEFT || e.key == KEY_RIGHT || e.key == KEY_TAB) {
+            bool prev = e.key == KEY_LEFT || (e.key == KEY_TAB && (e.mods & MOD_SHIFT));
+            select_wallpaper((active + (prev ? -1 : 1) + PAPER_COUNT) % PAPER_COUNT);
+        }
+        return;
+    }
+    if (e.action == CLICK) {
+        keyboard_focus = false;
+        if (inside(back,e.x,e.y)) page = PREFERENCES;
+        if (inside(save,e.x,e.y)) store_preferences();
+    }
+    int w = (b.w - 72) / PAPER_COUNT;
+    int limit = 16+(b.h-239)*16/9; /* keep captions clear of the header and footer */
+    if (w > limit) w = limit;
+    if (w > 290) w = 290;
+    int h = (w-16)*9/16 + 51;
+    int x = b.x + (b.w - PAPER_COUNT*(w+12) + 12)/2;
+    int y = b.y + (b.h-h)/2;
+    if (e.action == DRAW) {
+        text(b.x+24,b.y+22,LARGE,INK,"Wallpaper");
+        button(back,"Preferences",false);
+        text(x,y-29,SMALL,MUTED,"Choose a finish for the lake sketch");
+        text(x,y+h+15,SMALL,MUTED,"Left / Right   Change       Esc   Back");
+        line(b.x+24,save.y-11,b.x+b.w-24,save.y-11,BORDER);
+        text(b.x+24,save.y+9,SMALL,MUTED,home_writable() ?
+             "Save, then snapshot to keep." : "Home is in RAM until restart.");
+        button(save,"Save preset",false);
+    }
+    for (int i=0; i<PAPER_COUNT; i++) {
+        struct rect card = {x+i*(w+12),y,w,h};
+        if (e.action == CLICK && inside(card,e.x,e.y)) select_wallpaper(i);
+        if (e.action != DRAW) continue;
+        if (active == i)
+            round_box((struct rect){card.x-2,y-2,w+4,h+4},10,accent);
+        round_box(card,8,hovered(card) ? RAISED : PANEL);
+        wallpaper_preview((struct rect){card.x+8,y+8,w-16,h-51},i);
+        int bottom = y+h-22;
+        circle(card.x+19,bottom,7,active == i ? accent : DIM);
+        circle(card.x+19,bottom,6,PANEL);
+        if (active == i) circle(card.x+19,bottom,4,accent);
+        text(card.x+33,bottom-8,BODY,active == i ? accent : INK,names[i]);
+    }
+}
+
 bool settings_ui(struct ui_event e) {
     if (e.action == CLOSE) {
-        storage = keyboard_focus = false;
+        page = PREFERENCES;
+        keyboard_focus = false;
         selected = PREF_NONE;
         return true;
     }
+    if (page == WALLPAPER) {
+        wallpaper_view(e);
+        return true;
+    }
     if (e.action == CLICK) {
-        selected = storage ? PREF_STORAGE : PREF_NONE;
+        selected = page == STORAGE ? PREF_STORAGE : PREF_NONE;
         keyboard_focus = false;
     }
     if (navigate(e)) return true;
     struct rect b = e.area;
-    struct rect toggle = {b.x+b.w-150,b.y+17,126,34};
-    if (control(e,PREF_STORAGE,toggle,storage ? "Preferences" : "Storage")) {
-        storage = !storage;
+    int tw = page == STORAGE ? 126 : 80;
+    struct rect toggle = {b.x+b.w-24-tw,b.y+17,tw,34};
+    if (control(e,PREF_STORAGE,toggle,page == STORAGE ? "Preferences" : "Storage")) {
+        page = page == STORAGE ? PREFERENCES : STORAGE;
         return true;
     }
-    if (storage) {
+    if (page == STORAGE) {
         storage_view(e);
         return true;
     }
-    struct rect about = {toggle.x-98,toggle.y,88,34};
+    struct rect about = {toggle.x-84,toggle.y,76,34};
+    struct rect paper = {about.x-102,toggle.y,94,34};
+    if (control(e,PREF_PAPER,paper,"Wallpaper")) {
+        page = WALLPAPER;
+        return true;
+    }
     struct rect save = {b.x+b.w-126,b.y+b.h-46,102,32};
     struct rect load = {save.x-80,save.y,72,32};
     bool shortcut = e.action == KEY && (e.mods & MOD_CTRL) && !e.repeat;
@@ -301,7 +373,7 @@ bool settings_ui(struct ui_event e) {
         return true;
     }
     if (e.action == DRAW) {
-        text(b.x+24,b.y+22,LARGE,INK,"Preferences");
+        text(b.x+24,b.y+22,LARGE,INK,b.w < 482 ? "Options" : "Preferences");
         const char *hint = home_writable() ? "Save, then snapshot to keep." : "Home is in RAM until restart.";
         if (keyboard_focus && focused() == SETTINGS)
             hint = selected == PREF_ACCENT ? "Left / Right   Change color" : "Tab   Move      Enter   Select";

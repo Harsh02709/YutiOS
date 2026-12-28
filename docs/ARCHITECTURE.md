@@ -24,8 +24,10 @@ The higher-half direct map (HHDM) gives the CPU an address for each physical
 frame. The heap obtains contiguous runs, splits blocks, coalesces neighbors
 and returns fully free runs. The desktop owns its pixel buffers for the boot.
 
-Hardware IRQs only update counters and queues. The main loop drains events,
-routes text to the focused app and captures a pointer drag until release.
+PS/2 interrupts enqueue keyboard and mouse events. A PIT interrupt can
+switch between bundled tasks when it interrupts ring 3. The desktop loop
+drains events, routes text to the focused app and captures a pointer drag
+until release.
 Apps share privilege and the filesystem. One window per app is tracked in
 a fixed table. A compact z-order list contains only visible windows. A close
 can be vetoed, for example by a dirty Notes document. The idle path checks
@@ -39,8 +41,10 @@ path to focus or restore the selection. Esc leaves the stack unchanged.
 The compositor draws in RGB into kernel RAM, clips app painting to its
 content rectangle and copies rows using the bootloader pitch. The native
 renderer reads coverage masks generated from DejaVu and vector dock symbols.
-The original sketch is resampled during initialization. Storage, input,
-display and power behavior is targeted to the QEMU PC configuration.
+The renderer samples the original sketch when building the wallpaper
+cache at boot and on each change of finish. All three styles reuse the
+same allocation. Settings draws clipped previews from the source pixels.
+Storage, input, display and power behavior is targeted to the QEMU PC configuration.
 
 ## Guarded kernel mappings
 
@@ -117,8 +121,9 @@ Saving RSP therefore captures both those six registers and the return
 address. A new zeroed stack ends with the same seven-word frame. Its first
 return reaches worker_entry, which calls C with the SysV alignment. The
 kernel uses integer registers only. IRQ entry preserves the interrupted
-context independently. Scheduling is forbidden inside handlers or with
-interrupts disabled. All workers share CR3, kernel privilege and memory.
+context independently. Kernel workers can yield only outside interrupt
+handlers with interrupts enabled. All workers share CR3, kernel privilege
+and memory.
 
 ## Compositing and damage
 

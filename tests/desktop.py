@@ -214,6 +214,50 @@ def workflow(iso):
         print("PASS system, settings, reboot and shutdown")
 
 
+def terminal_history(iso):
+    with Desktop(iso, log_name="terminal-history.log") as d:
+        d.boot()
+        d.move(1100, 420)
+        d.key("alt-2")
+        d.type("echo ")
+        d.key("shift-dot")
+        d.type(" meadow\n")
+        output = (328, 478, 480, 498)
+        frame = d.expect_text("terminal-echo", "> meadow", region=output)
+        # Only the typed line should have the amber accent.
+        amber = (255, 179, 107)
+        command = frame.crop((328, 458, 480, 478))
+        assert amber in {color for _, color in command.getcolors(4096)}
+        assert amber not in {color for _, color in frame.crop(output).getcolors(4096)}
+
+        d.type("w"*56 + "brook")
+        d.key("ctrl-shift-c")
+        d.key("ctrl-c")
+        for cmd in ("mkdir ", "cd "):
+            d.type(cmd)
+            d.key("ctrl-shift-v")
+            d.key("ret")
+        d.type("help\nhelp\n")
+        d.wait("terminal command complete", 5)
+        # Repeated Page Up must stop with the oldest line still visible.
+        for _ in range(3):
+            d.key("pgup")
+        d.expect_text("terminal-top", "Type help to list commands.")
+        d.expect_text("terminal-path", "brook", 0, channel="R", region=(328, 178, 950, 216))
+        d.key("pgdn")
+        d.key("pgdn")
+        d.expect_text("terminal-bottom", "Try help", region=output)
+        d.type("clip ")
+        d.key("ctrl-shift-v")
+        d.key("ctrl-shift-v")
+        d.type("finish")
+        d.expect_text("terminal-end", "finish", region=(835, 499, 953, 520))
+        d.key("home")
+        frame = d.expect_text("terminal-start", "clip", region=(328, 499, 410, 520))
+        assert frame.crop((948, 499, 958, 520)).getchannel("R").getextrema()[1] < 100
+        print("PASS Terminal prompt colors, long path, input clipping and scroll limits", flush=True)
+
+
 def folder_search(iso):
     with Desktop(iso, log_name="folder-search.log") as d:
         d.boot()
@@ -270,4 +314,5 @@ def folder_search(iso):
 
 if __name__ == "__main__":
     workflow(sys.argv[1])
+    terminal_history(sys.argv[1])
     folder_search(sys.argv[1])

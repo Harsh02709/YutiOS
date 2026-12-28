@@ -91,19 +91,37 @@ void present(struct rect dirty) {
     }
 }
 
-void prepare_wallpaper(void) {
-    paper = pixel_buffer();
-    if (!paper) panic("wallpaper allocation failed");
-    /* Center crop and bilinear resample once per boot, fixed-point 16.16. */
-    int step = min((assets.w << 16) / width, (assets.h << 16) / height);
-    int x0 = ((assets.w << 16) - width * step) / 2;
-    int y0 = ((assets.h << 16) - height * step) / 2;
-    for (int y = 0; y < height; ++y) {
-        int v = y0 + y * step;
+static enum paper_style paper_style;
+
+enum paper_style current_wallpaper(void) { return paper_style; }
+
+static uint32_t blend(uint32_t a, uint32_t b, unsigned alpha);
+
+/* Preserve the pencil texture and pick out the warm eclipse rim and reflection.
+ * Always sample the original so switching styles never accumulates rounding. */
+static uint32_t tint(uint32_t c, enum paper_style style) {
+    if (style == ECLIPSE) return c;
+    unsigned r = c >> 16, g = (c >> 8) & 255, b = c & 255;
+    unsigned light = (r + 2*g + b) >> 2;
+    int warmth = (int)r - (int)g - 18;
+    uint32_t tone = style == FROST ? blend(0x152c48,0xd4e8f2,light) :
+                                     blend(0xc7d5e4,0x101827,light);
+    return warmth > 0 ? blend(tone,0xffad60,min(255,warmth*5)) : tone;
+}
+
+/* Center-crop with 16.16 bilinear sampling. Full-size rendering writes only
+ * the wallpaper cache. A preview respects the current window's dirty clip. */
+static void render_paper(uint32_t *dest, struct rect box, struct rect bounds,
+                         enum paper_style style) {
+    int step = min((assets.w << 16) / box.w, (assets.h << 16) / box.h);
+    int x0 = ((assets.w << 16) - box.w * step) / 2;
+    int y0 = ((assets.h << 16) - box.h * step) / 2;
+    for (int y = bounds.y; y < bounds.y+bounds.h; ++y) {
+        int v = y0 + (y-box.y) * step;
         int row = (v >> 16) * assets.w;
         int next = min((v >> 16)+1, assets.h-1) * assets.w;
-        for (int x = 0; x < width; ++x) {
-            int u = x0 + x * step, i = u >> 16, j = min(i+1, assets.w-1);
+        for (int x = bounds.x; x < bounds.x+bounds.w; ++x) {
+            int u = x0 + (x-box.x) * step, i = u >> 16, j = min(i+1, assets.w-1);
             unsigned fx = (u >> 8) & 255, fy = (v >> 8) & 255;
             uint32_t c = 0;
             for (int s = 0; s <= 16; s += 8) {
@@ -113,9 +131,29 @@ void prepare_wallpaper(void) {
                              ((assets.image[next+j] >> s) & 255) * fx;
                 c |= ((a * (256-fy) + b * fy) >> 16) << s;
             }
-            paper[y * width + x] = c;
+            dest[y * width + x] = tint(c,style);
         }
     }
+}
+
+void wallpaper_preview(struct rect area, enum paper_style style) {
+    struct rect bounds = intersection(clip,area);
+    if (bounds.w && bounds.h && (unsigned)style < PAPER_COUNT)
+        render_paper(pixels,area,bounds,style);
+}
+
+void select_wallpaper(enum paper_style style) {
+    if ((unsigned)style >= PAPER_COUNT || style == paper_style) return;
+    struct rect full = {0,0,width,height};
+    render_paper(paper,full,full,style);
+    paper_style = style;
+}
+
+void prepare_wallpaper(void) {
+    paper = pixel_buffer();
+    if (!paper) panic("wallpaper allocation failed");
+    paper_style = PAPER_COUNT;
+    select_wallpaper(ECLIPSE);
 }
 
 void wallpaper(struct rect dirty) {

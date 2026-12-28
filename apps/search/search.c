@@ -68,7 +68,17 @@ static void scopes(struct ui_event e) {
 
 static void snippet(struct rect r, struct fs_match hit) {
     char s[120];
-    size_t start = hit.length && hit.offset > 24 ? hit.offset-24 : 0;
+    /* Leave room for the match even when preceding glyphs are wide. */
+    size_t context = r.w < 400 ? 14 : 24;
+    size_t start = hit.length && hit.offset > context ? hit.offset-context : 0;
+    if (start) {
+        while (start < hit.offset && hit.file->text[start-1] > ' ') ++start;
+        while (start < hit.offset && hit.file->text[start] <= ' ') ++start;
+        text(r.x,r.y,SMALL,MUTED,"... ");
+        int skip = measure(SMALL,"... ");
+        r.x += skip;
+        r.w -= skip;
+    }
     size_t n = hit.file->size-start;
     if (n >= sizeof s) n = sizeof s - 1;
     for (size_t i=0; i<n; i++) {
@@ -205,7 +215,8 @@ bool search_ui(struct ui_event e) {
         const char *visible = query;
         while (measure(BODY,visible) > field.w-140) ++visible;
         text(x,field.y+18,BODY,*query ? INK : MUTED,*query ? visible : "Search documents and guides");
-        fill((struct rect){x+measure(BODY,visible)-2,field.y+17,2,18}, accent);
+        int caret = *query ? x+measure(BODY,visible)+2 : x-4;
+        fill((struct rect){caret,field.y+17,2,18},accent);
         if (active || *directory) button(clear,"Clear",false);
         char status[60];
         format(status,sizeof status,"%d result%s",count,count == 1 ? "" : "s");
@@ -227,18 +238,32 @@ bool search_ui(struct ui_event e) {
             label((struct rect){b.x,b.y+b.h/2-6,b.w,40}, LARGE, INK,
                   results.missing ? "Folder moved or removed" :
                   active ? "No matches" : "Find a note, file or topic");
-            if (!suggested)
+            if (!active) {
+                const char *hint = "Search for an exact phrase with quotes";
+                label((struct rect){b.x,b.y+b.h/2+30,b.w,26},BODY,MUTED,hint);
+                label((struct rect){b.x,b.y+b.h/2+56,b.w,26},BODY,accent,"\"keyboard interrupts\"");
+            } else if (!suggested) {
                 label((struct rect){b.x,b.y+b.h/2+38,b.w,30},BODY,MUTED,
                       results.missing ? "Select All to search everywhere." :
-                      active ? "Try a shorter word or change the filter." :
-                               "Use quotes for exact phrases like \"keyboard interrupts\".");
+                                        "Try a shorter word or change the filter.");
+            }
         }
-        text(b.x+26,b.y+b.h-28,SMALL,DIM, suggested ?
-             "Tab   Place     F3   Type     Enter   Try suggestion     Esc   Clear" :
-             "Tab   Place     F3   Type     F2   Preview     Enter   Open     Esc   Clear");
+        line(b.x+22,b.y+b.h-36,b.x+b.w-23,b.y+b.h-36,BORDER);
+        const char *keys = count ?
+            "Tab   Place     F3   Type     F2   Preview     Enter   Open     Esc   Clear" :
+            suggested ? "Tab   Place     F3   Type     Enter   Try suggestion     Esc   Clear" :
+            active ? "Tab   Place     F3   Type     Esc   Clear" :
+                     "Tab   Place     F3   Type     Esc   Close";
+        text(b.x+24,b.y+b.h-25,SMALL,MUTED,keys);
     }
     int rows = (b.h-153-inset)/62;
     int first = selected >= rows ? selected-rows+1 : 0;
+    if (e.action == DRAW && count > rows) {
+        int track = rows*62-3, thumb = track*rows/count;
+        if (thumb < 12) thumb = 12;
+        int pos = (track-thumb)*first/(count-rows);
+        round_box((struct rect){b.x+b.w-11,b.y+117+inset+pos,4,thumb},2,DIM);
+    }
     for (int i = first; i < count && i < first+rows; ++i) {
         struct rect r = {b.x+18,b.y+117+inset+(i-first)*62,b.w-36,59};
         struct rect peek = {r.x+r.w-99,r.y+13,88,33};
@@ -249,8 +274,11 @@ bool search_ui(struct ui_event e) {
             break;
         }
         if (e.action != DRAW) continue;
-        if (i == selected || hovered(r)) round_box(r,7,i == selected ? RAISED : PANEL);
-        if (i == selected || hovered(r)) button(peek,"Preview",false);
+        if (i == selected || hovered(r)) {
+            round_box(r,7,i == selected ? RAISED : PANEL);
+            if (i == selected) round_box((struct rect){r.x,r.y+12,3,35},1,accent);
+            button(peek,"Preview",false);
+        }
         r.w -= 100;
         bool drawing = hits[i].file->drawing;
         icon(drawing ? PAINT : NOTES,r.x+10,r.y+13,i == selected ? accent : MUTED);
