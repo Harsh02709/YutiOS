@@ -6,9 +6,12 @@
 #include <yuti/log.h>
 
 static char query[96];
+static char directory[FS_PATH_MAX+1];
+enum { FOLDER = 3 };
 static int selected;
 static struct {
     uint64_t revision;
+    bool in_folder, missing;
     char terms[sizeof query + sizeof "in:home type:paint "];
     struct fs_match hits[FS_MAX_ENTRIES];
     struct fs_hint hint;
@@ -16,12 +19,34 @@ static struct {
 } results;
 static unsigned scope, file_type;
 static const char *const types[] = {"", "type:text ", "type:paint "};
-static const char *const filters[] = {"", "in:home ", "in:docs "};
+static const char *const filters[] = {"", "in:home ", "in:docs ", ""};
+
+static void reset_search(void) {
+    preview_close();
+    memset(&results,0,sizeof results);
+    memset(query,0,sizeof query);
+    directory[0] = 0;
+    selected = scope = file_type = 0;
+}
+
+void search_folder(const char *path) {
+    reset_search();
+    if (strcmp(path,"/")) {
+        strcpy(directory,path);
+        scope = FOLDER;
+    }
+    launch(SEARCH);
+}
+
+static unsigned places(void) {
+    return *directory ? 4 : 3;
+}
 
 static void scopes(struct ui_event e) {
-    static const char *const names[] = {"All", "Home", "Guides"};
-    for (unsigned i = 0; i < 3; ++i) {
-        struct rect tab = {e.area.x+22+(int)i*73, e.area.y+79, 70, 28};
+    static const char *const names[] = {"All", "Home", "Guides", "Folder"};
+    int step = *directory ? 55 : 73;
+    for (unsigned i = 0; i < places(); ++i) {
+        struct rect tab = {e.area.x+22+(int)i*step, e.area.y+79, step-3, 28};
         if (e.action == CLICK && inside(tab,e.x,e.y)) {
             scope = i;
             selected = 0;
@@ -81,10 +106,18 @@ static void lookup(void) {
     char terms[sizeof results.terms];
     format(terms,sizeof terms,"%s%s%s",filters[scope],types[file_type],query);
     uint64_t revision = fs_index_revision();
-    if (revision == results.revision && !strcmp(terms,results.terms)) return;
+    bool local = scope == FOLDER;
+    /* Opening a different folder clears the cache even for identical terms. */
+    if (revision == results.revision && local == results.in_folder &&
+        !strcmp(terms,results.terms)) return;
     results.revision = revision;
+    results.in_folder = local;
     strcpy(results.terms,terms);
-    results.count = (int)fs_search_hint(terms,results.hits,FS_MAX_ENTRIES,&results.hint);
+    results.count = (int)fs_search_in(local ? directory : "/",terms,results.hits,
+                                      FS_MAX_ENTRIES,&results.hint);
+    const struct fs_entry *entry;
+    results.missing = local && !results.count &&
+                     (fs_open(directory,&entry) != FS_OK || !entry->directory);
 }
 
 static bool offer(struct ui_event e) {
@@ -119,16 +152,13 @@ bool search_ui(struct ui_event e) {
     if (e.action == KEY && e.repeat && (e.key == KEY_ESC || e.key == KEY_F2 ||
         e.key == KEY_ENTER || e.key == KEY_NUM_ENTER || e.key == KEY_F3)) return true;
     if (e.action == CLOSE || (!preview_active() && e.action == CLICK && inside(clear,e.x,e.y))) {
-        preview_close();
-        memset(&results,0,sizeof results);
-        memset(query,0,sizeof query);
-        selected = scope = file_type = 0;
+        reset_search();
         return true;
     }
     if (!preview_active() && e.action == KEY) {
         size_t n = strlen(query);
         if (e.key == KEY_TAB) {
-            scope = (scope + ((e.mods & MOD_SHIFT) ? 2 : 1)) % 3;
+            scope = (scope + ((e.mods & MOD_SHIFT) ? places()-1 : 1)) % places();
             selected = 0;
         } else if (e.key == KEY_V && (e.mods & MOD_CTRL)) {
             const char *error = clipboard_paste_line(query, sizeof query, n);
@@ -139,9 +169,7 @@ bool search_ui(struct ui_event e) {
             selected = 0;
         } else if (e.key == KEY_ESC || (e.key == KEY_L && (e.mods & MOD_CTRL))) {
             if (!n && !scope && !file_type && e.key == KEY_ESC) close_app(SEARCH);
-            selected = scope = file_type = 0;
-            memset(query,0,sizeof query);
-            memset(&results,0,sizeof results);
+            reset_search();
         } else if (e.key == KEY_BACKSPACE && n) query[--n] = 0;
         else if (e.ascii >= ' ' && e.ascii <= '~' && n+1 < sizeof query) {
             query[n] = e.ascii;
@@ -168,6 +196,8 @@ bool search_ui(struct ui_event e) {
         return true;
     }
     bool suggested = !count && offer(e);
+    bool active = *terms || scope == FOLDER;
+    int inset = scope == FOLDER ? 28 : 0;
     if (e.action == DRAW) {
         round_box(field,10,RAISED);
         icon(SEARCH,field.x+12,field.y+10,accent);
@@ -176,28 +206,41 @@ bool search_ui(struct ui_event e) {
         while (measure(BODY,visible) > field.w-140) ++visible;
         text(x,field.y+18,BODY,*query ? INK : MUTED,*query ? visible : "Search documents and guides");
         fill((struct rect){x+measure(BODY,visible)-2,field.y+17,2,18}, accent);
-        if (*terms) button(clear,"Clear",false);
+        if (active || *directory) button(clear,"Clear",false);
         char status[60];
         format(status,sizeof status,"%d result%s",count,count == 1 ? "" : "s");
-        if (*terms) text(b.x+b.w-115-measure(SMALL,status),b.y+86,SMALL,MUTED,status);
+        if (active) text(b.x+b.w-109-measure(SMALL,status),b.y+86,SMALL,MUTED,status);
         circle(b.x+b.w-82,b.y+93,3,accent);
         text(b.x+b.w-72,b.y+86,SMALL,MUTED,"Offline");
+        if (scope == FOLDER) {
+            const char *tail = directory;
+            while (*tail && measure(SMALL,tail) > b.w-148) ++tail;
+            text(b.x+26,b.y+117,SMALL,MUTED,"Searching");
+            int left = b.x+104;
+            if (tail != directory) {
+                text(left,b.y+117,SMALL,accent,"...");
+                left += measure(SMALL,"...");
+            }
+            text(left,b.y+117,SMALL,accent,tail);
+        }
         if (!count) {
             label((struct rect){b.x,b.y+b.h/2-6,b.w,40}, LARGE, INK,
-                  *terms ? "No matches" : "Find a note, file or topic");
+                  results.missing ? "Folder moved or removed" :
+                  active ? "No matches" : "Find a note, file or topic");
             if (!suggested)
                 label((struct rect){b.x,b.y+b.h/2+38,b.w,30},BODY,MUTED,
-                      *terms ? "Try a shorter word or change the filter." :
+                      results.missing ? "Select All to search everywhere." :
+                      active ? "Try a shorter word or change the filter." :
                                "Use quotes for exact phrases like \"keyboard interrupts\".");
         }
         text(b.x+26,b.y+b.h-28,SMALL,DIM, suggested ?
              "Tab   Place     F3   Type     Enter   Try suggestion     Esc   Clear" :
              "Tab   Place     F3   Type     F2   Preview     Enter   Open     Esc   Clear");
     }
-    int rows = (b.h-153)/62;
+    int rows = (b.h-153-inset)/62;
     int first = selected >= rows ? selected-rows+1 : 0;
     for (int i = first; i < count && i < first+rows; ++i) {
-        struct rect r = {b.x+18,b.y+117+(i-first)*62,b.w-36,59};
+        struct rect r = {b.x+18,b.y+117+inset+(i-first)*62,b.w-36,59};
         struct rect peek = {r.x+r.w-99,r.y+13,88,33};
         if (e.action == CLICK && inside(r,e.x,e.y)) {
             selected = i;

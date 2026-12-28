@@ -130,6 +130,51 @@ static void file_types(void)
     assert(!search("type:paint"));
 }
 
+static void folders(void)
+{
+    fs_init();
+    const char *folder = FS_HOME "/Field notes";
+    assert(fs_mkdir(folder) == FS_OK && fs_mkdir("Field notes/June") == FS_OK);
+    assert(fs_mkdir("Field notes2") == FS_OK && fs_mkdir("field notes") == FS_OK);
+    assert(fs_write("Field notes2/quartz", "compass daylight") == FS_OK);
+    assert(fs_write("field notes/x", "tulips daylight") == FS_OK);
+    assert(fs_write("Field notes/log", "quartz daylight") == FS_OK);
+    assert(fs_write("Field notes/June/daylight", "sunrise") == FS_OK);
+    assert(fs_cd("/temp") == FS_OK);
+    struct fs_hint hint;
+    assert(!fs_search_in("/", "", hits, 1, NULL));
+    assert(fs_search_in("/", "in:home", hits, FS_MAX_ENTRIES, NULL) == 4);
+    assert(fs_search_in(folder, "", hits, FS_MAX_ENTRIES, &hint) == 2);
+    assert(fs_search_in(folder, "daylight", hits, 1, NULL) == 1);
+    assert(!strcmp(hits[0].file->name, "daylight"));
+    assert(fs_search_in(FS_HOME "//Field notes/./June/", "in:home", hits, 2, NULL) == 1);
+    assert(fs_search_in(folder, "in:home type:text \"quartz day\"", hits, 2, NULL) == 1);
+    assert(!strcmp(hits[0].file->name, "log"));
+    assert(!fs_search_in(folder, "in:docs", hits, 2, NULL));
+    assert(!fs_search_in(folder, "type:paint", hits, 2, NULL));
+    assert(!fs_search_in(folder, "in:home quatrz", hits, 2, &hint));
+    assert(!strcmp(hint.word, "quartz") && hint.offset == 8);
+    const char *excluded[] = {"compas", "tulps", "in:docs quatrz", "type:paint quatrz"};
+    for (size_t i = 0; i < sizeof excluded / sizeof *excluded; ++i) {
+        assert(!fs_search_in(folder, excluded[i], hits, 2, &hint));
+        assert(!hint.word[0] && !hint.length);
+    }
+    assert(fs_move(folder, "/temp/renamed") == FS_OK);
+    assert(!fs_search_in("/temp/renamed", "in:home", hits, 2, NULL));
+    assert(fs_search_in("/temp/renamed", "", hits, 2, NULL) == 2);
+    const char *invalid[] = {NULL, "", "renamed", folder, "/temp/renamed/log"};
+    for (size_t i = 0; i < sizeof invalid / sizeof *invalid; ++i) {
+        assert(!fs_search_in("/temp/renamed", "sunrsie", hits, 2, &hint));
+        assert(!strcmp(hint.word, "sunrise"));
+        assert(!fs_search_in(invalid[i], "sunrsie", hits, 2, &hint));
+        assert(!hint.word[0] && !hint.length);
+        assert(!fs_search_in(invalid[i], "daylight", hits, 2, NULL));
+    }
+    assert(fs_mkdir(folder) == FS_OK);
+    assert(!fs_search_in(folder, "", hits, 2, NULL));
+    assert(!strcmp(fs_cwd(), "/temp"));
+}
+
 static void boundaries(void)
 {
     fs_init();
@@ -225,6 +270,7 @@ int main(void)
     phrases();
     filters();
     file_types();
+    folders();
     boundaries();
-    puts("PASS exact phrases, ranking, location and content type filters, reindexing and limits");
+    puts("PASS exact phrases, ranking, folder, location and type filters, reindexing and limits");
 }

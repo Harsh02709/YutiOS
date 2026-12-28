@@ -28,6 +28,7 @@ class Desktop(Guest):
 
     def wait_reboot(self, count=1):
         self.wait("Reboot via", count)
+        self.wait_kernel(count + 1)
         self.wait("desktop ready", count + 1)
         self.reset_pointer()
 
@@ -213,5 +214,60 @@ def workflow(iso):
         print("PASS system, settings, reboot and shutdown")
 
 
+def folder_search(iso):
+    with Desktop(iso, log_name="folder-search.log") as d:
+        d.boot()
+        d.move(1100, 420)
+        d.key("alt-2")
+        # A descendant and a sibling with the same path prefix have the
+        # same keyword. Only the descendant belongs in the scoped results.
+        d.type("mkdir map\nmkdir map/day\nmkdir maps\n")
+        d.wait("terminal command complete", 3)
+        d.type("write map/day/bird.txt comet917 inside valley\n")
+        d.type("write maps/out.txt comet917 outside\n")
+        d.wait("terminal command complete", 5)
+        d.key("alt-f4")
+        d.wait("close Terminal")
+        d.key("alt-1")
+        d.key("ctrl-l")
+        d.type("map\n")
+        d.expect_text("folder-files", "/home/Harsh/map", 1)
+        d.key("ctrl-f")
+        d.wait("focus Search")
+        d.expect_text("folder-blank", "map/day/bird.txt", 2)
+        d.type("comet917")
+        d.expect_text("folder-query", "comet917", 1)
+        d.expect_text("folder-query", "1 result", 0, threshold=92, similarity=0.995)
+        d.key("tab")
+        d.expect_text("folder-all", "2 results", 0, threshold=92, similarity=0.995)
+        d.expect_text("folder-all", "maps/out.txt", 2)
+        d.key("shift-tab")
+        d.expect_text("folder-back", "1 result", 0, threshold=92, similarity=0.995)
+        d.key("f2")
+        d.expect_text("folder-preview", "inside valley")
+
+        # Requesting a new folder search must leave the old preview.
+        d.key("alt-1")
+        d.key("ctrl-f")
+        d.wait("focus Search", 2)
+        d.expect_text("folder-reset", "1 result", 0, threshold=92, similarity=0.995)
+        d.type("comet917")
+        d.expect_text("folder-again", "comet917", 1)
+        d.expect_text("folder-again", "map/day/bird.txt", 2)
+        d.key("alt-2")
+        d.type("mv map renamed\n")
+        d.wait("terminal command complete", 6)
+        d.key("ctrl-spc")
+        d.expect_text("folder-moved", "0 results", 0, threshold=92, similarity=0.995)
+        d.key("ret")
+        d.key("tab")
+        d.expect_text("folder-relocated", "renamed/day/bird.txt", 2)
+        d.key("esc")
+        d.expect_text("folder-clear", "Find a note, file or topic", 4)
+        assert "document opened" not in d.log() and "comet917" not in d.log()
+        print("PASS Files folder search, nested results, scope switching, preview and rename")
+
+
 if __name__ == "__main__":
     workflow(sys.argv[1])
+    folder_search(sys.argv[1])

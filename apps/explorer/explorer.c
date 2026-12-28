@@ -315,6 +315,7 @@ static void key(struct ui_event e, const struct fs_entry **items, int count, int
         switch (e.key) {
         case KEY_N: request((e.mods & MOD_SHIFT) ? NEW_FOLDER : NEW_FILE); break;
         case KEY_L: request(ADDRESS); break;
+        case KEY_F: if (!e.repeat) search_folder(folder()); break;
         case KEY_I: request(PROPERTIES); break;
         case KEY_C: copy_item(false); break;
         case KEY_X: copy_item(true); break;
@@ -374,7 +375,7 @@ static void toolbar(struct ui_event e)
         go(1);
     if (control(e, (struct rect){x + 72, y, 43, 30}, "Up", folder()[1]))
         parent();
-    struct rect path = {x + 121, y, a.w - 318, 30};
+    struct rect path = {x + 121, y, a.w - 379, 30};
     if (e.action == DRAW) {
         round_box(path, 6, hovered(path) ? RAISED : PANEL);
         const char *visible = folder();
@@ -384,6 +385,8 @@ static void toolbar(struct ui_event e)
     } else if (e.action == CLICK && inside(path, e.x, e.y)) {
         request(ADDRESS);
     }
+    if (control(e, (struct rect){a.x + a.w - 239, y, 55, 30}, "Find", true))
+        search_folder(folder());
     if (control(e, (struct rect){a.x + a.w - 178, y, 88, 30}, "+ Folder", true))
         request(NEW_FOLDER);
     if (control(e, (struct rect){a.x + a.w - 84, y, 72, 30}, "+ File", true))

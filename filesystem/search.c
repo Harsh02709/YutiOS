@@ -253,11 +253,19 @@ static size_t rank_prefix(struct fs_match *hit, struct word term)
     return best;
 }
 
-static bool allowed(const struct fs_entry *file, enum token scope, enum token type)
+struct filters {
+    const char *directory;
+    size_t length; /* Zero at the volume root. */
+    enum token scope, type;
+};
+
+static bool allowed(const struct fs_entry *file, const struct filters *filter)
 {
-    return (type == END || file->drawing == (type == TYPE_PAINT)) &&
-           (scope != IN_HOME || fs_in_home(file->path)) &&
-           (scope != IN_DOCS || !strncmp(file->path, "/docs/", sizeof "/docs"));
+    size_t n = filter->length;
+    return (!n || (!strncmp(file->path, filter->directory, n) && file->path[n] == '/')) &&
+           (filter->type == END || file->drawing == (filter->type == TYPE_PAINT)) &&
+           (filter->scope != IN_HOME || fs_in_home(file->path)) &&
+           (filter->scope != IN_DOCS || !strncmp(file->path, "/docs/", sizeof "/docs"));
 }
 
 /* Once the first differing character is found, each possible single
@@ -277,8 +285,8 @@ static bool one_edit(struct word a, struct word b)
            equal_bytes(a.start+i+2, b.start+i+2, a.length-i-2);
 }
 
-static void suggest(const char *query, struct word term, enum token scope,
-                    enum token type, struct fs_hint *hint)
+static void suggest(const char *query, struct word term, const struct filters *filter,
+                    struct fs_hint *hint)
 {
     if (term.length < 4 || term.length > 32) return;
     bool filter_position = term.start[term.length] == ':' &&
@@ -288,7 +296,7 @@ static void suggest(const char *query, struct word term, enum token scope,
     for (int body = 0; body <= 1; ++body) {
         for (size_t id = 0; id < FS_MAX_ENTRIES; ++id) {
             const struct fs_entry *file = documents[id];
-            if (!file || !allowed(file,scope,type) || (body && file->drawing)) continue;
+            if (!file || !allowed(file,filter) || (body && file->drawing)) continue;
             const char *cursor = body ? file->text : file->name;
             struct word w;
             while (next_word(&cursor,&w)) {
@@ -307,9 +315,9 @@ static void suggest(const char *query, struct word term, enum token scope,
 }
 
 static struct fs_match rank_file(const struct fs_entry *file, const char *query,
-                                 enum token scope, enum token type)
+                                 const struct filters *filter)
 {
-    if (!allowed(file,scope,type)) return (struct fs_match){0};
+    if (!allowed(file,filter)) return (struct fs_match){0};
 
     struct fs_match hit = {.file = file, .offset = file->size};
     const char *cursor = query;
@@ -323,20 +331,29 @@ static struct fs_match rank_file(const struct fs_entry *file, const char *query,
             return (struct fs_match){0};
         hit.score += best;
     }
-    if (!hit.score && (scope != END || type != END))
+    if (!hit.score && (filter->length || filter->scope != END || filter->type != END))
         hit.score = 1; /* Filters alone list all matching files. */
     return hit;
 }
 
-size_t fs_search_hint(const char *query, struct fs_match *matches, size_t capacity,
-                      struct fs_hint *hint)
+size_t fs_search_in(const char *directory, const char *query, struct fs_match *matches,
+                    size_t capacity, struct fs_hint *hint)
 {
     if (hint) *hint = (struct fs_hint){0};
-    if (!query || !matches || !capacity)
+    if (!directory || *directory != '/' || !query || !matches || !capacity)
         return 0;
+    /* Always resolve the stored path again. A moved folder's old slot may
+     * now belong to another entry, and the shell's cwd is independent. */
+    const struct fs_entry *dir;
+    if (fs_open(directory, &dir) != FS_OK || !dir->directory)
+        return 0;
+    struct filters filter = {
+        .directory = dir->path,
+        .length = dir->path[1] ? strlen(dir->path) : 0
+    };
     struct word term;
     const char *cursor = query;
-    enum token kind, scope = END, type = END;
+    enum token kind;
     struct word single = {0};
     unsigned terms = 0;
     uint64_t candidates = UINT64_MAX;
@@ -344,13 +361,13 @@ size_t fs_search_hint(const char *query, struct fs_match *matches, size_t capaci
         if (kind == INVALID)
             return 0;
         if (kind == IN_HOME || kind == IN_DOCS) {
-            if (scope != END && scope != kind)
+            if (filter.scope != END && filter.scope != kind)
                 return 0;
-            scope = kind;
+            filter.scope = kind;
         } else if (kind == TYPE_TEXT || kind == TYPE_PAINT) {
-            if (type != END && type != kind)
+            if (filter.type != END && filter.type != kind)
                 return 0;
-            type = kind;
+            filter.type = kind;
         } else {
             ++terms;
             if (kind == PREFIX) single = term;
@@ -363,7 +380,7 @@ size_t fs_search_hint(const char *query, struct fs_match *matches, size_t capaci
     for (size_t id = 0; id < FS_MAX_ENTRIES; ++id) {
         if (!(candidates & (UINT64_C(1) << id)) || !documents[id])
             continue;
-        struct fs_match hit = rank_file(documents[id], query, scope, type);
+        struct fs_match hit = rank_file(documents[id], query, &filter);
         if (!hit.score)
             continue;
         size_t pos = count;
@@ -379,10 +396,16 @@ size_t fs_search_hint(const char *query, struct fs_match *matches, size_t capaci
         }
     }
     if (!count && hint && terms == 1 && single.length) {
-        suggest(query,single,scope,type,hint);
+        suggest(query,single,&filter,hint);
         if (hint->length) hint->offset = (size_t)(single.start-query);
     }
     return count;
+}
+
+size_t fs_search_hint(const char *query, struct fs_match *matches, size_t capacity,
+                      struct fs_hint *hint)
+{
+    return fs_search_in("/", query, matches, capacity, hint);
 }
 
 size_t fs_search(const char *query, struct fs_match *matches, size_t capacity)

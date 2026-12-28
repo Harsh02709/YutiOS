@@ -22,6 +22,7 @@ def verify(iso):
             with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.STDOUT, text=True) as debugger:
                 try:
+                    guest.wait_kernel()
                     guest.wait("splash presented")
                     guest.expect_text("splash", "Yuti OS", 4, threshold=100,
                                       region=(520, 80, 760, 160))

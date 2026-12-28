@@ -26,6 +26,12 @@ void close_app(enum app app)
 }
 
 void open_storage(void) { assert(false); }
+static unsigned searches;
+void search_folder(const char *path)
+{
+    assert(strcmp(path, FS_HOME "/draft") == 0);
+    ++searches;
+}
 void notify(const char *s) { assert(s); }
 bool inside(struct rect r, int x, int y)
 {
@@ -117,6 +123,10 @@ static void workflow(void)
     key(KEY_N, MOD_CTRL | MOD_SHIFT);
     enter("draft");
     key(KEY_ENTER, 0);
+    key(KEY_F, MOD_CTRL);
+    event((struct ui_event){.action = KEY, .key = KEY_F, .mods = MOD_CTRL, .repeat = true});
+    click(area.w - 211, 25);
+    assert(searches == 2);
     key(KEY_N, MOD_CTRL);
     enter("note");
     assert(ui == notes_ui);

@@ -119,8 +119,9 @@ def switcher(d):
     d.expect_text("switch-twice", "Switch to Notes", 2, region=header)
     d.key("shift-tab")
     d.expect_text("switch-reverse", "Switch to System", 2, region=header)
+    visits = d.log().count("focus System")
     alt(False)
-    d.wait("focus System", 2)
+    d.wait("focus System", visits + 1)
     alt(True)
     d.key("tab")
     d.expect_text("switch-pick", "Switch to Settings", 2, region=header)
@@ -134,6 +135,16 @@ def switcher(d):
 def compact(iso):
     with Desktop(iso, resolution=(800, 600), log_name="tasks-small.log") as d:
         d.boot()
+        d.move(735, 469)
+        d.key("alt-6")
+        d.key("p")
+        d.expect_text("activity-small", "Activity", 4, region=(130, 98, 350, 153))
+        d.expect_text("activity-small", "Mouse interrupts", 1, region=(134, 385, 367, 450))
+        d.key("p")
+        d.expect_text("activity-back", "Free memory", 1)
+        d.key("alt-f4")
+        d.wait("close System")
+        print("PASS Activity keyboard toggle and fourth graph at 800x600")
         for i in range(1, 9):
             d.key(f"alt-{i}")
         d.wait("focus Paint")

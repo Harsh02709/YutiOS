@@ -46,6 +46,7 @@ bool notes_ui(struct ui_event e);
 bool notes_load(const char *path); /* NULL for new document, false if unsaved or invalid */
 void open_document(const char *path); /* routes Paint drawings and text documents */
 void open_storage(void);
+void search_folder(const char *directory); /* canonical path from Files */
 void launch(enum app app);
 void close_app(enum app app);
 void notify(const char *message);

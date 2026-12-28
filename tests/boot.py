@@ -84,7 +84,13 @@ class Guest:
             if "return" in msg:
                 return msg["return"]
 
+    def wait_kernel(self, count=1):
+        # Firmware and loading the ISO can take over 15 s under TCG on
+        # shared hosts. Keep the normal deadline for kernel and UI work.
+        self.wait("kernel entry", count, timeout=45)
+
     def boot(self):
+        self.wait_kernel()
         self.wait("timer live, kernel ready")
         self.wait("desktop ready")
         for token in ["kernel entry", "memory ready:", "paging ready: 4 levels",

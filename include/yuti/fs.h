@@ -73,6 +73,11 @@ size_t fs_search(const char *query, struct fs_match *matches, size_t capacity);
 struct fs_hint { size_t offset, length; char word[33]; };
 size_t fs_search_hint(const char *query, struct fs_match *matches, size_t capacity,
                       struct fs_hint *hint);
+/* Limit matches and hints to descendants of an absolute directory path.
+ * A non-root folder acts as a filter even for an empty query. "/" gives
+ * the usual global search. Missing or invalid folders return no results. */
+size_t fs_search_in(const char *directory, const char *query, struct fs_match *matches,
+                    size_t capacity, struct fs_hint *hint);
 
 /* The desktop may reuse matches while this revision stays the same.
  * Check it on the desktop thread before dereferencing cached hits. */
