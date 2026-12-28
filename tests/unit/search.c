@@ -182,6 +182,11 @@ static void hints(void)
     assert(before.bytes == before.buckets*sizeof(uint64_t) + FS_MAX_ENTRIES*sizeof(void *));
     uint64_t rev = fs_index_revision();
     suggestion("in:docs keybaord", "Keyboard");
+    suggestion("in:docs tyep:", "");
+    suggestion("tyep:", "");
+    suggestion("in:docs tyep", "type");
+    suggestion("in:docs /tyep:", "type");
+    suggestion("in:docs keybaord:", "Keyboard");
     suggestion("KEYBORD type:text in:docs", "Keyboard");
     suggestion("in:docs keyboaard", "Keyboard");
     suggestion("keybozrd", "Keyboard");
@@ -210,6 +215,8 @@ static void hints(void)
     assert(fs_remove("ruby") == FS_OK);
     assert(fs_index_stats().files == before.files);
     suggestion("sparrwo", "");
+    assert(fs_write("TYPE", "typo") == FS_OK);
+    suggestion("in:home\ttypx:", "typo"); /* Skip reserved filename, keep body candidate. */
 }
 
 int main(void)

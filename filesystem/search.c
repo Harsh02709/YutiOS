@@ -277,10 +277,12 @@ static bool one_edit(struct word a, struct word b)
            equal_bytes(a.start+i+2, b.start+i+2, a.length-i-2);
 }
 
-static void suggest(struct word term, enum token scope, enum token type,
-                    struct fs_hint *hint)
+static void suggest(const char *query, struct word term, enum token scope,
+                    enum token type, struct fs_hint *hint)
 {
     if (term.length < 4 || term.length > 32) return;
+    bool filter_position = term.start[term.length] == ':' &&
+                           (term.start == query || space(term.start[-1]));
     /* Prefer a matching filename. Ignore XPM palette syntax and rows.
      * Only offer words from files the active filters allow. */
     for (int body = 0; body <= 1; ++body) {
@@ -291,6 +293,10 @@ static void suggest(struct word term, enum token scope, enum token type,
             struct word w;
             while (next_word(&cursor,&w)) {
                 if (w.length >= sizeof hint->word || !one_edit(term,w)) continue;
+                /* A spelling correction must not turn a word into a filter. */
+                if (filter_position && ((w.length == 4 && equal_bytes(w.start,"type",4)) ||
+                                        (w.length == 2 && equal_bytes(w.start,"in",2))))
+                    continue;
                 memcpy(hint->word,w.start,w.length);
                 hint->word[w.length] = 0;
                 hint->length = term.length;
@@ -373,7 +379,7 @@ size_t fs_search_hint(const char *query, struct fs_match *matches, size_t capaci
         }
     }
     if (!count && hint && terms == 1 && single.length) {
-        suggest(single,scope,type,hint);
+        suggest(query,single,scope,type,hint);
         if (hint->length) hint->offset = (size_t)(single.start-query);
     }
     return count;
