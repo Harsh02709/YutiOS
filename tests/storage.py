@@ -71,7 +71,9 @@ def save_and_reboot(iso, image):
         d.expect_text("preset-paper", "Midnight", 1)
         d.click(816, 384)
         d.key("esc")
-        dark = d.expect_text("preset-night", "Save preset", 1)
+        # Both pages have a Save preset button. Wait for the Preferences
+        # controls before sampling the newly applied wallpaper.
+        dark = d.expect_text("preset-night", "Dock motion", 1)
         assert max(dark.getpixel((100,90))) < 95
         d.click(842, 530)  # Save preset to RAM
         d.move(1070, 565)
