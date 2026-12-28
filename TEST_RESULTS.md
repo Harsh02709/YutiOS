@@ -286,3 +286,27 @@ left Notes active before an older Files workflow. Both were fixed.
 The initial QMP test assumed three typed characters were one undo unit.
 The capture showed the final character had been undone. The corrected
 test performs three undos and verifies the restored text.
+
+## Session 10 • final checks
+
+- A clean archive of 0cdebd5 passed `make setup` and `make -j4 verify`
+  in debug mode. In a separate release archive all tests through Paint
+  passed. The Calculator suite passed at 1280×720, then the host received
+  an unexpected QMP greeting starting the 800×600 guest. That first
+  message was not logged. The unchanged release Calculator and keyboard
+  targets passed on rerun at both sizes. Both complete CI jobs on
+  [15d1791](https://github.com/Harsh02709/YutiOS/actions/runs/52222249243)
+  passed, including release packaging.
+- At 93fa42c, `make test-pipe` passed in debug and release with SeaBIOS
+  and OVMF. The test-only guest checked early reader exit, one blocked
+  send, frame recovery and a fresh channel. Both production ISOs compared
+  byte for byte with the corresponding 0cdebd5 builds.
+- `make package` at 93fa42c built two matching release ISOs, passed the
+  firmware, splash and privilege tests and verified all three checksums.
+  The local ISO has BIOS and UEFI boot entries and SHA-256
+  `b98f093defdb7ca8d17ca9a68ea5a34699913fceb61fb3d4de86f3564e08aa9f`.
+- f0efce3 retains the offending QMP reply in the error. Two simulated
+  invalid replies were rejected before capability negotiation. Real
+  boot and pipe tests passed in both modes and release Calculator passed
+  again. The unexpected greeting did not recur in 280 local connection
+  checks. Its cause remains unknown.

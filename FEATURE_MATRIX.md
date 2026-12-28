@@ -47,7 +47,7 @@ in MASTER_PLAN.md is PLANNED.
 | Alt+Tab window switcher | INTEGRATION-TESTED | a2bb95e, traversal, reverse, cancel, minimized restore |
 | Activity, explicit Home presets and folder search | INTEGRATION-TESTED | a2bb95e, live graphs, restart and renamed scope |
 | PIT preemption of a pair of user ELFs | INTEGRATION-TESTED | a2bb95e, GDB alternating CR3, private stacks and desktop return |
-| Anonymous blocking pipe for two user tasks | INTEGRATION-TESTED | 0cdebd5, boot writer timeout, BIOS repeated input, OVMF output and cleanup |
+| Anonymous blocking pipe for two user tasks | INTEGRATION-TESTED | 0cdebd5 and 93fa42c, writer timeout, early reader exit, channel reuse and frame recovery on BIOS and UEFI |
 | Notes document and selection statistics | INTEGRATION-TESTED | 0cdebd5, Ctrl+I, Stats button, undo and dirty close in two guest sizes |
 | Keyboard navigation in Settings | INTEGRATION-TESTED | 0cdebd5, focus, toggles, Storage and System |
 | Queue overflow recovery for captured mouse and final Alt release | HOST-TESTED | 0cdebd5, mixed key and mouse events and wrapped ring |

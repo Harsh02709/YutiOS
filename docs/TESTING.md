@@ -146,3 +146,9 @@ after release, and restoration of a minimized app by clicking its tile.
   that later movement cannot turn into a new click.
 - `make test-privilege` compares zero, short and full input, including
   repeated launches after teardown. The long jobs must block and resume.
+- `make test-pipe` boots a separate `pipe-check.iso` under SeaBIOS and
+  OVMF. The producer tries to send 65 bytes into a 64-byte channel. Its
+  peer exits without reading. The test requires one wait, failed send,
+  normal peer output and full frame recovery. A subsequent analysis of
+  `aZz` must return three letters, two distinct and two occurrences of z.
+  The diagnostic has its own logs and does not ship on the normal ISO.

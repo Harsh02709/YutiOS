@@ -37,3 +37,10 @@ third-party installation, kernel preemption, networking or hardware target.
 See [the checkpoint](checkpoints/LATEST.md), [Build](docs/BUILD.md),
 [Cloud](docs/CLOUD.md) and [Next task](NEXT_TASK.md). GitHub Actions
 checks both modes and the local QEMU kit on code pushes to finals.
+
+The §43 desktop milestone has passed all 26 steps. The optional Home
+snapshot also survived a guest reboot. This count covers the workflow
+only. See FEATURE_MATRIX.md for individual capabilities and KNOWN_BUGS.md
+for limitations. Both CI modes passed at 15d1791. The 93fa42c local kit
+contains the same release ISO and adds a separate early-close test to
+the source. See TEST_RESULTS.md for a local QMP startup failure and reruns.

@@ -1,13 +1,19 @@
 # Continue directly on finals
 
-Fetch and inspect the newest commit and checkpoint. The Activity view,
-presets, folder search, preempted pair, keyboard controls and pipe have
-landed. Verify 0cdebd5 with make setup, make -j4 verify and
-make -j4 MODE=release verify in clean trees. Run make package from
-committed HEAD. Check the kit hashes and record the completed results.
+Fetch and inspect the remote head and checkpoint first. The §43 desktop
+workflow, both pipe endpoint exits and local package verification are
+covered. Keep the normal VM offline and RAM-only by default.
 
-Next exercise a blocked writer when its reader exits early in
-arch/x86_64/program.c. Verify that a full pipe resumes the writer with
-the closed-end result, both address spaces are freed, and a new stream
-starts empty. Extend tests/privilege.py and run both firmware checks.
-Preserve the default RAM-only offline VM and trusted image restriction.
+Next make a bundled job yield to the desktop between user time slices.
+Start with the existing duet in arch/x86_64/program.c. Separate bounded
+launch, resume and cleanup. Return through the existing kernel boundary
+before dispatching desktop events. Preserve the synchronous tests,
+private address spaces and trusted ELF restriction. Check partial setup,
+completion, timeout, faults and cancellation for leaked pages or stacks.
+
+Extend tests/privilege.py and the QMP desktop checks. Type in another
+window while the job is active, confirm its output on return, cancel a
+second launch and run hello afterward. Retain the two firmware pipe tests.
+Run `make setup`, `make -j4 verify`, `make -j4 MODE=release verify` and
+`make package` from committed HEAD. If the QMP greeting failure recurs,
+keep the full message now printed by tests/boot.py before diagnosing it.

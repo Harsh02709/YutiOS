@@ -52,3 +52,5 @@
   separately linked programs for the letters command and Notes statistics.
 - Added keyboard navigation and focus feedback in Settings. Recovered
   lost button and Alt releases after input queue overflow.
+- Verified blocked senders after early reader exit in a separate boot
+  image. Added the unexpected QEMU monitor reply to startup errors.
