@@ -22,17 +22,18 @@ includes a viewer. Clock uses cooperative timed waits for its RTC sample,
 calendar, dated Notes, stopwatch and countdown. A one-shot alarm
 follows the guest RTC even while the clock panel is closed. See [test evidence](TEST_RESULTS.md) for coverage.
 
-The eight graphical apps remain kernel code. Terminal launches two
-separately linked ELF64 programs synchronously at ring 3. Try `run hello`
-and `wc /docs/memory.txt`. The word counter gets a read-only snapshot of
-one file. Only bundled images are executable. Third-party apps, general
-process isolation, networking and hardware installation remain future work.
+The eight graphical apps remain kernel code. System shows display
+transfers and input IRQs in Activity. Alt+Tab supports reverse traversal
+and minimized windows. Ctrl+F in Files scopes Search to a folder.
+Settings supports keyboard navigation and explicit Home presets.
+
+Five build-time ELF64 images run at ring 3. The desktop waits for each
+launch. `run duet` preempts two private tasks on timer interrupts.
+`wc path` reads one snapshot. `letters path` runs a producer and consumer
+through a blocking kernel pipe. Notes uses these calls for Stats on a
+selection or the whole document. There is no general process launcher,
+third-party installation, kernel preemption, networking or hardware target.
 
 See [the checkpoint](checkpoints/LATEST.md), [Build](docs/BUILD.md),
 [Cloud](docs/CLOUD.md) and [Next task](NEXT_TASK.md). GitHub Actions
-runs both verification modes and a local release kit check. No binaries
-are published by the workflow.
-
-Both verification modes and the local kit passed at 98b43ba. Recent
-work adds spelling suggestions and a visual Alt+Tab switcher. See
-[current results](TEST_RESULTS.md) for the latest checks.
+checks both modes and the local QEMU kit on code pushes to finals.

@@ -1,23 +1,14 @@
-# Yuti OS 0.1 • session 09b • finals • 2026-12-27T21:21:27Z
+# Yuti OS 0.1 • session 10 • finals • 2026-12-28T04:11:03Z
 
-Implementation 9ad71487fd368ad8abd9507ccdaa900fdedab545.
-Last confirmed full verification, build, boot and known working revision
-98b43bae06a64660f5eb326b3573712de09504f0.
+Last implementation and tested boot
+0cdebd5831502e6780dc02014fa1604bae63bf1b.
+Last confirmed full verification in both modes
+a2bb95ec13791cb2ce5889707241fb07ce509e42.
 
-Search preview and repeat handling passed at 61e3694. At 98b43ba the
-build links a second trusted ELF, user/wc.c, and user/runtime.h supplies
-the common wrappers. See arch/x86_64/program.c, the two public headers,
-Makefile, Terminal and the host, privilege and shutdown tests. The scalar
-input call is bounded to a single selected file. No general file API.
-
-At 98b43ba both GitHub Actions modes passed compilation, ISO, SeaBIOS,
-OVMF, allocator recovery, IRQ and PS/2 input, six deliberate faults,
-CPL and CR3 checks, Home, graphics and app workflows. The release kit
-passed with two matching builds. Results and limitations are recorded
-in TEST_RESULTS.md and KNOWN_BUGS.md. Images in docs/DEMO.md are crops
-from synthetic QEMU runs at b4eaaca and c4f3734.
-
-7c899c7, dbe5693 and 9ad7148 add one-edit suggestions, index occupancy,
-a query cache and desktop/switcher.c with Alt release handling. Check
-NEXT_TASK.md before treating newer code as verified. The Cloud shell
-was unavailable. Use the existing offline runners or a local VM.
+Recovered 36 newer commits after 14d4919. Verified Actions and reproduced
+the incoming debug suite. New work adds blocking pipe calls, five bundled
+ELFs in total, Notes statistics, Settings keyboard controls and recovery of
+evicted releases. The focused tests passed. See TEST_RESULTS.md. Clean
+debug and release regressions and a package check remain to be recorded.
+Desktop apps still have kernel privilege and wait for synchronous jobs.
+Continue from NEXT_TASK.md and check for newer commits first.

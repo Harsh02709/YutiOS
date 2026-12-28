@@ -21,17 +21,19 @@ as an ordinary user. Never install this build on physical hardware.
 
 ## Bundled program boundary
 
-Two trusted programs are linked at build time. The only executable
-name accepted by `run` is `hello`. The `wc` command selects a second
-embedded ELF. The shell resolves one file and gives the launcher a
-bounded snapshot of its bytes. Only this input is readable via a scalar
-index during that call. Cleanup clears the length and the copied bytes
-on return, including handled faults or timeouts. There is no general
-file access from ring 3 and no execution from Home.
+Five trusted programs are linked at build time. The run command accepts
+hello and duet. The wc and letters commands use a bounded snapshot of
+one file. Notes can supply unsaved text or a selection instead. In the
+letters pair only the producer can read this snapshot. The consumer
+receives folded letters through an anonymous single-direction pipe.
+The two endpoints are assigned at launch and never inherited by later
+jobs. The kernel clears the input and pipe during teardown. Returned
+results may remain in the editor or terminal. No general file access
+from ring 3 or execution from Home is supported.
 
 Each private address space has one executable code page and one writable
 non-executable user stack page. The calls accept scalars only. Execution
-is synchronous, and the PIT provides a deadline. This limited interface
+is synchronous, and the PIT charges each running user task independently. This limited interface
 has no provision for third-party executables. The eight graphical apps
 retain kernel privileges.
 

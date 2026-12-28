@@ -110,7 +110,7 @@ means the deadline passed. Repeated signals coalesce. The desktop and
 interrupt handlers never wait. Returning from a worker marks it finished. The next stack frees its guarded
 32 KiB mapping. The permanent desktop stays runnable and uses HLT to wait
 for interrupts. A blocking foreground handler delays other workers until
-the next yield. There is no timer-driven preemption.
+the next yield. Timer preemption applies only to ring 3 tasks.
 
 The NASM switch saves RBP, RBX and R12 through R15 on the outgoing stack.
 Saving RSP therefore captures both those six registers and the return
@@ -176,15 +176,15 @@ The boot check requires the starting free-frame count and a consistent
 allocator before starting the scheduler. The desktop apps still run at
 kernel privilege.
 
-## From the shell to two bundled programs
+## Bundled user programs
 
-The build links [hello.c](../user/hello.c) and [wc.c](../user/wc.c)
-separately at 0x400000. Both use [runtime.h](../user/runtime.h). The
+The build links hello, wc, duet, fold and letters separately at
+0x400000. All use [runtime.h](../user/runtime.h). The
 linker rejects writable globals and text larger than a page. Objcopy
 strips debug sections before embedding the resulting ELF as read-only
 kernel data. Keep the original ELF alongside the kernel for debugging.
 
-Terminal accepts `run hello` and `wc path`. The [loader](../kernel/elf.c) copies fixed
+Terminal accepts `run hello`, `run duet`, `wc path` and `letters path`. The [loader](../kernel/elf.c) copies fixed
 size ELF64 headers into aligned variables. It accepts one file-backed
 read/execute segment at the designated address and an entry within it.
 It checks the offset before subtracting from the file size. Section
@@ -193,7 +193,7 @@ headers play no role. Validation takes constant time for this profile.
 The [launcher](../arch/x86_64/program.c) creates a fresh private mapping
 and guarded supervisor stack and enters ring 3 synchronously. The hello program
 reads CS and the PIT ticks, converts the tick count to decimal and sends
-one printable character per call. A one-second PIT budget bounds the run.
+one printable character per call. Each ordinary task has a budget of 100 user-mode PIT interrupts.
 The desktop resumes after a clean exit, handled user fault or timeout.
 Teardown restores the kernel root and checks allocator consistency and
 the original free-page count. Boot also exercises fault and timeout
@@ -206,4 +206,30 @@ transitions into words and total bytes. Indices are checked at 64-bit
 width before any subscript. A bad path never starts a program. The
 program cannot follow a path or modify a file. This costs one privilege
 transition per byte, an intentional trade-off for the bounded input.
-Only one program runs at a time. Desktop apps still execute in ring 0.
+
+## Preemption and blocking pipes
+
+The launcher can allocate two independent lower-half mappings before
+the first dispatch. Both share one supervisor-only entry stack. The
+timer path acknowledges IRQ0 before replacing an interrupted user
+frame. The scheduler saves registers and the IRET frame, loads the
+next runnable task's frame and switches CR3. It never preempts kernel
+workers. A task budget counts its own timer interrupts, so it cannot
+serve as a wall-clock limit for a pair. Duet verifies that two copies
+retain different stack data at the same virtual addresses.
+
+The letters command launches [fold](../user/fold.c) with one snapshot
+and [letters](../user/letters.c) with no file access. The producer sends
+lowercase ASCII letters through a launch-local 64-byte FIFO. The
+consumer counts occurrences and breaks ties alphabetically. An empty
+read or full write saves a waiting frame. After the other endpoint makes
+progress the kernel completes the pending call in that frame's RAX.
+There is one reader and one writer, so they cannot both be waiting.
+Exit, timeout and handled faults also wake the peer. A waiting reader
+receives EOF. A pending send to a closed reader fails. The kernel
+wipes the buffer, private frames and saved state during teardown.
+
+Notes runs wc and the pair only when the user requests statistics.
+It copies their results once and draws from those copies. A nonempty
+selection restricts the snapshot. All graphical apps still run at
+ring 0 and wait synchronously during user execution.

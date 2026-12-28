@@ -58,6 +58,16 @@ started in the editor still repeats there.
 
 ## Bundled programs
 
-Only the two embedded ELFs run at user privilege. Both run synchronously
-under a PIT deadline. The word counter accepts a single snapshot and
+Only the five embedded ELFs run at user privilege. The launcher runs
+one or two tasks synchronously. The desktop waits until both finish.
+Each task is charged for PIT interrupts in user mode. The word counter accepts a single snapshot and
 counts newline bytes, so a final unterminated line adds no newline.
+
+## INPUT-03 • dropped releases during queue overflow • host regression in 0cdebd5
+
+Evicting the last mouse release could leave drag capture active until
+another packet arrived. An evicted final Alt break could similarly
+strand the switcher. The decoder now delivers these releases ahead of
+surviving events. Evicted motion, wheel deltas and ordinary keystrokes
+remain lost. The host input suite forces overflow. Normal guest tests
+exercise dragging and switching without forcing queue exhaustion.

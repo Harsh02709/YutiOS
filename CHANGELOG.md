@@ -47,3 +47,8 @@
 - Added filtered one-edit spelling suggestions, a revision check for
   cached hits and the `index` command for memory and bucket counts.
 - Added a visual Alt+Tab switcher for open and minimized windows.
+- Added Activity, explicit saved desktop presets and folder-scoped search.
+- Preempted two ring 3 tasks on the PIT. Added a blocking pipe between
+  separately linked programs for the letters command and Notes statistics.
+- Added keyboard navigation and focus feedback in Settings. Recovered
+  lost button and Alt releases after input queue overflow.

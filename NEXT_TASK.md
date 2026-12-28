@@ -1,15 +1,13 @@
 # Continue directly on finals
 
-Fetch the latest tip. Check the [spelling jobs](https://github.com/Harsh02709/YutiOS/actions/runs/52172929755)
-and [switcher jobs](https://github.com/Harsh02709/YutiOS/actions/runs/52173030958).
-Read the latest checkpoint before editing. Keep the previous two-mode
-success at 98b43ba available.
+Fetch and inspect the newest commit and checkpoint. The Activity view,
+presets, folder search, preempted pair, keyboard controls and pipe have
+landed. Verify 0cdebd5 with make setup, make -j4 verify and
+make -j4 MODE=release verify in clean trees. Run make package from
+committed HEAD. Check the kit hashes and record the completed results.
 
-Next add a live Activity view to apps/system/system.c. Count only clipped,
-nonempty transfers in graphics/render.c. Sample on the desktop thread,
-normalize by elapsed PIT ticks and retain a bounded history. Distinguish
-updated rectangles from display frames. Exercise tick wrap, padded
-framebuffers, the compact view and live changes under real PS/2 input.
-
-Run `make setup`, `make -j4 verify`, `make -j4 MODE=release verify` and
-`make package` from committed HEAD. Use only disposable offline QEMU guests.
+Next exercise a blocked writer when its reader exits early in
+arch/x86_64/program.c. Verify that a full pipe resumes the writer with
+the closed-end result, both address spaces are freed, and a new stream
+starts empty. Extend tests/privilege.py and run both firmware checks.
+Preserve the default RAM-only offline VM and trusted image restriction.

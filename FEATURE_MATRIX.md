@@ -43,5 +43,11 @@ in MASTER_PLAN.md is PLANNED.
 | Text and image previews | INTEGRATION-TESTED | c4f3734 and 61e3694, scrolling, compact preview, deleted path, focus and image |
 | Held keys during focus transfer | INTEGRATION-TESTED | 61e3694, repeated Enter opens and cleanly closes a note |
 | Two bundled ELFs, read-only input and wc | INTEGRATION-TESTED | 98b43ba, BIOS and OVMF, 0 to 4,095 bytes, teardown and subsequent launch |
-| Local suggestion, index counters and revision cache | HOST-TESTED | 7c899c7, filters, case, edit types and revision changes |
-| Alt+Tab window switcher | IMPLEMENTED | 9ad7148, both verification jobs active |
+| Local suggestion, index counters and revision cache | INTEGRATION-TESTED | a2bb95e, filters, typo acceptance, cache invalidation and index size |
+| Alt+Tab window switcher | INTEGRATION-TESTED | a2bb95e, traversal, reverse, cancel, minimized restore |
+| Activity, explicit Home presets and folder search | INTEGRATION-TESTED | a2bb95e, live graphs, restart and renamed scope |
+| PIT preemption of a pair of user ELFs | INTEGRATION-TESTED | a2bb95e, GDB alternating CR3, private stacks and desktop return |
+| Anonymous blocking pipe for two user tasks | INTEGRATION-TESTED | 0cdebd5, boot writer timeout, BIOS repeated input, OVMF output and cleanup |
+| Notes document and selection statistics | INTEGRATION-TESTED | 0cdebd5, Ctrl+I, Stats button, undo and dirty close in two guest sizes |
+| Keyboard navigation in Settings | INTEGRATION-TESTED | 0cdebd5, focus, toggles, Storage and System |
+| Queue overflow recovery for captured mouse and final Alt release | HOST-TESTED | 0cdebd5, mixed key and mouse events and wrapped ring |

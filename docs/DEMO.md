@@ -195,3 +195,24 @@ Open a few apps, minimize one with Alt+M, then hold Alt and tap Tab.
 Tab advances, Shift+Tab moves back and arrow keys change selection.
 Release Alt to switch. Click a tile to choose it immediately, including
 a minimized app. Esc cancels without raising a window.
+
+## Inspect unsaved text
+
+Type two lines in Notes. Choose **Stats** to count the whole document.
+Select a few words and press **Ctrl+I** to count just that selection.
+Esc returns to the same edit. The line count follows wc and counts
+newline characters. Letter frequencies ignore case and nonletters.
+For a saved file, try `letters /docs/memory.txt` in Terminal. Try
+`run duet` to see the measured timer switches of two user tasks.
+
+![Selected text and its statistics in a compact QEMU guest](screenshots/statistics.png)
+
+## Navigate Settings from the keyboard
+
+Open Settings with Alt+7. Use Tab or Down and Shift+Tab or Up to move
+between controls. Left and Right change the color. Enter or Space
+activates a control. Home selects the palette and End selects Storage.
+Esc returns from Storage. Ctrl+S in Preferences saves a preset in RAM.
+Ctrl+S in Storage explicitly snapshots Home when a disk is available.
+
+![The Sage swatch with keyboard focus in QEMU](screenshots/settings-focus.png)

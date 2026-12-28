@@ -50,15 +50,19 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
   single kernel event loop. A trusted ring 3 boot check verifies address
   space changes and protection faults. Desktop apps still share privilege.
   The shell, text rendering and search target ASCII.
-- Terminal launches two bundled ELF64 programs at ring 3. Try
-  `run hello` to see the privilege level and tick count, then
-  `wc /docs/memory.txt` to count lines, words and bytes in a file.
+- Five trusted ELF64 programs run in ring 3. Try `run hello`, `run duet`
+  for two timer-preempted tasks, `wc /docs/memory.txt` for word counts
+  and `letters /docs/memory.txt` for a pair connected by a pipe.
+- In Notes, **Ctrl+I** shows statistics for the current selection or the
+  whole document, including edits you have yet to save. In Settings use
+  Tab, Shift+Tab, the arrow keys and Enter to change preferences.
 - Each RAM volume has 64 entries including directories and guides. Text files
   hold up to 4,095 bytes each. Search ranks prefixes and quoted phrases
   and filters by location and file contents. Use F3 for Text or Paint,
   F2 to preview a result and Esc to return. Try `in:docs keybaord` for
   an offline spelling suggestion. In Notes, Ctrl+H replaces
-  every exact match in one undoable edit.
+  every exact match in one undoable edit. In Files, Ctrl+F limits Search
+  to the current folder and its descendants.
 - Calculator uses fixed-point arithmetic with six decimal places. The
   Scientific tab includes logs, exponentials and trig functions. Choose
   degrees or radians with Ctrl+D. In Programmer, Ctrl+W cycles the
@@ -67,7 +71,8 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
   single-line pastes.
 - Ctrl+Shift+Esc opens Task Manager in System. Inspect real frame usage,
   restore minimized applications or request a close. Press W for kernel
-  workers, their states and context switches.
+  workers, their states and context switches. In System Overview press P
+  for display transfers and input interrupt rates.
 - Alt+8 opens Paint. Try a rectangle, sample colors with Ctrl+click and
   save an 80×48 XPM2 drawing. Files sorts by name and size and shows
   properties with Ctrl+I. Reopen a drawing from Files or Search. Press V

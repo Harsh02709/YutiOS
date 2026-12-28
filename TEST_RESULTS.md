@@ -257,3 +257,32 @@ excluded. The recorded handoff at 6fc97e1 was already superseded.
   failed a new guest spelling test. Home already contained a note with
   the requested word, so expecting no suggestion was incorrect. dbe5693
   uses a word initially present only in a guide.
+
+## Session 10 • recovery through a2bb95e
+
+Inspected GitHub Actions runs [52172929755](https://github.com/Harsh02709/YutiOS/actions/runs/52172929755),
+[52173030958](https://github.com/Harsh02709/YutiOS/actions/runs/52173030958)
+and [52215912159](https://github.com/Harsh02709/YutiOS/actions/runs/52215912159).
+Both debug and release succeeded in each. A clean local archive of
+a2bb95e also passed setup and the complete debug verify target. It
+covered suggestions, switching, Activity, presets, folder scope and
+the new duet program. OVMF recorded eight PIT switches and four slices
+per task. GDB observed A/B/A/B roots in user mode and the original
+desktop root after return.
+
+## Session 10 • 0cdebd5
+
+The new input host test passed after the release recovery changes.
+Targeted development runs passed the host suites, BIOS boot, OVMF
+shutdown, privilege and keyboard workflows. Boot released the blocked
+reader after a producer timeout. Both firmware tests checked letters.
+BIOS also checked refusal of invalid paths, a 4,095-byte file twice,
+empty input, resumed duet and a later hello. At both 800×600 and
+1280×720 the new Settings controls, scope of Notes statistics, undo and
+a dirty close passed. Inspected the real palette and statistics captures.
+
+The first build rejected a nested initializer. The first host UI fixture
+left Notes active before an older Files workflow. Both were fixed.
+The initial QMP test assumed three typed characters were one undo unit.
+The capture showed the final character had been undone. The corrected
+test performs three undos and verifies the restored text.

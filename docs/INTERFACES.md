@@ -25,7 +25,7 @@ these functions directly.
 
 ## Bundled ELF calls
 
-Both bundled programs use the same synchronous interface. The
+All five embedded programs share a scalar interface. The
 [call numbers](../include/yuti/user.h) go in RAX and one scalar argument
 goes in RDI before `int $0x80`. The return value is in RAX.
 
@@ -35,8 +35,15 @@ goes in RDI before `int $0x80`. The return value is in RAX.
 | USER_PUTCHAR | Append one printable ASCII byte. Return 1. Invalid input or exceeding 127 characters ends the run with a fault. |
 | USER_READ_BYTE | RDI selects a byte of the launch input. Return 0 to 255 or UINT64_MAX for any index outside that input. |
 | USER_EXIT | Zero requests successful return. Other values report failure. |
+| USER_SLICES | Count of PIT interrupts charged to this task. Reading it never yields. |
+| USER_SEND | Writer only. Send a byte in RDI. Return 1 on delivery to the pipe. A full pipe blocks. |
+| USER_RECEIVE | Reader only. Return one byte in FIFO order. An empty pipe blocks until data or EOF. |
 | Other number | UINT64_MAX |
 
 No pointers, paths, handles or devices cross the gate. The kernel calls
 `user_wc(input, length)` with up to 4,095 bytes. `user_hello()` always
-gets empty input. Consume either result before another launch.
+gets empty input. Consume each result before another launch.
+`user_letters(input, length)` gives input only to the producer. The two
+pipe calls return UINT64_MAX for a missing or wrong endpoint, a send
+outside the byte range, a closed reader, or EOF after the writer exits
+and the buffer drains. A pipe lasts for one pair only.
