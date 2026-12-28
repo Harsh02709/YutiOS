@@ -310,3 +310,95 @@ test performs three undos and verifies the restored text.
   boot and pipe tests passed in both modes and release Calculator passed
   again. The unexpected greeting did not recur in 280 local connection
   checks. Its cause remains unknown.
+
+## v0.1 combined check
+
+Final source revision `a901f635911d37ae7e65731f69aa9ef3b368e88e` includes
+the desktop changes in 141b374, recording and presentation in 4eb9dd8
+and the firmware and wallpaper test fixes in ecbc9fc and a901f63.
+[The combined run](https://github.com/Harsh02709/YutiOS/actions/runs/52255642265)
+exercises debug and release on separate Ubuntu 24.04 runners.
+Each mode built its ISO and ran 21 host executables and 17 guest test
+targets. Release also passed `make package`, including the fourth
+checksum for QUICKSTART.txt.
+
+| §43 steps | Evidence at this revision |
+|---|---|
+| 1–3 | Fresh checkouts, pinned Limine, host build and ISO generation |
+| 4–7 | SeaBIOS, OVMF, serial initialization and GDB splash capture |
+| 8–14 | QMP pointer and keyboard, Terminal commands, Calculator and a new folder |
+| 15–20 | Notes replace, undo, redo, save, live indexing and reopening draft/entry.txt through Search |
+| 21–26 | Move, resize, Alt+Tab, minimize, restore, maximize, close, System, reboot and clean shutdown |
+
+Both jobs also tested the three sketch finishes, clipped Terminal input,
+Search selection, two Home reboots, four guest resolutions, controlled
+faults and the separate early reader exit image. No hardware boot or
+arbitrary program loading was tested.
+
+### Local kit and tour
+
+On Debian 13 with GCC 14.2.0 and QEMU 10.0.13 TCG, `make package`
+produced two matching release images from separate extractions. Both
+matched the working release build. The kit image passed SeaBIOS, OVMF,
+splash and GDB privilege checks. xorriso reported both El Torito entries.
+All four checksums passed before and after ZIP extraction. The source
+archive recorded the tested Git revision. The contents and executable
+bits of all 187 files matched the Git tree.
+
+| SHA-256 | File and environment |
+|---|---|
+| `04869905eec1900e2a46ff163b53b89e1c6fd50749ede2c1e713fdad225f0855` | Local Debian ISO |
+| `1eeaa73cfd9c9285b88c455ac663a534c86020c91eeb53e98563ae3bd6992596` | Ubuntu CI ISO |
+| `dbe0a472f37d29f2d4ab173808f9a04df2e25de1dbefe7f178fa28e976cdbbc0` | Source archive on both hosts |
+
+Repeatability applies within each toolchain. Use the SHA256SUMS file
+inside the kit being checked. Nothing was uploaded as a public release.
+
+The [recorder](tests/record.py) used a byte-identical release ISO in a
+separate capture directory. FFmpeg decoded the complete 28-second H.264
+file without errors. It contains 336 frames at 1280×720 and 12 fps.
+Inspected the splash, launcher, Terminal beside Calculator, Notes
+statistics, Search, Paint and the Midnight wallpaper. System showed
+238,212 of 245,708 KiB free and four open windows in one release
+capture. These are live sample values.
+
+Booted the ISO extracted from the delivery ZIP with networking disabled
+and no Home disk. Following [QUICKSTART.txt](docs/QUICKSTART.txt) via
+QMP, Terminal and Notes both reported 14 letters, 10 distinct and a
+top count of two for e in `winter solstice`. Alt+3 found sky.txt by its
+contents. The Activity capture showed input interrupts after moving
+the mouse. Terminal shutdown exited QEMU with status zero.
+
+### Local test timing
+
+At 4eb9dd8, the first local debug run hit the 30-second GDB timeout
+during the general protection test alongside other VMs. The serial log
+had reached scheduler initialization. Repeating `make test-exceptions`
+on the same debug ISO passed all six checks, including vector 13 with
+error 0x8000. The optimized guest passed all six on the first run.
+
+The release clipboard test passed its application transfers, then
+expired before a second kernel entry following QMP `system_reset`. It
+had used the 15-second desktop deadline for firmware as well. ecbc9fc
+shares the 45-second kernel-entry wait with normal guest reboots,
+keeps a separate 15-second desktop deadline and resets the test pointer.
+Initial GDB batches that include firmware now have 60 seconds. The
+guest code, exception assertions and clipboard checks are unchanged.
+The local clipboard tests then passed in both modes, including the
+second boot and cleared clipboard. Host checks also exercised two
+successive reboot counts and propagation of a missing kernel marker.
+
+Both modes passed on GitHub Actions at
+[4eb9dd8](https://github.com/Harsh02709/YutiOS/actions/runs/52226564121)
+and [ecbc9fc](https://github.com/Harsh02709/YutiOS/actions/runs/52254740439).
+The local debug storage test twice captured the wallpaper picker before
+Preferences returned. The two pages share a Save preset button. Replaying
+the actual frames showed why waiting for that label could accept the
+previous screen. The a901f63 test waits for Dock motion and then checks
+the same dark pixel, restored image region, preset bytes and both CRCs.
+With that fix, the debug storage suite and release save-and-reboot
+test passed locally. Each guest restored both generations and reopened
+the expected note through Search. The debug suite also recovered from
+one damaged slot and refused to write with both slots damaged.
+The complete two-mode runs above are CI results. Local runs covered
+the affected targets, the desktop and the delivered kit.

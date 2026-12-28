@@ -70,13 +70,16 @@ them in scrollback during the session.
 
 ## Inspect open applications
 
-Ctrl+Shift+Esc opens Task Manager in System. Alt+6 opens System, where
-Tab switches between the two views. Use the arrows to select an app and
-Enter to bring it forward. Delete requests a normal close. Try this with
-an edited note minimized using Alt+M. Cancel the discard prompt to verify
-the note is still present. The memory bar shows allocated physical frames
-as a share of all frames managed by the kernel. All apps share one address
-space, so memory is reported for the whole system.
+Ctrl+Shift+Esc opens Task Manager in System. Use the arrows to select an
+app and Enter to bring it forward. Delete requests a normal close. Try
+this with an edited note minimized using Alt+M. Cancel the discard prompt
+to verify the note is still present.
+
+Press W to switch between applications and kernel workers. Tab takes you
+back to Overview, where P toggles Activity. Move the mouse and watch the
+input interrupt rate change. The memory bar shows allocated physical
+frames as a share of all frames managed by the kernel. The eight desktop
+apps share kernel memory, so the bar reports system-wide usage.
 
 ## Clock, calendar and daily notes
 

@@ -5,7 +5,7 @@ in MASTER_PLAN.md is PLANNED.
 
 | Capability | Status | Evidence |
 |---|---|---|
-| Shared finals branch | VERIFIED | Remote matched initial main |
+| Shared finals branch | VERIFIED | Direct commits on finals. See [latest checkpoint](checkpoints/LATEST.md) |
 | Build and ISO, kernel entry, COM1, frame map, heap self-test, PIC and timer | BOOT-TESTED | BIOS and UEFI |
 | Renderer, splash, sketch, fonts, paired draw/display buffers | INTEGRATION-TESTED | Host guards, BIOS/UEFI, screenshots |
 | Keyboard, mouse and desktop window manager | INTEGRATION-TESTED | QMP click, drag, resize, switch, minimize, restore, maximize, close |
@@ -51,3 +51,7 @@ in MASTER_PLAN.md is PLANNED.
 | Notes document and selection statistics | INTEGRATION-TESTED | 0cdebd5, Ctrl+I, Stats button, undo and dirty close in two guest sizes |
 | Keyboard navigation in Settings | INTEGRATION-TESTED | 0cdebd5, focus, toggles, Storage and System |
 | Queue overflow recovery for captured mouse and final Alt release | HOST-TESTED | 0cdebd5, mixed key and mouse events and wrapped ring |
+| Wallpaper picker and preset restoration | INTEGRATION-TESTED | 141b374 through a901f63, selection, original pixels after cycling and Midnight after Home reboot |
+| Terminal and Search presentation | INTEGRATION-TESTED | a901f63, prompt colors, clipping, scroll limits, result marker and Preview selection |
+| §43 desktop workflow | VERIFIED | a901f63, all 26 steps across setup, firmware boot, splash and desktop integration |
+| Local v0.1 QEMU kit | VERIFIED | a901f63, matching independent release images, dual firmware, privilege tests and four checked files |

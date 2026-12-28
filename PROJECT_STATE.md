@@ -1,4 +1,9 @@
-# Yuti OS 0.1 • development on finals
+# Yuti OS v0.1 • finals
+
+The desktop, visual refinements and local QEMU kit were tested together
+at [a901f63](https://github.com/Harsh02709/YutiOS/commit/a901f635911d37ae7e65731f69aa9ef3b368e88e).
+See the [verification record](TEST_RESULTS.md#v01-combined-check) and
+[kit instructions](docs/QUICKSTART.txt).
 
 The original x86-64 modular monolithic kernel boots via Limine on an
 offline QEMU PC. Eight native apps share the desktop event loop, guarded
@@ -25,7 +30,10 @@ follows the guest RTC even while the clock panel is closed. See [test evidence](
 The eight graphical apps remain kernel code. System shows display
 transfers and input IRQs in Activity. Alt+Tab supports reverse traversal
 and minimized windows. Ctrl+F in Files scopes Search to a folder.
-Settings supports keyboard navigation and explicit Home presets.
+Settings supports keyboard navigation, three finishes for the lake
+drawing and explicit Home presets. Terminal distinguishes commands
+from output and scrolls long input. Search marks the selected result
+and keeps the preview action aligned with it.
 
 Five build-time ELF64 images run at ring 3. The desktop waits for each
 launch. `run duet` preempts two private tasks on timer interrupts.
@@ -38,9 +46,8 @@ See [the checkpoint](checkpoints/LATEST.md), [Build](docs/BUILD.md),
 [Cloud](docs/CLOUD.md) and [Next task](NEXT_TASK.md). GitHub Actions
 checks both modes and the local QEMU kit on code pushes to finals.
 
-The §43 desktop milestone has passed all 26 steps. The optional Home
-snapshot also survived a guest reboot. This count covers the workflow
-only. See FEATURE_MATRIX.md for individual capabilities and KNOWN_BUGS.md
-for limitations. Both CI modes passed at 15d1791. The 93fa42c local kit
-contains the same release ISO and adds a separate early-close test to
-the source. See TEST_RESULTS.md for a local QMP startup failure and reruns.
+All 26 steps of the §43 desktop workflow passed. Both verification
+jobs for a901f63 passed on [GitHub Actions](https://github.com/Harsh02709/YutiOS/actions/runs/52255642265).
+The release job also rebuilt the committed source twice and checked
+the ISO, source archive, revision and quick start. The kit is unsigned.
+The supported target is QEMU. See [known limits](KNOWN_BUGS.md).

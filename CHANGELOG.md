@@ -64,3 +64,9 @@
 - Added a checksum-covered quick start and a reproducible recording
   procedure. The optional `make record` drives an offline guest with
   QMP and captures the actual screen using FFmpeg.
+- Reused the firmware startup allowance for the clipboard reset and
+  initial GDB batches. The Home test now waits for the wallpaper picker
+  to close before checking the applied finish.
+- Verified the combined v0.1 desktop and the local kit at a901f63.
+  Booted the extracted ISO and followed the quick start to shutdown.
+  See [the test record](TEST_RESULTS.md#v01-combined-check).

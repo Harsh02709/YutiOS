@@ -1,8 +1,18 @@
-# Finish the shared v0.1 checkpoint
+# Shared v0.1 checkpoint complete
 
-Read AGENTS.md and checkpoints/LATEST.md. The current endpoint is the
-verified desktop, visual polish and a portfolio-ready local QEMU kit.
-Stop after that checkpoint. No new milestone is requested.
+The verified desktop, visual refinements and local kit are complete
+at `a901f635911d37ae7e65731f69aa9ef3b368e88e`. All four developers
+should stop here per [AGENTS.md](AGENTS.md). No routine follow-up
+commit is needed. [Test results](TEST_RESULTS.md#v01-combined-check)
+identify the build and [quick start](docs/QUICKSTART.txt) explains
+how to check the kit and run the guest.
+
+To reproduce the exact source revision, use the source archive inside
+the kit or a clean checkout at the commit above. From that source run
+`make setup`, `make -j4 verify`, then `make -j4 MODE=release verify`.
+Run `make package` only from the Git checkout. It archives HEAD, so the
+source revision will change if you rebuild from a later documentation
+commit. See [Build](docs/BUILD.md#local-qemu-test-kit).
 
 ## Deferred until a new request
 
