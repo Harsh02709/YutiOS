@@ -76,8 +76,13 @@ $(OUT)/assets.bin: scripts/assets.py assets/eclipse.png
 $(OUT)/assets.o: $(OUT)/assets.bin
 	cd $(OUT) && $(KLD) -r -b binary assets.bin -o assets.o
 	$(CROSS)objcopy --rename-section .data=.rodata,alloc,load,readonly,data,contents $@
+# The early-close test substitutes one translation unit in its own kernel.
+# Normal boot and packaging always use the original launcher.
+PIPE_OBJ := $(filter-out $(OUT)/arch/x86_64/program.o,$(OBJ)) $(OUT)/tests/pipe_check.o
+$(OUT)/pipe-check.elf: $(PIPE_OBJ) arch/x86_64/linker.ld
 $(ELF): $(OBJ) arch/x86_64/linker.ld
-	$(KLD) -static -z max-page-size=0x1000 -z noexecstack --fatal-warnings -T arch/x86_64/linker.ld -o $@ $(OBJ)
+$(ELF) $(OUT)/pipe-check.elf:
+	$(KLD) -static -z max-page-size=0x1000 -z noexecstack --fatal-warnings -T arch/x86_64/linker.ld -o $@ $(filter %.o,$^)
 	@test -z "$$(nm -u $@)"
 ISO_INPUTS := $(ELF) boot/limine.conf scripts/iso.sh $(LIMINE)/limine
 $(ISO): $(ISO_INPUTS)
@@ -117,6 +122,12 @@ test-integration: iso
 test-graphics: test-integration build/unit/graphics
 	build/unit/graphics
 OVMF ?= $(firstword $(wildcard $(TOOLS)/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE_4M.fd))
+.PHONY: test-pipe
+$(OUT)/pipe-check.iso: $(OUT)/pipe-check.elf boot/limine.conf scripts/iso.sh $(LIMINE)/limine
+	OBJCOPY=$(CROSS)objcopy sh scripts/iso.sh $< $@
+test-pipe: $(OUT)/pipe-check.iso
+	test -f "$(OVMF)"
+	python3 tests/pipe_check.py $< "$(OVMF)"
 test-uefi: iso
 	test -f "$(OVMF)"
 	python3 tests/shutdown.py $(ISO) "$(OVMF)"
@@ -132,7 +143,7 @@ test-exceptions: iso
 # guest and some use the same default serial log.
 .PHONY: verify
 verify: iso test-unit
-	@set -e; for suite in test-boot test-uefi test-splash test-privilege test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint test-calculator test-keyboard; do \
+	@set -e; for suite in test-boot test-uefi test-splash test-privilege test-exceptions test-integration test-clipboard test-search test-tasks test-storage test-clock test-resolutions test-snap test-paint test-calculator test-keyboard test-pipe; do \
 		$(MAKE) --no-print-directory $$suite; \
 	done
 
@@ -179,7 +190,7 @@ build/unit/%:
 	cc -std=c17 $(WARN) -O2 -fno-builtin -Iinclude -I. $(filter %.c,$^) -o $@
 clean:
 	rm -rf build
--include $(OBJ:.o=.d) $(USER_OBJECTS:.o=.d)
+-include $(OBJ:.o=.d) $(USER_OBJECTS:.o=.d) $(OUT)/tests/pipe_check.d
 
 build/unit/files: tests/unit/files.c $(CLIPBOARD) apps/explorer/explorer.c apps/notes/notes.c apps/paint/paint.c graphics/image.c apps/dialog.h include/yuti/user.h $(STORAGE) tests/unit/no_disk.c include/yuti/ui.h include/yuti/platform.h include/yuti/graphics.h
 build/unit/graphics: tests/unit/graphics.c tests/unit/compositor.c desktop/compositor.c desktop/shell.h graphics/render.c graphics/splash.c memory/allocator.c $(OUT)/assets.o include/yuti/graphics.h include/yuti/ui.h include/yuti/memory.h include/yuti/paging.h | $(LIMINE)/limine
