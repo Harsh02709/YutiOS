@@ -403,7 +403,7 @@ one damaged slot and refused to write with both slots damaged.
 The complete two-mode runs above are CI results. Local runs covered
 the affected targets, the desktop and the delivered kit.
 
-## Source annotations and study guide
+## Source annotations and QEMU recording
 
 The reference release on main before the comments was
 [c38ab8c](https://github.com/Harsh02709/YutiOS/commit/c38ab8c2a08eba12aeffdce4adb37da7db3f6e88).
@@ -415,8 +415,3 @@ tour image byte for byte (SHA-256
 The recording shows that same guest. Build hashes can vary with the host
 toolchain. See the [main workflow](https://github.com/Harsh02709/YutiOS/actions/workflows/verify.yml?query=branch%3Amain)
 for results by commit.
-
-The [guide](../Yuti-OS-Study-Guide.pdf) has a rounding exercise on page 16.
-A temporary copy of the calculator test with the two extra assertions
-passed against the production evaluator. The exercise is left for the
-reader in the normal checkout.

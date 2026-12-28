@@ -1,7 +1,7 @@
 # v0.1 documentation and source tour
 
-- Added the [study guide](docs/Yuti-OS-Study-Guide.pdf), a 28-second
-  [QEMU recording](docs/Yuti-OS-Tour.mp4) and a [reading index](docs/README.md).
+- Added a 28-second
+  [QEMU recording](docs/Yuti-OS-Tour.mp4) and a [documentation index](docs/README.md).
 - Annotated the boot path, desktop, application logic, drivers, tests
   and build tools. The [project records](docs/records/PROJECT_STATE.md)
   now live together under `docs/records/`.

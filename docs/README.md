@@ -1,8 +1,4 @@
-# Explore Yuti OS
-
-Start with the **[illustrated study guide](Yuti-OS-Study-Guide.pdf)**.
-It follows one file from the keyboard to the display, through a pair of
-user programs and onto an optional disk. The links below go deeper.
+# Yuti OS documentation
 
 ## Run the system
 
@@ -27,10 +23,10 @@ user programs and onto an optional disk. The links below go deeper.
 
 ## Change and verify
 
-1. Pick one [exercise](LEARNING_PATH.md) and read [Development](DEVELOPMENT.md).
-2. Run a focused [test](TESTING.md) and check the [desktop workflow](ACCEPTANCE.md).
-3. Compare your result with the [known limits](../KNOWN_BUGS.md). Use the
-   [interview questions](INTERVIEW_GUIDE.md) to practice explaining it.
+Follow the [development instructions](DEVELOPMENT.md) to extend the desktop
+or add a worker. Run the [focused tests](TESTING.md), check the
+[desktop workflow](ACCEPTANCE.md) and compare with the
+[known limits](../KNOWN_BUGS.md).
 
 ## Project records
 

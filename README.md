@@ -8,7 +8,6 @@ memory, handles interrupts and draws the screen in software. Limine loads
 the kernel directly. The guest runs offline without Linux or a hard drive.
 
 **[Watch the 28-second QEMU demo](https://raw.githubusercontent.com/Harsh02709/YutiOS/main/docs/Yuti-OS-Tour.mp4)** ·
-**[Read the 18-page study guide (PDF)](docs/Yuti-OS-Study-Guide.pdf)** ·
 [Run in a VM](#run-in-a-vm) · [Browse the code](docs/COMPONENT_MAP.md) ·
 [Known limits](KNOWN_BUGS.md)
 
@@ -26,7 +25,7 @@ the kernel directly. The guest runs offline without Linux or a hard drive.
 
 **Languages and tools** · C17, x86-64 assembly (NASM), GNU linker scripts,
 Python, shell, GNU Make, GCC, GDB and QEMU. The [documentation index](docs/README.md)
-connects each topic to a small experiment.
+links each subsystem to its implementation and tests.
 
 ## Run in a VM
 
@@ -154,8 +153,7 @@ physical machines. See the [security boundaries](docs/SECURITY.md).
 ## Engineering record
 
 [Feature status](docs/records/FEATURE_MATRIX.md) · [Verification](docs/TESTING.md) ·
-[Development](docs/DEVELOPMENT.md) · [Study exercises](docs/LEARNING_PATH.md) ·
-[Interview guide](docs/INTERVIEW_GUIDE.md) · [Change log](CHANGELOG.md) ·
+[Development](docs/DEVELOPMENT.md) · [Change log](CHANGELOG.md) ·
 [Checkpoint](checkpoints/LATEST.md)
 
 Limine v8.7.0 provides the bootloader and protocol header. Its license ships in the ISO.
