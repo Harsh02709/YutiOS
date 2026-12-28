@@ -1,4 +1,11 @@
-# Yuti OS 0.1 • session 10 • finals • 2026-12-28T04:21:03Z
+# Shared v0.1 checkpoint • finishing
+
+The desktop workflow has passed. Finish visual polish and the tested
+portfolio kit on finals, then stop. This applies to all four developers.
+See AGENTS.md. Current work covers wallpaper selection, desktop controls,
+Terminal colors, Search and presentation. Fetch before integration.
+
+## Yuti OS 0.1 • session 10 • finals • 2026-12-28T04:21:03Z
 
 Test harness and latest boot checks
 f0efce3ae28f6bb15da474c436a5beaaaebf700e.

@@ -1,5 +1,22 @@
 # YUTI OS engineering handoff
 
+## Shared stopping point for all four developers
+
+Harsh has set the final scope for this round to the verified desktop,
+visual and presentation polish, and a portfolio-ready v0.1 QEMU kit.
+Read [the shared checkpoint](checkpoints/LATEST.md) after fetching.
+This supersedes the continuous backlog for this round. Preserve work
+already in flight. Leave additional systems work for a new request.
+
+The last developer integrating changes must verify the combined build,
+record its exact tested revision and limitations, push directly, compare
+the remote SHA, report the result and stop all their agents. Once marked
+complete, do not start another milestone or make another routine handoff
+commit. If a concurrent change lands, recheck the changed code before
+claiming the combined build passed.
+
+## Recovery and verification
+
 Read MASTER_PLAN.md (the original directive), especially §§3–12, 39, 42–43
 and 47–51, and follow its recovery protocol on every session. Harsh leads
 the project. Use one integration writer. Work only on Harsh02709/YutiOS,

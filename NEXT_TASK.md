@@ -1,4 +1,10 @@
-# Continue directly on finals
+# Finish the shared v0.1 checkpoint
+
+Read AGENTS.md and checkpoints/LATEST.md. The current endpoint is the
+verified desktop, visual polish and a portfolio-ready local QEMU kit.
+Stop after that checkpoint. No new milestone is requested.
+
+## Deferred until a new request
 
 Fetch and inspect the remote head and checkpoint first. The §43 desktop
 workflow, both pipe endpoint exits and local package verification are
