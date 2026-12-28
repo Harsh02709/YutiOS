@@ -10,9 +10,10 @@ as an ordinary user. Never install this build on physical hardware.
   software emulation, a boot CD, no network adapter and no writable disk.
   Host setup separately downloads tools and Limine. See [Build](BUILD.md)
   and [Cloud](CLOUD.md) for prerequisites and verification.
-- Apps and workers share kernel privilege, memory, devices and one filesystem.
-  There are no user accounts, isolated processes or app permissions. A bad
-  pointer can corrupt another app. A stalled worker can stall the desktop.
+- Graphical apps and kernel workers share memory, devices and one filesystem.
+  There are no user accounts or per-app permissions. A bad pointer can
+  corrupt another app. A stalled worker can stall the desktop. Only the
+  five bundled programs described below run with user privileges.
 - [Guarded mappings](../memory/paging.c) place unmapped pages around the
   desktop buffers and allocated worker stacks. Their mapped pages are
   supervisor-only and non-executable. The direct map still aliases the

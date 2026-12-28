@@ -15,5 +15,7 @@ tests and your added checks pass.
 | [The desktop](DEMO.md) | Minimize a dirty note and request a close in Task Manager. | Confirm the prompt comes to the front and Cancel keeps the edits. |
 
 End with `make verify` and the [interview questions](INTERVIEW_GUIDE.md).
-The current machine runs one kernel event loop. Scheduling, user-mode
-isolation and system calls are future engineering work.
+Compare cooperative kernel workers with the two timer-preempted tasks
+in `run duet`. Use `make test-privilege` to trace the private address
+spaces and `make test-pipe` to examine blocked system calls and cleanup.
+The desktop still waits for the user programs to return.
