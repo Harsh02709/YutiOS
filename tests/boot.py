@@ -43,7 +43,9 @@ class Guest:
                     self.check()
                     time.sleep(0.05)
             self.stream = self.sock.makefile("rb")
-            assert "QMP" in json.loads(self.stream.readline())
+            greeting = json.loads(self.stream.readline())
+            if not isinstance(greeting, dict) or "QMP" not in greeting:
+                raise RuntimeError(f"{self.iso.name}: unexpected QMP greeting {greeting!r}")
             self.call("qmp_capabilities")
             return self
         except BaseException:
