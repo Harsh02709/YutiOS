@@ -1,8 +1,9 @@
 #include <yuti/memory.h>
 #include <string.h>
 
-/* Each usable interval pays for its own descriptors, including one byte per
- * frame. No limit on the highest physical address or number of intervals. */
+/* Each usable interval stores its own descriptors at the beginning of
+ * the region. One byte per frame tracks ownership. Gaps between RAM
+ * regions therefore cost no metadata. */
 enum frame { FREE, PAGES, HEAP, TAIL };
 
 struct region {
@@ -42,6 +43,7 @@ bool memory_init(const struct memory_region *usable, size_t count, uintptr_t hhd
         if (length < 2 * PAGE_SIZE)
             continue;
         uint64_t start = ((base + PAGE_SIZE - 1) / PAGE_SIZE) * PAGE_SIZE;
+        /* Physical address zero doubles as the allocation failure value. */
         if (!start)
             start = PAGE_SIZE;
         size_t pages = (base + length - start) / PAGE_SIZE;
@@ -88,6 +90,8 @@ static uint64_t reserve(size_t count, enum frame owner) {
     return 0;
 }
 
+/* A three-page allocation looks like PAGES, TAIL, TAIL. Check the next
+ * marker too, so freeing only the first two pages cannot strand a tail. */
 static struct region *find_run(uint64_t base, size_t count, enum frame owner) {
     if (!count || base % PAGE_SIZE)
         return NULL;
@@ -192,6 +196,8 @@ void *kmalloc(size_t bytes) {
     struct block *b = get_block(room);
     if (!b)
         return NULL;
+    /* A split needs space for another header and one usable payload.
+     * Keep smaller leftovers as unused space in this block. */
     if (b->room - room >= sizeof(*b) + ALIGNMENT) {
         size_t remainder = b->room - room - sizeof(*b);
         b->room = room;
@@ -252,6 +258,8 @@ bool kfree(void *ptr) {
     return false;
 }
 
+/* Recount from the frame markers and block headers independently. This
+ * catches disagreements with the counters shown by the System app. */
 bool memory_check(void) {
     size_t total = 0, available = 0, heaps = 0;
     for (struct region *r = regions; r; r = r->next) {

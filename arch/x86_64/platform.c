@@ -27,6 +27,8 @@ _Static_assert(sizeof(struct task_state) == 104, "TSS layout");
 
 static _Alignas(16) struct task_state tss;
 
+/* On a syscall from ring 3 the CPU needs a trusted stack before it can
+ * save the return frame. RSP0 points just past that stack. */
 void user_entry_stack(uintptr_t top) {
     tss.rsp[0] = top;
 }
@@ -66,6 +68,8 @@ static void init_tables(void) {
     load_tables(&gdtr, &idtr);
 }
 
+/* Vectors 0..31 belong to CPU exceptions. Route the 16 hardware lines
+ * to 32..47, so the keyboard (IRQ1) reaches vector 33 in vectors.asm. */
 enum { PIC_MASTER = 0x20, PIC_SLAVE = 0xa0, PIC_BASE = 32, EOI = 0x20 };
 static volatile uint64_t counters[16];
 
@@ -116,6 +120,8 @@ static _Noreturn void exception(const struct interrupt_frame *f) {
 }
 
 void dispatch_interrupt(struct interrupt_frame *f) {
+    /* The saved code selector tells us where execution was interrupted.
+     * Only a matching user context can consume a syscall or expected fault. */
     if ((f->vector == USER_CALL || f->vector < PIC_BASE) && f->cs == USER_CS &&
         (probe_trap(f) || program_trap(f))) return;
     if (f->vector < PIC_BASE || f->vector >= PIC_BASE + 16)

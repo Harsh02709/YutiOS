@@ -9,6 +9,8 @@ MODEL = "YUTI HOME"
 SERIAL = "YUTI-HOME-0001"
 
 
+# The IDE driver checks the drive identity as well as capacity before
+# allowing snapshots. The refusal tests vary one of these fields at a time.
 def _options(filename, model, serial):
     return [
         "-drive", f"if=none,format=raw,id=home,file={filename},rerror=report,werror=report",

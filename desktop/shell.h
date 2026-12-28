@@ -8,6 +8,8 @@ struct application {
     bool (*event)(struct ui_event);
     int w, h, min_w, min_h;
 };
+/* A snapped window can also be maximized. Restoring from maximized
+ * uses saved, then unsnapping uses floating to recover the free frame. */
 struct window {
     struct rect frame, saved, floating;
     int snapped;

@@ -34,6 +34,8 @@ static void reference(int count, struct rect dirty) {
 }
 
 static double render(bool optimized, int count, struct rect dirty) {
+    /* Start each pass with a different color. If both skip the same
+     * pixel, it still shows up in the comparison. */
     fill((struct rect){0,0,W,H},optimized ? 0xdeadbe : 0xc0ffee);
     struct rect old = clip_to(dirty);
     draws = 0;

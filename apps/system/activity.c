@@ -4,6 +4,7 @@
 
 static struct activity_log history;
 
+/* Sample in the desktop loop so opening System reveals recent activity. */
 void activity_sample(uint64_t now) {
     if (history.started && now-history.previous.tick < TICKS_PER_SECOND) return;
     struct display_stats screen = display_stats();

@@ -17,6 +17,8 @@ int main(void) {
     assert(s.offset == LIFT_PIXELS && !lift_step(&s,100,true,true));
     assert(!lift_step(&s,101,false,true));
     assert(lift_step(&s,104,false,true));
+    /* Reverse the hover at the same tick. The icon should start its
+     * return trip from its current height without jumping. */
     int partial = s.offset;
     assert(partial > 0 && partial < LIFT_PIXELS);
     assert(!lift_step(&s,104,true,true) && s.offset == partial);

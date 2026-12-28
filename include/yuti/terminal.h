@@ -9,6 +9,8 @@
 
 /* Initializes both the shell and the RAM filesystem once at boot. */
 void terminal_init(void);
+/* The shell takes a complete line. Editing, history navigation and
+ * rendering the prompt are handled separately in apps/terminal/console.c. */
 void terminal_execute(const char *line);
 const char *terminal_cwd(void);
 const char *terminal_history(size_t age); /* zero is newest, NULL if absent */

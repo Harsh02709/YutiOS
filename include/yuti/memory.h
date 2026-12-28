@@ -25,6 +25,8 @@ bool memory_init(const struct memory_region *usable, size_t count, uintptr_t hhd
 struct memory_stats memory_stats(void);
 bool memory_check(void);
 
+/* Choose by ownership. Use page_alloc for physical frames and kmalloc
+ * for small objects. For a guarded virtual span, see vm_alloc in paging.h. */
 /* Uninitialized contiguous physical pages. Release the entire run exactly once. */
 uint64_t page_alloc(size_t count);  /* 0 on failure */
 bool page_free(uint64_t base, size_t count);

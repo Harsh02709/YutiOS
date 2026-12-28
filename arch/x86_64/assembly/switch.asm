@@ -15,6 +15,9 @@ context_switch:
     push r13
     push r14
     push r15
+    ; The return address lives on the stack too. Swapping RSP changes
+    ; which caller resumes when RET runs below. A new worker's stack
+    ; is prepared by worker_start in kernel/scheduler/workers.c.
     mov [rdi], rsp
     mov rsp, rsi
     pop r15

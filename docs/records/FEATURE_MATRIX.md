@@ -5,7 +5,7 @@ tests. See the [test record](TEST_RESULTS.md) for commands and revisions.
 
 | Capability | Status | Evidence |
 |---|---|---|
-| Release baseline | VERIFIED | See [latest checkpoint](checkpoints/LATEST.md) |
+| Release baseline | VERIFIED | See [latest checkpoint](../../checkpoints/LATEST.md) |
 | Build and ISO, kernel entry, COM1, frame map, heap self-test, PIC and timer | BOOT-TESTED | BIOS and UEFI |
 | Renderer, splash, sketch, fonts, paired draw/display buffers | INTEGRATION-TESTED | Host guards, BIOS/UEFI, screenshots |
 | Keyboard, mouse and desktop window manager | INTEGRATION-TESTED | QMP click, drag, resize, switch, minimize, restore, maximize, close |
@@ -53,5 +53,5 @@ tests. See the [test record](TEST_RESULTS.md) for commands and revisions.
 | Queue overflow recovery for captured mouse and final Alt release | HOST-TESTED | 0cdebd5, mixed key and mouse events and wrapped ring |
 | Wallpaper picker and preset restoration | INTEGRATION-TESTED | 141b374 through a901f63, selection, original pixels after cycling and Midnight after Home reboot |
 | Terminal and Search presentation | INTEGRATION-TESTED | a901f63, prompt colors, clipping, scroll limits, result marker and Preview selection |
-| [Desktop workflow](docs/ACCEPTANCE.md) | VERIFIED | a901f63, all 26 steps across setup, firmware boot, splash and desktop integration |
+| [Desktop workflow](../ACCEPTANCE.md) | VERIFIED | a901f63, all 26 steps across setup, firmware boot, splash and desktop integration |
 | Local v0.1 QEMU kit | VERIFIED | a901f63, matching independent release images, dual firmware, privilege tests and four checked files |

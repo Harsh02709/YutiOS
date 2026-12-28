@@ -142,6 +142,7 @@ static void header(struct rect b) {
     face(b.x+b.w-46,b.y+39,&date);
 }
 
+/* Enter and the calendar's dot use the same dated file in Home. */
 static void note_path(char path[48], unsigned d) {
     format(path,48,FS_HOME "/%04u-%02u-%02u.txt",year,month,d);
 }

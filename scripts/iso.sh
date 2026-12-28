@@ -8,6 +8,8 @@ trap 'exit 1' HUP INT TERM
 stage=$work/root
 loader=.deps/limine
 mkdir -p "$stage/boot/limine" "$stage/EFI/BOOT"
+# Strip only the copy on the CD. GDB uses the symbols in the original ELF
+# to find code running at the same addresses in QEMU.
 "${OBJCOPY:-objcopy}" --strip-debug "$1" "$stage/boot/yuti.elf"
 if test -n "${3:-}"; then
     sed "s/resolution:.*/resolution: ${3}x32/" boot/limine.conf > "$stage/boot/limine/limine.conf"

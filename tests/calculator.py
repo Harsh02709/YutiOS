@@ -15,6 +15,8 @@ def workflow(iso, resolution):
         w, h = 386, min(height - 162, 440)
         display = (x + 12, y + 40, x + 398, y + 102)
 
+        # Aim at the centers of seven columns and six rows. The keypad
+        # gets shorter on the 800x600 guest.
         def key(column, row):
             d.click(x + 12 + (2*column+1)*(w+5)//14 - 2,
                     y + 140 + (2*row+1)*(h-147)//12 - 2)

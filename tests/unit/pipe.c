@@ -17,6 +17,8 @@ int main(void) {
         assert(pipe_receive(&p,false) == (int)(i & 255));
         assert(pipe_send(&p,byte,false) == 1);
     }
+    /* A closed reader stops sends immediately. Closing the writer still
+     * lets a reader drain queued bytes before it gets end of file. */
     assert(pipe_send(&p,0,true) == PIPE_END);
     for (int i = 0; i < PIPE_BYTES; ++i) assert(pipe_receive(&p,true) == i);
     assert(pipe_receive(&p,true) == PIPE_END);

@@ -2,6 +2,8 @@
 #include <cpuid.h>
 #include "io.h"
 
+/* Each extended CPUID query returns 16 bytes in four registers. Reserve
+ * one extra byte because a full 48-byte brand may lack a terminator. */
 void cpu_brand(char name[49]) {
     unsigned words[12];
     unsigned length = 48;
@@ -31,6 +33,8 @@ static uint8_t cmos(uint8_t index) {
     return in8(0x71);
 }
 
+/* In packed decimal mode the nibbles hold separate digits. For example,
+ * a minutes register of 0x42 means 42 minutes. */
 static unsigned decode(unsigned value, bool binary) {
     return binary ? value : (value >> 4) * 10 + (value & 15);
 }

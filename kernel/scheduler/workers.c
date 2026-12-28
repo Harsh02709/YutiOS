@@ -4,6 +4,9 @@
 #include <yuti/platform.h>
 #include <yuti/scheduler.h>
 
+/* Slot zero is the desktop. It stays runnable so other workers can sleep
+ * or finish. Kernel workers give up the CPU explicitly, independently
+ * of the timer-driven user tasks in arch/x86_64/program.c. */
 enum state { EMPTY, READY, RUNNING, SLEEPING, WAITING, FINISHED };
 enum { STACK_PAGES = 8 };
 struct worker {
@@ -51,8 +54,8 @@ unsigned worker_start(const char *name, void (*fn)(void *), void *arg) {
     return workers[i].id;
 }
 
-/* Run only after leaving a finished stack. Both the new-thread trampoline
- * and the resume path reach here before handing control to a client. */
+/* A worker cannot free the stack it is running on. A previously suspended
+ * worker reclaims finished stacks when it returns from context_switch. */
 static void reap(void) {
     for (unsigned i = 1; i < WORKER_LIMIT; ++i) {
         if (workers[i].state != FINISHED) continue;
@@ -65,6 +68,8 @@ void worker_yield(void) {
     struct worker *prev = &workers[current];
     if (prev->state == RUNNING) prev->state = READY;
     uint64_t now = ticks();
+    /* Visit the current slot last. If nobody else can run, the desktop
+     * can resume immediately without changing stacks. */
     for (unsigned offset = 1; offset <= WORKER_LIMIT; ++offset) {
         unsigned i = (current + offset) % WORKER_LIMIT;
         struct worker *w = &workers[i];
@@ -134,6 +139,8 @@ _Noreturn void worker_run(unsigned misalignment) {
 }
 
 static void probe(void *arg) {
+    /* Each probe appends its slot digit on both sides of a yield. Two
+     * complete rounds through slots 1 and 2 leave the sequence 1212. */
     unsigned *sequence = arg;
     *sequence = *sequence * 10 + current;
     if (!check_context()) panic("worker register loss");

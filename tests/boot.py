@@ -17,6 +17,9 @@ FIRMWARE_TIMEOUT = 45
 GDB_BOOT_TIMEOUT = FIRMWARE_TIMEOUT + 15
 
 
+# QMP (QEMU Machine Protocol) controls the VM. The kernel writes its own
+# progress to the serial log. A QMP reply confirms that QEMU accepted an
+# action, so wait for a guest marker or a screen change to check its effect.
 class Guest:
     def __init__(self, iso, firmware=None, *, extra_args=(), log_name=None):
         self.iso = Path(iso).resolve()
@@ -74,6 +77,8 @@ class Guest:
             raise RuntimeError(f"guest failed: {self.proc.returncode}\n{self.log()}")
 
     def wait(self, marker, count=1, timeout=15):
+        # A reboot appends to the same log. Count occurrences so an earlier
+        # "desktop ready" cannot satisfy the wait for a new boot.
         end = time.monotonic() + timeout
         while time.monotonic() < end:
             self.check()
@@ -83,6 +88,8 @@ class Guest:
         raise TimeoutError(f"waiting for {marker!r}\n{self.log()}")
 
     def call(self, cmd, **args):
+        # With one command outstanding, skip unsolicited events until its
+        # reply arrives. The tour recorder serializes calls for this reason.
         self.sock.sendall(json.dumps({"execute": cmd, "arguments": args}).encode() + b"\n")
         while True:
             msg = json.loads(self.stream.readline())

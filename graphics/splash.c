@@ -25,6 +25,7 @@ void splash(void) {
     label((struct rect){0, height/6-18, width, 36}, LARGE, INK, "Yuti OS");
     label((struct rect){0, height*5/6-12, width, 24}, BODY, MUTED, "made by Harsh");
     for (int i = 0; i < size; ++i) {
+        /* Normalize the scanline to thousandths of the logo height. */
         int t = 1000*i/size;
         int shine = t < 530 ? 68 - t/8 : (t-530)/8;
         int outside = t < 570 ? 499 - t*7/10 : 100;

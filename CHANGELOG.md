@@ -1,3 +1,11 @@
+# v0.1 documentation and source tour
+
+- Added the [study guide](docs/Yuti-OS-Study-Guide.pdf), a 28-second
+  [QEMU recording](docs/Yuti-OS-Tour.mp4) and a [reading index](docs/README.md).
+- Annotated the boot path, desktop, application logic, drivers, tests
+  and build tools. The [project records](docs/records/PROJECT_STATE.md)
+  now live together under `docs/records/`.
+
 # 0.1 • local QEMU kit
 
 - Established the permanent finals branch, master requirements and recovery protocol.
@@ -69,4 +77,4 @@
   to close before checking the applied finish.
 - Verified the combined v0.1 desktop and the local kit at a901f63.
   Booted the extracted ISO and followed the quick start to shutdown.
-  See [the test record](TEST_RESULTS.md#v01-combined-check).
+  See [the test record](docs/records/TEST_RESULTS.md#v01-combined-check).

@@ -1,15 +1,32 @@
 # Yuti OS v0.1
 
-Yuti OS boots its own x86-64 kernel and graphical desktop from a live ISO.
-The C17 kernel handles interrupts, draws windows into a framebuffer and
-runs eight desktop apps. It uses Limine to boot and needs no Linux kernel,
-Linux installation or guest disk.
+[![Verify Yuti OS](https://github.com/Harsh02709/YutiOS/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/Harsh02709/YutiOS/actions/workflows/verify.yml?query=branch%3Amain)
 
-[Boot the kit](docs/QUICKSTART.txt) · [Desktop tour](docs/DEMO.md) ·
-[Architecture](docs/ARCHITECTURE.md) · [Test evidence](TEST_RESULTS.md) ·
-[Limits](KNOWN_BUGS.md)
+Yuti OS is a standalone x86-64 operating system led by **Harsh**. It boots
+from a live ISO into a desktop with eight apps. The C17 kernel manages
+memory, handles interrupts and draws the screen in software. Limine loads
+the kernel directly. The guest runs offline without Linux or a hard drive.
+
+**[Watch the 28-second QEMU demo](https://raw.githubusercontent.com/Harsh02709/YutiOS/main/docs/Yuti-OS-Tour.mp4)** ·
+**[Read the 18-page study guide (PDF)](docs/Yuti-OS-Study-Guide.pdf)** ·
+[Run in a VM](#run-in-a-vm) · [Browse the code](docs/COMPONENT_MAP.md) ·
+[Known limits](KNOWN_BUGS.md)
 
 ![The Yuti launcher over a pencil sketch of a lake and an eclipse, captured in QEMU](docs/screenshots/desktop.png)
+
+## Where to start
+
+| Explore | Start here | What to look for |
+|---|---|---|
+| Boot | [Assembly entry](arch/x86_64/entry.asm) and [C entry](kernel/main.c) | How the first stack, memory map and display come together |
+| Desktop | [Window manager](desktop/windows.c) and [renderer](graphics/render.c) | How a key reaches an app and pixels reach the screen |
+| Files | [RAM storage](filesystem/ramfs.c) and [search](filesystem/search.c) | How saving a note changes search results |
+| User programs | [Program loader](arch/x86_64/program.c) and [pipe](kernel/pipe.c) | How two isolated programs exchange bytes |
+| Verification | [Host tests](tests/unit) and [QEMU tests](docs/TESTING.md) | How a test reads real guest output and checks shutdown |
+
+**Languages and tools** · C17, x86-64 assembly (NASM), GNU linker scripts,
+Python, shell, GNU Make, GCC, GDB and QEMU. The [documentation index](docs/README.md)
+connects each topic to a small experiment.
 
 ## Run in a VM
 
@@ -136,12 +153,11 @@ physical machines. See the [security boundaries](docs/SECURITY.md).
 
 ## Engineering record
 
-[Feature status](FEATURE_MATRIX.md) · [Verification](docs/TESTING.md) ·
-[Development](docs/DEVELOPMENT.md) · [Learning path](docs/LEARNING_PATH.md) ·
+[Feature status](docs/records/FEATURE_MATRIX.md) · [Verification](docs/TESTING.md) ·
+[Development](docs/DEVELOPMENT.md) · [Study exercises](docs/LEARNING_PATH.md) ·
 [Interview guide](docs/INTERVIEW_GUIDE.md) · [Change log](CHANGELOG.md) ·
 [Checkpoint](checkpoints/LATEST.md)
 
-Harsh leads Yuti OS. Limine v8.7.0
-provides the bootloader and protocol header. Its license ships in the ISO.
+Limine v8.7.0 provides the bootloader and protocol header. Its license ships in the ISO.
 [DejaVu](assets/DejaVu-LICENSE.txt) supplies glyph shapes. QEMU, GNU binutils,
 GCC, NASM, Python, Pillow and xorriso are host tools.

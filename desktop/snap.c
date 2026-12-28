@@ -32,6 +32,8 @@ static void apply(struct window *win, enum edge side, struct rect frame) {
     win->frame = frame;
 }
 
+/* From a floating window, try Alt+Left, Alt+Up, then Alt+Down twice.
+ * The first Down restores the left half. The second restores free placement. */
 void snap_key(enum app app, enum key_code key) {
     struct window *win = &windows[app];
     if (key == KEY_UP) {

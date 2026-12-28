@@ -65,6 +65,8 @@ def exercise(iso, w, h):
         d.expect_text("note-stats", "1 line, 3 words, 13 bytes", 1)
         d.expect_text("note-stats", "11 letters, 7 distinct, top e (2)", 1)
         d.key("ret")
+        # Shift+End stops before the newline. The wc program counts newline
+        # bytes, so this visible selection should report zero lines.
         d.key("ctrl-home")
         d.key("shift-end")
         d.key("ctrl-i")

@@ -37,6 +37,7 @@ size_t vformat(char *out, size_t cap, const char *fmt, va_list args) {
             } else if (code == 'd') {
                 int64_t d = len == 2 ? va_arg(args, long long) :
                             len == 1 ? va_arg(args, long) : va_arg(args, int);
+                /* Negating INT64_MIN would overflow a signed 64-bit value. */
                 value = (uint64_t)d;
                 if (d < 0) { EMIT('-'); value = 0 - value; }
             } else {

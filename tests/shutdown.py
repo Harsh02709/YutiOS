@@ -7,6 +7,8 @@ from desktop import Desktop
 
 def check_duet(guest, name):
     guest.wait("duet: PIT switches=")
+    # Check the last output line against the actual switch count from
+    # this boot. Timer interrupts can change the count between runs.
     last = (326, 478, 900, 498)
     guest.expect_text(name, "Duet AB   /   Ring 3   /   PIT switches", region=last)
     log = guest.log()

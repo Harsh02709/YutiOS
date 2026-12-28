@@ -12,6 +12,9 @@ struct trial {
     uint64_t vector, error, address;
 };
 
+/* Each row starts at a label in assembly/user.asm. A protection test
+ * passes only on the expected exception. For page faults (vector 14),
+ * the error bits describe the access and CR2 names the faulting address. */
 static const struct trial trials[] = {
     {probe_text,    USER_CALL, 0, 0},
     {probe_write,   14, 0x07, VM_PROBE_CODE},
@@ -27,6 +30,7 @@ static uintptr_t entry_top;
 enum { ENTRY_PAGES = 8 };
 
 static uintptr_t user_ip(const uint8_t *label) {
+    /* The copied code keeps its offsets even though its base changes. */
     return VM_PROBE_CODE + ((uintptr_t)label - (uintptr_t)probe_text);
 }
 

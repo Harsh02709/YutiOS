@@ -26,11 +26,14 @@ probe_enter:
     mov ax, 0x2b
     mov ds, ax
     mov es, ax
+    ; Build the five words IRETQ consumes on a privilege change. The
+    ; stack grows down, so the last push supplies the first user RIP.
     push qword 0x2b
     push rdx
     push qword 0x202            ; IF set, IOPL zero
     push qword 0x33
     push rsi
+    ; Clear the kernel's register values before user code can read them.
     xor eax, eax
     xor ebx, ebx
     xor ecx, ecx

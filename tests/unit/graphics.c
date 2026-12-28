@@ -41,6 +41,8 @@ static uint32_t packed(uint32_t rgb) {
     return (rgb & 255) << 16 | (rgb & 0xff00) | (rgb >> 16);
 }
 
+/* Padding around all four edges starts at 0xa5. A renderer that uses
+ * the visible width as its row stride writes into that padding. */
 static void check_guards(void) {
     for (int y = 0; y < ROWS; ++y)
         for (int x = 0; x < STRIDE; ++x)

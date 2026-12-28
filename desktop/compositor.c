@@ -65,6 +65,8 @@ static int exclude(struct rect region[LIMIT], int count, struct rect cover) {
     return count;
 }
 
+/* Work out visibility from front to back. Draw in the opposite order
+ * so each shadow blends with the finished pixels underneath it. */
 void compose(const enum app *order, int count, struct rect dirty) {
     struct rect remaining[LIMIT] = {dirty}, clips[APP_COUNT] = {0};
     int n = 1;

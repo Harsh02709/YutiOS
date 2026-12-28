@@ -13,6 +13,8 @@ struct command {
     size_t min, max;
 };
 
+/* Help, tab completion and argument validation share this table.
+ * The minimum and maximum counts exclude the command name. */
 static const struct command commands[] = {
     {"help", "[command]", 0, 1},
     {"echo", "[text ...]", 0, MAX_ARGS},
@@ -261,6 +263,9 @@ static void search(const char *query)
     }
 }
 
+/* Enter in console.c lands here. For 'write sky.txt winter solstice',
+ * the parser splits the command into four arguments including its name.
+ * join restores the space between the last two before fs_write runs. */
 void terminal_execute(const char *line)
 {
     if (!line)

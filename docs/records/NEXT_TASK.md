@@ -3,13 +3,13 @@
 The desktop, visual refinements and local kit were verified together
 at `a901f635911d37ae7e65731f69aa9ef3b368e88e`. The
 [Test results](TEST_RESULTS.md#v01-combined-check)
-identify the build and [quick start](docs/QUICKSTART.txt) explains
+identify the build and [quick start](../QUICKSTART.txt) explains
 how to check the kit and run the guest.
 
 To reproduce a specific kit, use its source archive or check out the commit
 in its `REVISION` file. Run `make setup`, `make -j4 verify` and
 `make -j4 MODE=release verify`. Run `make package` from a Git checkout.
-It archives the current commit. See [Build](docs/BUILD.md#local-qemu-test-kit).
+It archives the current commit. See [Build](../BUILD.md#local-qemu-test-kit).
 
 ## Future work
 

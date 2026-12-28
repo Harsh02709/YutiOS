@@ -97,6 +97,8 @@ static void width(unsigned bits, const char *expr, const char *want) {
 static void programmer(void) {
     width(8, "~0", "255");
     width(8, "~0x0F & 0b11000011", "192");
+    /* The left shift drops bit 7 immediately. Applying the width only
+     * at the end would incorrectly bring that bit back. */
     width(8, "0x81 << 1 >> 1", "1");
     width(8, "0xff >> 7", "1");
     width(8, "0o77 xor 0x0f | 1", "49");
@@ -142,7 +144,7 @@ static void programmer(void) {
 int main(void) {
     programmer();
     scientific();
-    /* Section 28 acceptance cases */
+    /* For NULL expectations, check() requires a nonempty error message. */
     check("2 + 3 * 4", "14");
     check("(2 + 3) * 4", "20");
     check("-5 * -3", "15");

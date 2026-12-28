@@ -16,6 +16,8 @@ const char *user_hello(void);
 const char *user_duet(void); /* two private instances, preempted by IRQ0 */
 const char *user_letters(const char *input, size_t length); /* folded byte stream */
 const char *user_wc(const char *input, size_t length); /* one read-only snapshot */
+/* Use PIT ticks for elapsed time. The RTC below is for calendar dates
+ * and alarms, and can jump when the emulated wall clock is changed. */
 uint64_t ticks(void);
 uint64_t irq_count(unsigned irq); /* PIC line 0..15 */
 void wait_ticks(uint64_t n);     /* requires interrupts enabled */

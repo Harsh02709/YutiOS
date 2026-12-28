@@ -1,7 +1,7 @@
 # Yuti OS development milestones
 
 The [feature matrix](FEATURE_MATRIX.md) identifies which checks cover each
-capability. The [desktop checklist](docs/ACCEPTANCE.md) defines the v0.1
+capability. The [desktop checklist](../ACCEPTANCE.md) defines the v0.1
 workflow.
 
 | Area | Implemented in v0.1 |

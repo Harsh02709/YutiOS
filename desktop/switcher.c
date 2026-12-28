@@ -15,6 +15,7 @@ void switch_begin(const enum app *order, int visible, bool reverse) {
     for (int i = visible; i > 0; --i) choices[count++] = order[i-1];
     for (int i = 0; i < APP_COUNT; ++i)
         if (windows[i].open && windows[i].minimized) choices[count++] = i;
+    /* A lone minimized window still needs a way back onto the desktop. */
     if (count == 1 && visible) count = 0;
     if (!count) return;
     selected = reverse ? count-1 : visible ? 1 : 0;

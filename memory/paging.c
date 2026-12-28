@@ -29,6 +29,8 @@ static void invalidate(uintptr_t address) {
     __asm__ volatile("invlpg (%0)" :: "r"(address) : "memory");
 }
 
+/* This helper covers only the kernel arena at BASE. The page table
+ * supplies the physical frame and the byte offset stays unchanged. */
 uint64_t vm_translate(const void *address) {
     uintptr_t offset = (uintptr_t)address - BASE;
     if (!leaf || offset >= PAGES * PAGE_SIZE)
@@ -65,7 +67,9 @@ void *vm_alloc(size_t pages) {
     if (!leaf || !pages || pages > PAGES - 2 || pages > memory_stats().free_pages)
         return NULL;
 
-    /* Adjacent allocations can share one unmapped guard page. */
+    /* Look for [guard][requested pages][guard]. Only the middle gets
+     * mappings, so touching a guard faults. Adjacent runs can share one
+     * guard. FIRST lets vm_free reject a pointer into the middle. */
     size_t gap = 0;
     for (size_t end = 0; end < PAGES; ++end) {
         gap = leaf[end] & PRESENT ? 0 : gap + 1;
@@ -144,6 +148,9 @@ static uint64_t build_probe(uint64_t active, const void *text, size_t length) {
     for (unsigned i = ENTRIES/2; i < ENTRIES; ++i)
         page[ROOT][i] = kernel[i] & ~(uint64_t)USER;
 
+    /* Four levels each consume 9 address bits above the 12-bit offset.
+     * The parent entries allow writes. At the leaves, code is read-only
+     * and executable, while the writable stack has NX set. */
     const uint64_t link = PRESENT | USER | WRITE;
     page[ROOT][VM_PROBE_CODE >> 39]            = probe[PDPT] | link;
     page[PDPT][(VM_PROBE_CODE >> 30) & 511]   = probe[PD] | link;
@@ -217,6 +224,8 @@ void paging_init(uintptr_t hhdm) {
 
     direct = hhdm;
     kernel_root = active_root();
+    /* CR3 identifies a physical frame. Add Limine's direct-map offset to
+     * access the same page as a C array while installing our subtree. */
     volatile uint64_t *root = (volatile uint64_t *)(direct + kernel_root);
     size_t slot = (BASE >> 39) & (ENTRIES - 1);
     if (root[slot])

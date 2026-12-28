@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* The dedicated 2 MiB image uses sector numbers. Byte offsets in the
+ * snapshot codec must be converted before reaching this interface. */
 #define IDE_SECTORS 4096u
 #define IDE_SECTOR_SIZE 512u
 

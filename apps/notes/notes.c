@@ -66,6 +66,8 @@ static void step_revision(int delta)
     reveal = true;
 }
 
+/* Replace the half-open range [from, to). An empty range inserts text,
+ * an empty string deletes it, and either operation costs one undo slot. */
 static void replace(int from, int to, const char *insert)
 {
     int n = (int)strlen(insert);
@@ -250,6 +252,8 @@ static void replace_all(void)
  * Copy each bounded reply before launching the next job. */
 static char counts[USER_OUTPUT], frequency[USER_OUTPUT];
 
+/* Use the live buffer so Ctrl+I can count unsaved edits. A selection
+ * can end mid-string, so the byte count matters as much as the pointer. */
 static void statistics(void)
 {
     bool selection = start() != end();

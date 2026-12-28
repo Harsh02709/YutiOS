@@ -24,7 +24,7 @@ registers, vectors and errors on two additional guests. Manual QMP screenshot
 review confirmed splash and sketch at 8211c2e and desktop, Terminal, Calculator,
 Files, Search, Notes, System and Settings at eaaa42b.
 
-The [desktop checks](docs/ACCEPTANCE.md) 1–26 were exercised across these runs. QMP mouse launched
+The [desktop checks](../ACCEPTANCE.md) 1–26 were exercised across these runs. QMP mouse launched
 Terminal, keyboard executed sysinfo, memory and calc. Calculator evaluated
 2+3*4 to 14. Moved and resized Calculator, switched, minimized, restored,
 maximized and closed windows. Created draft/entry.txt with sundial487,
@@ -322,7 +322,7 @@ Each mode built its ISO and ran 21 host executables and 17 guest test
 targets. Release also passed `make package`, including the fourth
 checksum for QUICKSTART.txt.
 
-| [Desktop checks](docs/ACCEPTANCE.md) | Evidence at this revision |
+| [Desktop checks](../ACCEPTANCE.md) | Evidence at this revision |
 |---|---|
 | 1–3 | Fresh checkouts, pinned Limine, host build and ISO generation |
 | 4–7 | SeaBIOS, OVMF, serial initialization and GDB splash capture |
@@ -354,7 +354,7 @@ bits of all 187 files matched the Git tree.
 Repeatability applies within each toolchain. Use the SHA256SUMS file
 inside the kit being checked. Nothing was uploaded as a public release.
 
-The [recorder](tests/record.py) used a byte-identical release ISO in a
+The [recorder](../../tests/record.py) used a byte-identical release ISO in a
 separate capture directory. FFmpeg decoded the complete 28-second H.264
 file without errors. It contains 336 frames at 1280×720 and 12 fps.
 Inspected the splash, launcher, Terminal beside Calculator, Notes
@@ -363,7 +363,7 @@ statistics, Search, Paint and the Midnight wallpaper. System showed
 capture. These are live sample values.
 
 Booted the ISO extracted from the delivery ZIP with networking disabled
-and no Home disk. Following [QUICKSTART.txt](docs/QUICKSTART.txt) via
+and no Home disk. Following [QUICKSTART.txt](../QUICKSTART.txt) via
 QMP, Terminal and Notes both reported 14 letters, 10 distinct and a
 top count of two for e in `winter solstice`. Alt+3 found sky.txt by its
 contents. The Activity capture showed input interrupts after moving
@@ -402,3 +402,21 @@ the expected note through Search. The debug suite also recovered from
 one damaged slot and refused to write with both slots damaged.
 The complete two-mode runs above are CI results. Local runs covered
 the affected targets, the desktop and the delivered kit.
+
+## Source annotations and study guide
+
+The reference release on main before the comments was
+[c38ab8c](https://github.com/Harsh02709/YutiOS/commit/c38ab8c2a08eba12aeffdce4adb37da7db3f6e88).
+On the Debian host, the annotated checkout passed the host unit tests,
+release BIOS boot and release desktop integration including Search, editing,
+a guest restart and shutdown. The local release ISO matched the earlier
+tour image byte for byte (SHA-256
+`04869905eec1900e2a46ff163b53b89e1c6fd50749ede2c1e713fdad225f0855`).
+The recording shows that same guest. Build hashes can vary with the host
+toolchain. See the [main workflow](https://github.com/Harsh02709/YutiOS/actions/workflows/verify.yml?query=branch%3Amain)
+for results by commit.
+
+The [guide](../Yuti-OS-Study-Guide.pdf) has a rounding exercise on page 16.
+A temporary copy of the calculator test with the two extra assertions
+passed against the production evaluator. The exercise is left for the
+reader in the normal checkout.

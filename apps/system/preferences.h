@@ -5,6 +5,8 @@
 #include <yuti/graphics.h>
 
 enum { ACCENTS = 4 };
+/* The accent is an index shared by the color names in preferences.c
+ * and the RGB values in system.c. Keep both arrays in the same order. */
 struct preferences {
     unsigned color, speed;
     enum paper_style paper;

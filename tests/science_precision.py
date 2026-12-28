@@ -65,6 +65,8 @@ def reference(name, degrees, raw):
     y = getattr(mp, name)(mp.radians(x) if degrees and name in TRIG else x)
     if degrees and name in INVERSE:
         y = mp.degrees(y)
+    # Round the high-precision result once, at the same six-place boundary
+    # as the display. Rounding the magnitude sends ties away from zero.
     rounded = int(mp.floor(abs(y) * SCALE + mp.mpf("0.5")))
     if rounded > LIMIT:
         return False, "Overflow"

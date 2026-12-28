@@ -41,7 +41,7 @@ isr_%1:
 %assign i i+1
 %endrep
 
-; See struct interrupt_frame in platform.c. Kernel code uses only general
+; See struct interrupt_frame in trap.h. Kernel code uses only general
 ; registers, SysV calling convention, no red zone, no floating-point state.
 isr_common:
     cld
@@ -60,6 +60,8 @@ isr_common:
     push r13
     push r14
     push r15
+    ; The C handler gets the live frame, including the return address.
+    ; RBX survives the call and restores the exact stack after alignment.
     mov rdi, rsp
     mov rbx, rsp
     and rsp, -16
@@ -80,6 +82,7 @@ isr_common:
     pop rcx
     pop rbx
     pop rax
+    ; Skip the vector and error code. IRETQ expects RIP at the top.
     add rsp, 16
     iretq
 

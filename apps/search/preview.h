@@ -4,6 +4,7 @@
 #include <yuti/fs.h>
 #include <yuti/ui.h>
 
+/* Copy the path here because a later search may reorder the hits. */
 void preview_begin(const struct fs_match *hit);
 void preview_close(void);
 bool preview_active(void);

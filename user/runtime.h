@@ -4,6 +4,9 @@
 #include <stdint.h>
 #include <yuti/user.h>
 
+/* Yuti passes the call number in RAX and the argument in RDI.
+ * Look for the switch on f->rax in arch/x86_64/program.c. The
+ * kernel replaces that saved register with the result before return. */
 static inline uint64_t request(uint64_t number, uint64_t value) {
     __asm__ volatile("int $0x80" : "+a"(number) : "D"(value) : "memory", "cc");
     return number;

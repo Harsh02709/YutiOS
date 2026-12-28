@@ -71,6 +71,9 @@ def verify(iso):
             records = [[int(n, 16) for n in row.split(",")] for row in
                        re.findall(r"sample=([0-9a-f,]+)", log.stdout)]
             assert len(records) == 4, (log.stdout, log.stderr)
+            # The low two bits of CS give the privilege level. On trap entry
+            # the CPU is already in ring 0, but CR3 still selects the user
+            # page tables until the kernel explicitly restores its own.
             before, user, trap, after = records
             assert before[:2] == after[:2] == [8, 16], records
             assert user[:2] == [0x33, 0x2b] and user[3:] == [0x400000, 0x404000], records

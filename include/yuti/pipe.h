@@ -13,6 +13,8 @@ struct byte_pipe {
     unsigned head, count;
 };
 
+/* Only the peer's state matters here. A missing reader ends sends at
+ * once. After the writer closes, the reader can still drain queued bytes. */
 int pipe_send(struct byte_pipe *pipe, uint64_t value, bool reader_closed);
 int pipe_receive(struct byte_pipe *pipe, bool writer_closed);
 

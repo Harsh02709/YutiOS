@@ -61,6 +61,8 @@ static size_t bucket(size_t hash, char c)
     return (hash * 33 + fold(c)) % BUCKETS;
 }
 
+/* For the word 'sky', set this file's bit in the buckets for 's', 'sk'
+ * and 'sky'. A second occurrence sets the same bits again. */
 static void update_field(const char *field, uint64_t bit, bool insert)
 {
     struct word w;
@@ -356,6 +358,8 @@ size_t fs_search_in(const char *directory, const char *query, struct fs_match *m
     enum token kind;
     struct word single = {0};
     unsigned terms = 0;
+    /* Start with every slot eligible. AND the masks to keep files that
+     * may contain every term, then let rank_file check the actual text. */
     uint64_t candidates = UINT64_MAX;
     while ((kind = next_term(query, &cursor, &term)) != END) {
         if (kind == INVALID)

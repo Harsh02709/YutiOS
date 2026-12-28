@@ -11,6 +11,7 @@ static enum sort_column column;
 static bool descending;
 static enum operation operation;
 static struct dialog dialog;
+/* Absolute paths keep the Files history independent of Terminal's cwd. */
 static char history[HISTORY_LIMIT][FS_PATH_MAX + 1] = {FS_HOME};
 static int current, last;
 static char selection[FS_PATH_MAX + 1];
@@ -101,6 +102,8 @@ static void request(enum operation op)
     dialog_start(&dialog, initial);
 }
 
+/* Cut remembers only the source path. The file stays in place until
+ * commit_dialog gets a successful move from the filesystem. */
 static void copy_item(bool move)
 {
     const struct fs_entry *item;

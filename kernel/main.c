@@ -7,6 +7,8 @@
 #include <yuti/paging.h>
 #include <yuti/platform.h>
 
+/* These objects are the boot protocol. The linker keeps them together so
+ * Limine can find each request and supply its response before _start. */
 #define BOOT_SECTION(name) __attribute__((used, section(name))) static volatile
 BOOT_SECTION(".requests_start") LIMINE_REQUESTS_START_MARKER
 BOOT_SECTION(".requests") LIMINE_BASE_REVISION(3)
@@ -18,6 +20,9 @@ BOOT_SECTION(".requests") struct limine_hhdm_request direct = {.id = LIMINE_HHDM
 BOOT_SECTION(".requests_end") LIMINE_REQUESTS_END_MARKER
 
 static void init_memory(void) {
+    /* The map lists physical ranges. The higher-half direct map (HHDM)
+     * lets the allocator access a frame at offset + physical address.
+     * Only USABLE ranges are ours to overwrite at this point in boot. */
     struct memory_region usable[256];
     size_t count = 0;
     if (!map.response || !direct.response) panic("missing map or HHDM");
@@ -29,6 +34,8 @@ static void init_memory(void) {
     }
     if (!memory_init(usable, count, direct.response->offset)) panic("invalid physical map");
     struct memory_stats stats = memory_stats();
+    /* Cross a page boundary and check that freeing the only block in
+     * this arena returns all its pages to the frame allocator. */
     unsigned char *probe = kmalloc(PAGE_SIZE + 1);
     if (!probe) panic("heap allocation failed");
     memset(probe, 0x5a, PAGE_SIZE + 1);
@@ -38,6 +45,8 @@ static void init_memory(void) {
 }
 
 _Noreturn void kernel_main(void) {
+    /* Start with serial output so a failure before the first pixel still
+     * leaves a trace in QEMU. The boot tests follow these same messages. */
     serial_init();
     klog("INFO", "Yuti OS 0.1 kernel entry");
     if (!LIMINE_BASE_REVISION_SUPPORTED) panic("unsupported Limine revision");
@@ -50,6 +59,8 @@ _Noreturn void kernel_main(void) {
     splash();
     klog("INFO", "splash presented");
     platform_init();
+    /* User programs rely on timer interrupts for their execution budget.
+     * Wait for evidence that the interrupt path works before entering them. */
     wait_ticks(2);
     klog("INFO", "timer live, kernel ready");
     user_self_test();

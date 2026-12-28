@@ -113,6 +113,8 @@ static unsigned minute_key(const struct rtc_time *t) {
     return (days * 24 + t->hour) * 60 + t->minute;
 }
 
+/* The clock worker can wake after the requested minute. Fire on the
+ * first valid reading at or past the target, then disarm immediately. */
 bool alarm_poll(struct wall_alarm *a, const struct rtc_time *now) {
     if (!a || !a->armed || !valid_rtc(now) || minute_key(now) < minute_key(&a->target))
         return false;

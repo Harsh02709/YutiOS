@@ -1,6 +1,8 @@
 #include "runtime.h"
 
 __attribute__((section(".text.start"))) _Noreturn void _start(void) {
+    /* run duet launches this image twice. A single input byte tells the
+     * copies apart even though both begin at the same virtual address. */
     uint64_t role = request(USER_READ_BYTE, 0);
     if ((role != 'A' && role != 'B') || request(USER_READ_BYTE, 1) != UINT64_MAX)
         terminate(1);

@@ -13,6 +13,8 @@ static struct rect clip;
 
 enum { CELL = 32, GLYPHS = 95 };
 struct glyph { uint8_t advance, coverage[CELL * CELL]; };
+/* scripts/assets.py writes this exact byte layout. The linker exposes
+ * the blob below, so even padding between fields would move the image. */
 struct resources {
     struct glyph fonts[5][GLYPHS];
     uint8_t icons[APP_COUNT][CELL * CELL];
@@ -35,6 +37,8 @@ struct rect intersection(struct rect a, struct rect b) {
                                max(0, min(a.y+a.h, b.y+b.h)-y)};
 }
 
+/* Each nested clip can only shrink the drawable area. Save the return
+ * value to unwind from a widget to its window and then to the desktop. */
 struct rect clip_to(struct rect box) {
     struct rect previous = clip;
     clip = intersection(clip, box);
@@ -71,6 +75,9 @@ static struct display_stats transfers;
 
 struct display_stats display_stats(void) { return transfers; }
 
+/* The backbuffer packs width pixels per row in 0xRRGGBB order. The
+ * display can pad rows and arrange colors differently. Convert here
+ * so every drawing primitive can use the same layout. */
 void present(struct rect dirty) {
     struct rect b = intersection(clip, dirty);
     if (!b.w || !b.h) return;

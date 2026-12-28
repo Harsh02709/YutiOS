@@ -55,6 +55,8 @@ bool elf_load(const void *file, size_t size, struct elf_image *image) {
         h.entry < p.vaddr || h.entry - p.vaddr >= p.filesz)
         return false;
 
+    /* This view still points into the embedded file. vm_probe_create
+     * copies the validated segment into a private page for each launch. */
     *image = (struct elf_image){bytes + p.offset, p.filesz, h.entry};
     return true;
 }

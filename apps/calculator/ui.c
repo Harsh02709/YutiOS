@@ -457,6 +457,8 @@ bool calculator_ui(struct ui_event e) {
     bool words = calc.mode == PROGRAMMER && !calc.history;
     struct calc_forms forms;
     char preview[64];
+    /* A redraw can evaluate the same input many times. Keep its preview
+     * local so only an explicit calculation enters the history. */
     bool valid = calc_eval_width(*calc.input ? calc.input : "0", calc.degrees,
                                  width_bits(), preview, words ? &forms : NULL);
     if (e.action == DRAW)

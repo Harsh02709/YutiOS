@@ -476,6 +476,8 @@ static fixed expression(struct parser *p, int min_rank, unsigned depth) {
         else if (op == '%')
             left = ratio(p, left, 1, 100);
         else {
+            /* Allow the same rank on the right only for powers. This gives
+             * 2^3^2 = 2^(3^2), while 8-3-1 groups as (8-3)-1. */
             fixed right = expression(p, rank + (op != '^'), depth + 1);
             if (!p->error)
                 left = apply(p, op, left, right);

@@ -134,6 +134,8 @@ bool snapshot_restore(const uint8_t *data, size_t len)
         !parse(data, len, records))
         return false;
 
+    /* Replay through the normal file API. This rebuilds the search index
+     * and drawing flags without storing either in the snapshot. */
     char path[FS_PATH_MAX + 1];
     for (size_t i = 1; i <= data[0]; ++i) {
         build_path(path, records, i);

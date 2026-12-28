@@ -14,7 +14,7 @@ OVMF, the graphical splash, ring 3 execution, the desktop tour and the
 kit boot instructions. Two independent local builds matched the release
 ISO. Its SHA-256 on Debian 13 was
 `04869905eec1900e2a46ff163b53b89e1c6fd50749ede2c1e713fdad225f0855`.
-The [test record](../TEST_RESULTS.md#v01-combined-check) distinguishes
+The [test record](../docs/records/TEST_RESULTS.md#v01-combined-check) distinguishes
 the CI build and documents timing fixes in the local test harness.
 
 Use [QUICKSTART.txt](../docs/QUICKSTART.txt) for the packaged guest and
@@ -24,7 +24,7 @@ Desktop apps share kernel privilege and wait for bundled jobs. Exact
 1366×768 output remains firmware-dependent. See [limits](../KNOWN_BUGS.md).
 
 The `REVISION` file identifies the exact source in each kit. See
-[reproduction instructions and future work](../NEXT_TASK.md).
+[reproduction instructions and future work](../docs/records/NEXT_TASK.md).
 
 ## Earlier evidence
 
@@ -41,6 +41,6 @@ Recovered 36 newer commits after 14d4919. At that checkpoint the production code
 was 0cdebd5831502e6780dc02014fa1604bae63bf1b. New work includes blocking
 pipes, Notes statistics, keyboard controls in Settings and lost input
 release recovery. Both normal ISOs were unchanged by the extra tests.
-See TEST_RESULTS.md for local verification, the QMP failure and reruns.
+See [the results](../docs/records/TEST_RESULTS.md) for local verification, the QMP failure and reruns.
 All 26 desktop steps are covered. Desktop apps still run in the kernel
 and wait on bundled jobs.

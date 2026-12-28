@@ -3,6 +3,8 @@
 
 #include "shell.h"
 
+/* While active, route key releases here too. Releasing the last Alt
+ * key commits the highlighted choice. */
 bool switching(void);
 void switch_begin(const enum app *order, int visible, bool reverse);
 void switch_draw(struct rect dirty);

@@ -10,6 +10,7 @@ __attribute__((section(".text.start"))) _Noreturn void _start(void) {
         if (c == UINT64_MAX) break;
         if (bytes == USER_INPUT_MAX || c > UINT8_MAX) terminate(1);
         ++bytes;
+        /* The input "one two" has two words, seven bytes and zero newlines. */
         if (c == '\n') ++lines;
         int space = c == ' ' || (c >= '\t' && c <= '\r');
         if (!space && !in_word) ++words;

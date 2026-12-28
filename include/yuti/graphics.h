@@ -10,6 +10,8 @@ void image_draw(struct rect box, const struct xpm_image *image);
 extern int width, height;
 void display_init(const struct limine_framebuffer *fb);
 struct rect intersection(struct rect a, struct rect b);
+/* Drawing updates a packed RGB buffer in RAM. present() clips the changed
+ * rectangle and copies its rows using the display's byte pitch. */
 void present(struct rect dirty);
 struct display_stats { uint64_t regions, pixels; };
 struct display_stats display_stats(void);

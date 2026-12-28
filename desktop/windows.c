@@ -8,6 +8,8 @@
 #include <yuti/terminal.h>
 #include <yuti/home.h>
 
+/* Each app has one window. The same handler receives input, paints its
+ * client area on DRAW and may veto CLOSE to protect unsaved work. */
 const struct application apps[APP_COUNT] = {
     [FILES] = {"Files", files_ui, 650, 404, 530, 368},
     [TERMINAL] = {"Terminal", terminal_ui, 660, 360, 480, 245},
@@ -21,6 +23,8 @@ const struct application apps[APP_COUNT] = {
 struct window windows[APP_COUNT];
 int pointer_x, pointer_y, sensitivity = 1;
 bool pointer_down;
+/* Back to front, with the focused window last. Minimizing removes a
+ * window from this list but leaves its entry in windows[] open. */
 static enum app order[APP_COUNT];
 static int visible;
 static enum app capture = APP_COUNT;
@@ -250,6 +254,8 @@ static void click(struct input_event mouse) {
     if (inside(control(r,1),x,y)) { maximize(app); return; }
     if (inside(control(r,2),x,y)) { minimize(app); return; }
     moved = false;
+    /* Deliver the rest of the gesture here even if the pointer leaves the
+     * frame. Paint, for example, needs RELEASE to commit a stroke. */
     capture = app;
     grab_x = x-r.x;
     grab_y = y-r.y;
@@ -298,6 +304,9 @@ static void mouse_event(struct input_event e) {
         pointer_event(focused(), SCROLL, e);
 }
 
+/* Start here to follow a keystroke. Drain queued input into the app
+ * handlers, then repaint once the batch has settled. Save the old
+ * pointer position so a partial repaint can erase the old cursor. */
 _Noreturn void desktop(void) {
     display = (struct rect){0,0,width,height};
     pointer_x = width/2;

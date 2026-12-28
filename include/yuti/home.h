@@ -15,6 +15,8 @@ enum home_state home_state(void);
 const char *home_message(void);
 uint32_t home_generation(void);
 bool home_writable(void);
+/* Commit the saved Home tree to the other disk slot. Unsaved editor
+ * buffers never enter the snapshot. Check home_message() on failure. */
 bool home_save(void);
 
 #endif

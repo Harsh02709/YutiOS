@@ -13,6 +13,8 @@ void serial_init(void) {
     out8(COM1+4, 3);
 }
 
+/* Polling works both before the interrupt tables exist and after panic
+ * disables interrupts. Bound each wait so an absent UART cannot stall boot. */
 static void send(const char *s) {
     while (*s) {
         unsigned tries = 100000;

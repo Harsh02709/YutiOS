@@ -96,6 +96,9 @@ void input_key_byte(struct input_state *s, uint8_t byte) {
         return;
     }
 
+    /* Bit 7 of the incoming set 1 byte means release. In our key table
+     * the same bit distinguishes an E0-prefixed key, so press and
+     * release find the same slot even for keys like right Ctrl. */
     uint8_t code = (byte & 0x7f) | (s->extended ? 0x80 : 0);
     s->extended = false;
     if (code == 0xaa || code == 0xb6 || !byte || byte == 0xff)
@@ -132,6 +135,7 @@ void input_mouse_byte(struct input_state *s, uint8_t byte) {
     enqueue(s, (struct input_event){
         .type = INPUT_MOUSE, .buttons = flags & 7, .mods = modifiers(s),
         .dx = movement(s->packet[1], flags & 0x10, flags & 0x40),
+        /* PS/2 reports positive Y upward. Screen rows increase downward. */
         .dy = -movement(s->packet[2], flags & 0x20, flags & 0x80),
         .wheel = s->wheel_enabled ? (int8_t)s->packet[3] : 0
     });

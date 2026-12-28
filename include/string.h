@@ -2,6 +2,9 @@
 #define YUTI_STRING_H
 #include <stddef.h>
 
+/* The freestanding kernel links these routines from lib/string.c.
+ * Use memmove when editing a buffer in place and the ranges overlap.
+ * String functions expect a terminating zero within the source buffer. */
 void *memset(void *, int, size_t);
 void *memcpy(void *, const void *, size_t);
 void *memmove(void *, const void *, size_t);

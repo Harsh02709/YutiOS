@@ -24,6 +24,8 @@ void image_draw(struct rect r, const struct xpm_image *image) {
         const uint8_t *row = &image->pixels[y*W];
         int top = edge(y,r.h,H);
         int h = edge(y+1,r.h,H) - top;
+        /* Merge adjacent cells of one color into a single fill. A blank
+         * canvas takes one fill per row regardless of zoom. */
         for (int x = 0; x < W;) {
             int end = x+1;
             while (end < W && row[end] == row[x]) ++end;

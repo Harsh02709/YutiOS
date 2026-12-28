@@ -20,6 +20,9 @@ static void settle(void)
         (void)in8(ALT_STATUS);
 }
 
+/* The data phase needs DRQ set. Completion needs it clear. A failed
+ * handshake disables further transfers so the next request cannot
+ * accidentally finish an earlier command. */
 static bool wait_status(bool data)
 {
     uint64_t start = ticks();
@@ -56,6 +59,9 @@ static bool matches(const uint16_t *field, unsigned bytes, const char *expected)
     return !*expected;
 }
 
+/* scripts/home.py attaches a dedicated 2 MiB snapshot drive. Leave
+ * sector I/O disabled until IDENTIFY matches its model, serial number
+ * and capacity, even if another disk responds here. */
 enum ide_status ide_probe(void)
 {
     enabled = false;
@@ -129,6 +135,9 @@ bool ide_write(uint32_t lba, const void *sector)
     return wait_status(false);
 }
 
+/* filesystem/home.c flushes between invalidating the target slot,
+ * writing the snapshot body and publishing its new header. A successful
+ * sector write alone could leave those writes in the device cache. */
 bool ide_flush(void)
 {
     if (!enabled)

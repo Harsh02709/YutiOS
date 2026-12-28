@@ -32,6 +32,8 @@ bool xpm_encode(const struct xpm_image *image, char file[FS_TEXT_MAX + 1]) {
     return true;
 }
 
+/* RAM files use this same parser with out == NULL to classify a drawing.
+ * Even that path must check every symbol or Paint may reject a search hit. */
 bool xpm_decode(const struct fs_entry *entry, struct xpm_image *out) {
     if (!entry || entry->directory || !entry->text || strncmp(entry->text, "! XPM2\n", 7)) return false;
     char file[HEADER_CAP];

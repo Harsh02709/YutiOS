@@ -20,6 +20,8 @@ static void phrases(void)
     assert(fs_write("b", "under a night sky, quiet night sky!") == FS_OK);
     assert(fs_write("night sky.txt", "daylight") == FS_OK);
     assert(fs_write("c", "night  sky or night-sky") == FS_OK);
+    /* File c has both words, but never with exactly one space between
+     * them. Adding quotes should remove just that result. */
     assert(search("night sky") == 4);
     assert(search("\"NiGhT sKy\"") == 3);
     assert(!strcmp(hits[0].file->name, "night sky.txt"));
@@ -209,6 +211,8 @@ static void suggestion(const char *query, const char *word)
     assert(!strcmp(hint.word, word));
     if (*word) {
         assert(!n && hint.length && hint.offset + hint.length <= strlen(query));
+        /* Apply the suggested edit, keeping any filters in the original
+         * query. A correction is useful only if it produces a hit. */
         char fixed[128];
         size_t length = strlen(word);
         assert(strlen(query)+length < sizeof fixed);

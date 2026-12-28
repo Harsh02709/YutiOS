@@ -101,6 +101,8 @@ class Desktop(Guest):
             base = (font*95+ord(ch)-32)*1025
             advance = atlas[base]
             for y, row in enumerate(rows):
+                # Skip the advance byte and column zero. The renderer draws
+                # each mask one pixel to the left of the text position.
                 start = base+2+32*y
                 row.extend(atlas[start:start+advance])
         expected = [(y, bytes(a > 110 for a in row)) for y, row in enumerate(rows) if max(row)>150]
@@ -183,6 +185,8 @@ def workflow(iso):
         d.type("rose")
         d.repeat_key("ret")
         d.expect_text("notes-count","3 matches.",0,threshold=92)
+        # A distinctive replacement ties the later Search result to this
+        # edit. Close Notes before searching to rule out an unsaved buffer.
         d.type("sundial487\n")
         d.expect_text("notes-changed","sundial487 sundial487 sundial487")
         d.key("ctrl-z")

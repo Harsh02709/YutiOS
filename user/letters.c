@@ -7,6 +7,8 @@ __attribute__((section(".text.start"))) _Noreturn void _start(void) {
     unsigned counts[26] = {0}, total = 0, distinct = 0, best = 0;
     for (;;) {
         uint64_t c = request(USER_RECEIVE, 0);
+        /* An empty pipe with a live writer blocks inside the kernel. This
+         * sentinel ends the stream once the last buffered byte is gone. */
         if (c == UINT64_MAX) break;
         if (c < 'a' || c > 'z' || ++total > USER_INPUT_MAX) terminate(1);
         if (++counts[c-'a'] == 1) ++distinct;

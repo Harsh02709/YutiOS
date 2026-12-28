@@ -1,7 +1,7 @@
 # Desktop acceptance checklist
 
 Use the [build instructions](BUILD.md) and [desktop tour](DEMO.md).
-The [combined verification record](../TEST_RESULTS.md#v01-combined-check)
+The [combined verification record](records/TEST_RESULTS.md#v01-combined-check)
 maps each group of checks to the tests that exercised it.
 
 1. Clone the repository.

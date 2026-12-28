@@ -40,6 +40,7 @@ static void resources(struct rect b, int count)
 
 void tasks_view(struct ui_event e)
 {
+    /* If Files closes, Terminal may move up a row. Track its app ID. */
     enum app list[APP_COUNT];
     int count = 0, index = -1;
     for (enum app app = FILES; app < APP_COUNT; ++app) {

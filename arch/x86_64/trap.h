@@ -10,6 +10,8 @@ struct interrupt_frame {
     uint64_t vector, error, rip, cs, flags, rsp, ss;
 };
 
+/* init_tables places user code at GDT index 6 and data at index 5.
+ * A selector holds the index shifted left three bits, plus privilege 3. */
 enum { USER_CALL = 0x80, USER_CS = 0x33, USER_SS = 0x2b };
 void probe_enter(uint64_t root, uintptr_t rip, uintptr_t rsp);
 _Noreturn void probe_leave(void);

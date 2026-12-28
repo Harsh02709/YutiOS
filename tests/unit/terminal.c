@@ -15,6 +15,8 @@ void terminal_output(const char *text)
     strcpy(output + used, text);
 }
 
+/* Echo parsed arguments so the test can check quoting and dispatch.
+ * Running the actual bundled programs requires the QEMU tests. */
 bool terminal_system(const char *command, const char *args)
 {
     if (strcmp(command, "calc") && strcmp(command, "wc") && strcmp(command, "letters") && strcmp(command, "run"))

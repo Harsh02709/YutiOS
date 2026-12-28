@@ -54,6 +54,8 @@ static void print(enum tone tone, const char *fmt, ...) {
     terminal_output("\n");
 }
 
+/* The shell checks the command and arguments in terminal.c. This side
+ * connects it to hardware counters, the calculator and user programs. */
 bool terminal_system(const char *cmd, const char *args) {
     char cpu[49], result[64];
     struct memory_stats m = memory_stats();
@@ -108,6 +110,7 @@ static void edit(struct ui_event e) {
         pos = 0;
         command[0] = 0;
     } else if (e.key == KEY_UP || e.key == KEY_DOWN) {
+        /* Age -1 holds the unfinished line we left to browse history. */
         if (age < 0) strcpy(draft,command);
         int next = age + (e.key == KEY_UP ? 1 : -1);
         const char *s = next < 0 ? draft : terminal_history(next);

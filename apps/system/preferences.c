@@ -66,6 +66,7 @@ const char *preferences_save(const struct preferences *value) {
             return "Yuti.prefs changed. Load it or move it first.";
     } else if (status != FS_NOT_FOUND) return fs_error(status);
 
+    /* Version 1 implies Eclipse. Other wallpapers need an explicit field. */
     char next[sizeof accepted];
     size_t n = format(next,sizeof next,
         VERSION "%u\naccent=%s\nlarge_pointer=%s\nmouse_speed=%u\nclock_24=%s\ndock_motion=%s\n%s",

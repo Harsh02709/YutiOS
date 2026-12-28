@@ -1,6 +1,7 @@
 # Learn Yuti by changing one behavior at a time
 
-Start with [Build](BUILD.md) or [rootless Debian setup](CLOUD.md).
+For a guided first pass, open [Inside Yuti OS](Yuti-OS-Study-Guide.pdf).
+For hands-on work start with [Build](BUILD.md) or [rootless Debian setup](CLOUD.md).
 Run `make test` for a baseline and open [the component map](COMPONENT_MAP.md).
 Use disposable QEMU images. Keep experiments local until the original
 tests and your added checks pass.

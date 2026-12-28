@@ -5,6 +5,8 @@
 #include <yuti/graphics.h>
 #include <yuti/log.h>
 
+/* Keep the editable query separate from the scope and type controls.
+ * lookup() combines them into the same syntax Terminal accepts. */
 static char query[96];
 static char directory[FS_PATH_MAX+1];
 enum { FOLDER = 3 };

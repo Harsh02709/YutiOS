@@ -70,6 +70,8 @@ static void segment(int a, int b, int x, int y) {
     }
 }
 
+/* Rebuild a shape from the original image on every drag so the old
+ * outline disappears. Freehand strokes keep each previous segment. */
 static void stroke(int x, int y) {
     if (tool == STRAIGHT || tool == RECTANGLE) {
         pending = history[current];

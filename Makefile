@@ -1,3 +1,6 @@
+# Read the default build backwards from $(ISO). It needs the linked kernel
+# $(ELF), whose inputs include the artwork and five separately linked programs.
+# For a first check, "make test" runs host tests and one BIOS boot.
 .DEFAULT_GOAL := all
 MODE ?= debug
 OUT := build/$(MODE)
@@ -14,6 +17,8 @@ endif
 KCC := $(CROSS)gcc
 KLD := $(CROSS)ld
 WARN := -Wall -Wextra -Werror
+# Interrupts during kernel code can push a frame onto the current stack.
+# Disable the red zone so GCC keeps live data above that frame.
 KFLAGS := -std=c17 $(WARN) -Iinclude -I. -I$(LIMINE) -ffreestanding -m64 -mcmodel=kernel \
           -mno-red-zone -mgeneral-regs-only -fno-stack-protector -fno-pie -fno-pic \
           -fno-asynchronous-unwind-tables -fno-omit-frame-pointer -MMD -MP -g
@@ -61,18 +66,22 @@ $(OUT)/%.o: %.c | $(LIMINE)/limine
 $(OUT)/%.o: %.asm
 	@mkdir -p $(@D)
 	nasm -f elf64 -g -F dwarf -Werror $< -o $@
-# Build each trusted payload as its own one-page ELF, embedded read-only.
+# Each embedded ELF has a single loadable segment that fits in one page.
 $(USER_OBJECTS): $(OUT)/user/%.o: user/%.c user/runtime.h include/yuti/user.h
 	@mkdir -p $(@D)
 	$(KCC) $(filter-out -mcmodel=kernel,$(KFLAGS)) -mcmodel=small -c $< -o $@
 $(USER_ELFS): $(OUT)/%.elf: $(OUT)/user/%.o user/linker.ld
 	$(KLD) -static -z max-page-size=0x1000 --fatal-warnings -T user/linker.ld -o $@ $<
 	@test -z "$$(nm -u $@)"
+# Run ld in the image directory so the generated symbols depend only on
+# the filename. The launcher refers to _binary_hello_elf_start, for example.
 $(USER_IMAGES): $(OUT)/%-image.o: $(OUT)/%.elf Makefile
 	@mkdir -p $(OUT)/image
 	$(CROSS)objcopy --strip-debug $< $(OUT)/image/$*.elf
 	cd $(OUT)/image && $(KLD) -r -b binary $*.elf -o ../$*-image.o
 	$(CROSS)objcopy --rename-section .data=.rodata,alloc,load,readonly,data,contents $@
+# Link the pre-rendered assets as bytes just like the programs. The first
+# frame can then be drawn before any filesystem is available.
 $(OUT)/assets.bin: scripts/assets.py assets/eclipse.png
 	@mkdir -p $(@D)
 	python3 scripts/assets.py $@
@@ -153,6 +162,9 @@ verify: iso test-unit
 test: test-unit test-boot
 test-boot: iso
 	python3 tests/boot.py $(ISO)
+# Host tests link selected production files into ordinary executables.
+# Headers trigger rebuilds too, so the shared rule below filters $^ to .c
+# files before passing it to cc. A few suites also need assembly or assets.
 RAMFS := filesystem/ramfs.c filesystem/search.c include/yuti/fs.h filesystem/index.h \
          lib/xpm.c include/yuti/xpm.h lib/format.c include/yuti/log.h
 SNAPSHOT := $(RAMFS) filesystem/snapshot.c filesystem/snapshot.h

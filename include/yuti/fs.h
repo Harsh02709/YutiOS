@@ -28,6 +28,8 @@ struct fs_entry {
     bool drawing; /* Derived from validated contents on every write. */
 };
 
+/* A hit points into the live volume. If an app needs to reopen it later,
+ * keep a copy of the path. Deleting a file makes its slot reusable. */
 struct fs_match {
     const struct fs_entry *file;
     size_t score;

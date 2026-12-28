@@ -51,6 +51,8 @@ def verified_file(path, filename, digest):
     return dest
 
 
+# The signed release names the digest of the package index. That verified
+# index in turn supplies the digest for each downloaded or cached .deb.
 def package_index():
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
         message = Path(tmp) / "InRelease"

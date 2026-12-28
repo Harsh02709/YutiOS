@@ -14,6 +14,9 @@ void *memcpy(void *dst, const void *src, size_t n) {
     return dst;
 }
 
+/* Insert a character at the start of a line and every existing
+ * byte must move one place right. Copy backwards to avoid reading
+ * the byte just written on the previous iteration. */
 void *memmove(void *dst, const void *src, size_t n) {
     if ((uintptr_t)dst <= (uintptr_t)src) return memcpy(dst, src, n);
     unsigned char *out = dst;

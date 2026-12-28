@@ -17,6 +17,8 @@ static struct input_event key(struct input_state *s, uint8_t byte) {
 
 static void test_keyboard(void) {
     struct input_state s = {0};
+    /* In scan code set 1 the A key sends 0x1e on press and 0x9e on
+     * release. A second 0x1e before release is a repeat. */
     struct input_event e = key(&s, 0x1e);
     assert(e.pressed && e.key == KEY_A && e.ascii == 'a' && !e.repeat);
     assert(key(&s, 0x1e).repeat);

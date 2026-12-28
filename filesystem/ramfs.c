@@ -199,6 +199,8 @@ enum fs_status fs_mkdir(const char *path)
 
 enum write_mode { REPLACE, APPEND, EXCLUSIVE };
 
+/* Terminal, Notes and Paint all save through this path. Updating the
+ * index here lets Search see a change as soon as the write returns. */
 static enum fs_status write_text(const char *path, const char *text, enum write_mode mode)
 {
     if (!text)
@@ -227,6 +229,8 @@ static enum fs_status write_text(const char *path, const char *text, enum write_
                      (mode == REPLACE && !strcmp(node->data, text))))
         return FS_OK;
     home_dirty |= fs_in_home(node->entry.path);
+    /* Remove postings while the old words are still readable. Recompute
+     * the file type from the new contents before publishing them. */
     index_remove(loc.id);
     memmove(node->data + offset, text, length + 1);
     node->entry.size = offset + length;

@@ -44,6 +44,7 @@ const char *clipboard_paste_line(char *line, size_t capacity, size_t offset)
         if (selection[i] < ' ' || selection[i] > '~')
             return "Paste requires one line of printable text";
 
+    /* Use memmove for overlapping ranges and carry the terminator along. */
     memmove(line + offset + n, line + offset, used - offset + 1);
     memcpy(line + offset, selection, n);
     return NULL;

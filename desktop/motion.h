@@ -10,6 +10,7 @@ struct lift {
     int from, goal, offset;
 };
 
+/* Report a visible pixel change so the desktop can skip repaints. */
 static inline bool lift_step(struct lift *s, uint64_t now, bool hot, bool enabled) {
     int old = s->offset;
     int goal = hot ? LIFT_PIXELS : 0;

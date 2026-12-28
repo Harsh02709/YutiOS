@@ -95,6 +95,8 @@ static struct ps2_devices initialize(void) {
     devices.mouse = init_mouse();
     if (devices.keyboard)
         devices.keyboard = command(false, START);
+    /* The controller translates the keyboard's set 2 stream into the
+     * set 1 bytes consumed by input_key_byte in decode.c. */
     config &= (uint8_t)~(KBD_OFF | AUX_OFF);
     config |= devices.keyboard ? TRANSLATE | KBD_IRQ : KBD_OFF;
     config |= devices.mouse ? AUX_IRQ : AUX_OFF;
@@ -134,6 +136,8 @@ bool ps2_pending(void) {
     return state.count != 0;
 }
 
+/* Copy out one event with interrupts masked. The desktop can then
+ * dispatch it with input re-enabled, even if drawing takes many ticks. */
 bool input_poll(struct input_event *out) {
     uint64_t flags = irq_save();
     bool taken = input_take(&state, out);

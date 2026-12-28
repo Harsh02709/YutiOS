@@ -7,6 +7,8 @@
 
 int main(void)
 {
+    /* clipboard_paste_line returns NULL on success. On failure it must
+     * return a message and leave both halves of the line untouched. */
     char line[TERMINAL_LINE_MAX + 1] = "ad";
     assert(!*clipboard_text());
     assert(clipboard_paste_line(line, sizeof line, 1));

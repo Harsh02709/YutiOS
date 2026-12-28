@@ -36,6 +36,8 @@ def package():
         kit = work / "kit"
         kit.mkdir()
         source = kit / f"{NAME}-source.tar.gz"
+        # Building from the archive catches dependencies on untracked files
+        # that would be available only in the original working checkout.
         subprocess.run(["git", "archive", "--prefix=YutiOS/", "--format=tar.gz",
                         "-o", source, commit], cwd=ROOT, check=True)
         image = rebuild(source, work / "first")

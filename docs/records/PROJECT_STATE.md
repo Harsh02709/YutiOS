@@ -3,7 +3,7 @@
 The desktop, visual refinements and local QEMU kit were tested together
 at [a901f63](https://github.com/Harsh02709/YutiOS/commit/a901f635911d37ae7e65731f69aa9ef3b368e88e).
 See the [verification record](TEST_RESULTS.md#v01-combined-check) and
-[kit instructions](docs/QUICKSTART.txt).
+[kit instructions](../QUICKSTART.txt).
 
 The original x86-64 modular monolithic kernel boots via Limine on an
 offline QEMU PC. Eight native apps share the desktop event loop, guarded
@@ -15,7 +15,7 @@ supports name and size sorting, plus Ctrl+I for properties.
 
 The default is RAM only. Linux and WSL2 hosts can attach a dedicated
 2 MiB virtual disk with `make run-home`. A snapshot saves the contents of
-Home, excluding unsaved editor changes. See [Storage](docs/STORAGE.md).
+Home, excluding unsaved editor changes. See [Storage](../STORAGE.md).
 Search supports prefixes, quoted text, locations, validated file types
 and read-only previews. Single-word misses can suggest an indexed word.
 Ctrl+H in Notes replaces all exact matches.
@@ -42,12 +42,12 @@ through a blocking kernel pipe. Notes uses these calls for Stats on a
 selection or the whole document. There is no general process launcher,
 third-party installation, kernel preemption, networking or hardware target.
 
-See [the checkpoint](checkpoints/LATEST.md), [Build](docs/BUILD.md),
-[Cloud](docs/CLOUD.md) and [Next task](NEXT_TASK.md). GitHub Actions
+See [the checkpoint](../../checkpoints/LATEST.md), [Build](../BUILD.md),
+[Cloud](../CLOUD.md) and [Next task](NEXT_TASK.md). GitHub Actions
 checks both modes and the local QEMU kit on code pushes to `main` and `finals`.
 
-All 26 steps of the [desktop workflow](docs/ACCEPTANCE.md) passed. Both verification
+All 26 steps of the [desktop workflow](../ACCEPTANCE.md) passed. Both verification
 jobs for a901f63 passed on [GitHub Actions](https://github.com/Harsh02709/YutiOS/actions/runs/52255642265).
 The release job also rebuilt the committed source twice and checked
 the ISO, source archive, revision and quick start. The kit is unsigned.
-The supported target is QEMU. See [known limits](KNOWN_BUGS.md).
+The supported target is QEMU. See [known limits](../../KNOWN_BUGS.md).

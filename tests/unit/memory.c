@@ -117,6 +117,8 @@ static void stress_test(void) {
             sizes[j] = random_word() % (3 * PAGE_SIZE) + 1;
             live[j] = kmalloc(sizes[j]);
             assert(live[j] && (uintptr_t)live[j] % 16 == 0);
+            /* A different byte per slot makes overlapping allocations
+             * visible when the older block is checked before free. */
             memset(live[j], (int)j + 1, sizes[j]);
             bytes += sizes[j];
         }

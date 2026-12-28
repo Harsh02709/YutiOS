@@ -5,6 +5,8 @@
 
 enum { REGIONS, PIXELS, KEY_IRQS, MOUSE_IRQS, METRICS, SAMPLES = 60 };
 struct counters { uint64_t tick, value[METRICS]; };
+/* The first reading sets a baseline. Each subsequent sample stores
+ * rates for all four metrics at the same ring position. */
 struct activity_log {
     struct counters previous;
     uint32_t rate[METRICS][SAMPLES];

@@ -3,6 +3,8 @@
 
 #include <yuti/platform.h>
 
+/* The order also selects the dock icon and the Alt+number shortcut.
+ * Keep the app table in desktop/windows.c and scripts/assets.py in sync. */
 enum app { FILES, TERMINAL, SEARCH, CALCULATOR, NOTES, SYSTEM, SETTINGS, PAINT, APP_COUNT };
 struct rect { int x, y, w, h; };
 enum font { SMALL, BODY, BOLD, MONO, LARGE }; /* pixel heights 13, 15, 15, 14 (advance 9), 24 */
@@ -25,6 +27,8 @@ bool hovered(struct rect box);
 struct rect clip_to(struct rect box); /* intersect and return previous clip */
 void restore_clip(struct rect previous);
 
+/* The shell translates device input into events for one window. A drag
+ * stays with the original window even when the pointer leaves its area. */
 enum action { DRAW, KEY, CLICK, SCROLL, DRAG, RELEASE, CLOSE };
 struct ui_event {
     enum action action;

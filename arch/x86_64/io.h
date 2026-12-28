@@ -13,6 +13,9 @@ static inline uint8_t in8(uint16_t port) {
     return data;
 }
 
+/* Pair these around short accesses to state shared with an IRQ handler.
+ * Saving IF allows nesting. An inner restore must leave interrupts off
+ * if the outer caller already masked them. */
 static inline uint64_t irq_save(void) {
     uint64_t flags;
     __asm__ volatile("pushfq; popq %0; cli" : "=r"(flags) :: "memory");

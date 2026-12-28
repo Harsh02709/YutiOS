@@ -133,6 +133,8 @@ static void interrupted(void)
     boot();
     expect(large);
 
+    /* Replay the same save from generation 2, failing each operation
+     * in turn. Recovery must yield one complete version of the journal. */
     for (unsigned step = 1; step <= steps; ++step) {
         for (unsigned partial = 0; partial <= 1; ++partial) {
             memcpy(disk, baseline, sizeof disk);

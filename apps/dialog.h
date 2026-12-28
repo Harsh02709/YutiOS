@@ -14,6 +14,7 @@ struct dialog {
     const char *error;
 };
 
+/* WAIT lets the desktop process other events while the draft stays open. */
 enum decision { WAIT, ACCEPT, CANCEL };
 
 static void dialog_start(struct dialog *d, const char *initial)

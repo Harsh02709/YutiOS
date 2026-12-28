@@ -7,6 +7,8 @@
  * interrupts on the same CPU for the duration of a dequeue. */
 #define INPUT_CAPACITY 128u
 struct input_state {
+    /* Decoder state spans interrupts. A prefix or partial mouse packet
+     * may arrive in a different interrupt from the byte that completes it. */
     bool down[256];
     bool extended, caps;
     unsigned pause_left;

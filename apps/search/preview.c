@@ -44,6 +44,7 @@ static void document(struct ui_event e, struct rect pane, const struct fs_match 
     if (cols > 255) cols = 255;
     int total = wrap(file->text,cols);
     int limit = total > rows ? total-rows : 0;
+    /* Jump to the match once. Repeating this would undo manual scrolling. */
     if (first < 0) {
         first = 0;
         while (hit->length && first+1 < total && starts[first+1] <= hit->offset)

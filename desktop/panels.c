@@ -19,6 +19,8 @@ bool expire_notification(uint64_t now) {
     return true;
 }
 
+/* Drawing and hit testing share fixed dock slots. Only the artwork
+ * moves on hover, so an icon cannot move away from its own pointer. */
 static struct rect slot(int i) {
     return (struct rect){width/2-APP_COUNT*28+i*56, height-72, 56, 58};
 }

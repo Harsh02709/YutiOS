@@ -101,6 +101,8 @@ def check_drawing(d, name, pixels):
 
 
 def check_disk(image, pixels):
+    # Decode the saved palette here and compare it to the original screen.
+    # Reopening alone could hide a mistake shared by the writer and reader.
     data = image.read_bytes()
     header = b"! XPM2\n80 48 11 1\n"
     assert data.count(header) == 1

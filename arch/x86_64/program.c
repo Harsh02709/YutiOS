@@ -99,6 +99,8 @@ static void schedule(struct interrupt_frame *f, enum result state) {
 }
 
 void program_tick(struct interrupt_frame *f) {
+    /* Charge the task interrupted in user mode. A task blocked on the
+     * pipe can spend time waiting without using up its own tick budget. */
     if (!group.active) return;
     if (!user_frame(f)) panic("invalid user timer frame");
     struct task *task = &group.tasks[group.current];
@@ -121,6 +123,9 @@ bool program_trap(struct interrupt_frame *f) {
         return true;
     }
     struct task *task = &group.tasks[group.current];
+    /* Match request() in user/runtime.h. RAX holds the call number on
+     * entry and its result on return. RDI carries one scalar argument,
+     * such as a byte index into the snapshot taken by run(). */
     switch (f->rax) {
     case USER_TICKS:
         f->rax = ticks();
@@ -190,6 +195,8 @@ static bool run(const struct launch *jobs, unsigned count, unsigned budget,
         if (!task->root) break;
         task->length = jobs[i].length;
         if (task->length) memcpy(task->input,jobs[i].input,task->length);
+        /* Match the x86-64 C function entry alignment. A normal CALL
+         * would have pushed an eight-byte return address here. */
         task->frame = (struct interrupt_frame){
             .rip=image.entry, .cs=USER_CS, .flags=0x202,
             .rsp=VM_PROBE_STACK_TOP-8, .ss=USER_SS
@@ -201,6 +208,8 @@ static bool run(const struct launch *jobs, unsigned count, unsigned budget,
         struct task *first = &group.tasks[0];
         user_entry_stack(group.entry_top);
         group.active = true;
+        /* This call returns to the kernel caller only after the last
+         * runnable task has stopped. See probe_leave in assembly/user.asm. */
         probe_enter(first->root,first->frame.rip,first->frame.rsp);
         user_entry_stack(0);
         if (group.active) panic("user group still active");
@@ -226,6 +235,9 @@ extern const uint8_t _binary_fold_elf_start[], _binary_fold_elf_end[];
 extern const uint8_t _binary_letters_elf_start[], _binary_letters_elf_end[];
 
 const char *user_letters(const char *input, size_t length) {
+    /* Trace the Terminal 'letters' command or Notes statistics here.
+     * Only fold receives the original text. The second job counts the
+     * lower-case letters sent over the pipe and produces the reply. */
     static struct outcome reports[2];
     struct launch jobs[2] = {{.input=input,.length=length}};
     size_t fold_size = (uintptr_t)_binary_fold_elf_end - (uintptr_t)_binary_fold_elf_start;

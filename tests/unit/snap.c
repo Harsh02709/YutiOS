@@ -47,6 +47,8 @@ static void keyboard(enum app app) {
     check(app);
     struct rect right = w->frame;
     assert(right.x + right.w == width-4);
+    /* Two outer margins and one gap cost 12 pixels. On small displays
+     * the two placements can overlap to keep both toolbars usable. */
     if (width >= apps[app].min_w * 2 + 12)
         assert(left.x + left.w + 4 == right.x);
     else

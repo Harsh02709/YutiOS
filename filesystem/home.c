@@ -133,6 +133,8 @@ static enum home_state mount(void)
             return HOME_INCOMPATIBLE;
         seq[slot] = sequence(h, slot);
     }
+    /* The newest valid header is only a starting point. If its body is
+     * corrupt, the other slot may still hold a complete older snapshot. */
     unsigned first = seq[1] > seq[0];
     for (unsigned i = 0; i < 2; ++i) {
         unsigned slot = first ^ i;

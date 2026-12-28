@@ -55,6 +55,8 @@ static void round_trip(void)
     static uint8_t image[SNAPSHOT_MAX];
     static const char *const colors[] = {"amber", "coral", "sage", "lilac"};
     _Static_assert(ACCENTS == sizeof colors / sizeof colors[0], "color count");
+    /* Six bits cover four accents, two speeds and three toggles.
+     * Run those 64 combinations for each wallpaper. */
     for (unsigned i = 0; i < 64*PAPER_COUNT; ++i) {
         struct preferences p = {
             .color = i % 4, .speed = 1 + ((i >> 2) & 1), .paper = i / 64,

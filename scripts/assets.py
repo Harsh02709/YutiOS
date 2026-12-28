@@ -77,6 +77,9 @@ def icon(index):
     return image.resize((32, 32), Image.Resampling.LANCZOS).tobytes()
 
 
+# This layout matches the packed resources struct in graphics/render.c.
+# There is no offset table. Adding a font or an icon moves the wallpaper
+# dimensions, so the writer and the renderer must agree on both counts.
 with open(sys.argv[1], "wb") as out:
     for face, size in FONTS:
         out.writelines(glyphs(face, size))

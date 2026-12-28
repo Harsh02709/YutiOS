@@ -1,5 +1,7 @@
 OUTPUT_FORMAT(elf64-x86-64)
 ENTRY(_start)
+/* One read/execute segment holds code and constants. The loader
+ * supplies a separate writable stack for local state. */
 PHDRS { text PT_LOAD FLAGS(5); }
 SECTIONS {
     . = 0x400000;

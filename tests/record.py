@@ -39,6 +39,8 @@ class Camera(Desktop):
             while not stopped.is_set():
                 self.call("screendump", filename=str(path))
                 encoder.stdin.write(path.read_bytes())
+                # Advance from the scheduled time so image capture and
+                # encoding do not add a fresh delay to every frame.
                 deadline += 1 / rate
                 stopped.wait(max(0, deadline-time.monotonic()))
         if encoder.returncode:

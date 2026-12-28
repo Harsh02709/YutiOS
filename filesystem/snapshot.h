@@ -8,6 +8,7 @@
  * five-byte header, raw basename and (for files) NUL-terminated text. */
 #define SNAPSHOT_MAX (1u + FS_MAX_ENTRIES * (5u + FS_NAME_MAX + FS_TEXT_MAX + 1u))
 
+/* home.c wraps the encoded directory tree in a checksummed disk slot. */
 /* Main thread only. Caller provides SNAPSHOT_MAX writable bytes.
  * Returns the number of bytes used, or zero on failure. */
 size_t snapshot_encode(uint8_t *out);

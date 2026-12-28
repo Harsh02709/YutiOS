@@ -194,6 +194,7 @@ static void storage_view(struct ui_event e) {
 
 static const uint32_t colors[ACCENTS] = {0xffb36b,0xf09d8b,0xadd5b6,0xc5b9ed};
 
+/* desktop() restores Home before applying a preset at startup. */
 void restore_preferences(bool startup) {
     struct preferences value;
     const char *error = preferences_load(&value);
