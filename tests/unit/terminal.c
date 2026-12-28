@@ -17,7 +17,7 @@ void terminal_output(const char *text)
 
 bool terminal_system(const char *command, const char *args)
 {
-    if (strcmp(command, "calc") != 0 && strcmp(command, "wc") != 0)
+    if (strcmp(command, "calc") && strcmp(command, "wc") && strcmp(command, "run"))
         return false;
     terminal_output(args);
     return true;
@@ -203,9 +203,10 @@ static void test_commands(void)
     run("wc", "Usage: wc path\n");
     run("wc one two", "Usage: wc path\n");
     run("wc 'my note'", "my note");
-    run("help run", "Usage: run hello\n");
-    run("run", "Usage: run hello\n");
-    run("run hello extra", "Usage: run hello\n");
+    run("help run", "Usage: run hello|duet\n");
+    run("run", "Usage: run hello|duet\n");
+    run("run hello extra", "Usage: run hello|duet\n");
+    run("run duet", "duet");
     run("uptime", "System command unavailable.\n");
     run("bogus", "Unknown command. Type help for commands.\n");
     assert(!terminal_complete("c"));

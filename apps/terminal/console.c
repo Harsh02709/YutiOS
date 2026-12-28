@@ -61,7 +61,9 @@ bool terminal_system(const char *cmd, const char *args) {
     } else if (!strcmp(cmd,"cpu")) print("%s",cpu);
     else if (!strcmp(cmd,"uptime")) print("%lu seconds",ticks()/TICKS_PER_SECOND);
     else if (!strcmp(cmd,"run"))
-        print("%s", !strcmp(args,"hello") ? user_hello() : "Only the bundled hello program runs here. Try wc path for counts.");
+        print("%s", !strcmp(args,"hello") ? user_hello() :
+                    !strcmp(args,"duet") ? user_duet() :
+                    "Bundled programs: run hello, run duet or wc path");
     else if (!strcmp(cmd,"wc")) {
         const struct fs_entry *file;
         enum fs_status status = fs_open(args,&file);

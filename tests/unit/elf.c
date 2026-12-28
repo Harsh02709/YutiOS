@@ -50,6 +50,7 @@ static void reject(const void *data, size_t size) {
  * synthetic fixtures below separately check malformed inputs and bounds. */
 extern const uint8_t _binary_hello_elf_start[], _binary_hello_elf_end[];
 extern const uint8_t _binary_wc_elf_start[], _binary_wc_elf_end[];
+extern const uint8_t _binary_duet_elf_start[], _binary_duet_elf_end[];
 
 static void bundled(const uint8_t *start, const uint8_t *end) {
     size_t size = (uintptr_t)end - (uintptr_t)start;
@@ -65,7 +66,8 @@ static void bundled(const uint8_t *start, const uint8_t *end) {
 int main(void) {
     bundled(_binary_hello_elf_start, _binary_hello_elf_end);
     bundled(_binary_wc_elf_start, _binary_wc_elf_end);
-    puts("PASS linked hello and wc ELF entries, segments and truncated payloads");
+    bundled(_binary_duet_elf_start, _binary_duet_elf_end);
+    puts("PASS linked hello, wc and duet ELF entries, segments and truncated payloads");
     struct elf_image out;
     fixture();
     assert(!elf_load(file, FILE_SIZE, NULL));

@@ -13,6 +13,7 @@ void platform_init(void);
 void user_self_test(void); /* trusted boot image, before worker scheduling */
 /* Synchronous launch of the embedded ELF only. Result valid until next launch. */
 const char *user_hello(void);
+const char *user_duet(void); /* two private instances, preempted by IRQ0 */
 const char *user_wc(const char *input, size_t length); /* one read-only snapshot */
 uint64_t ticks(void);
 uint64_t irq_count(unsigned irq); /* PIC line 0..15 */

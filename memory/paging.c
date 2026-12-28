@@ -91,14 +91,23 @@ void *vm_alloc(size_t pages) {
  * Track ownership separately from the tables so we never free shared
  * upper directories or follow mutable page entries during teardown. */
 enum { ROOT, PDPT, PD, PT, CODE, STACK, PROBE_FRAMES };
-static uint64_t probe[PROBE_FRAMES];
+static uint64_t probes[VM_PROBE_LIMIT][PROBE_FRAMES];
 #define STACK_BASE (VM_PROBE_STACK_TOP - PAGE_SIZE)
 _Static_assert(VM_PROBE_CODE % PAGE_SIZE == 0 && STACK_BASE % PAGE_SIZE == 0 &&
                VM_PROBE_CODE + 2*PAGE_SIZE <= STACK_BASE &&
                VM_PROBE_CODE >> 21 == STACK_BASE >> 21 && STACK_BASE < (UINT64_C(1) << 47),
                "probe needs aligned, guarded pages within one low-half PT");
 
-static void release_probe(void) {
+/* Root zero identifies a free slot. The root is allocated first and
+ * released last, even during rollback of a partial allocation. */
+static uint64_t *find_probe(uint64_t root) {
+    for (unsigned i = 0; i < VM_PROBE_LIMIT; ++i)
+        if (probes[i][ROOT] == root)
+            return probes[i];
+    return NULL;
+}
+
+static void release_probe(uint64_t *probe) {
     for (unsigned i = PROBE_FRAMES; i-- > 0;) {
         if (!probe[i]) continue;
         memset((void *)(direct + probe[i]), 0, PAGE_SIZE);
@@ -109,16 +118,18 @@ static void release_probe(void) {
 }
 
 static uint64_t build_probe(uint64_t active, const void *text, size_t length) {
-    if (!kernel_root || active != kernel_root || probe[ROOT] ||
+    if (!kernel_root || active != kernel_root ||
         !text || !length || length > PAGE_SIZE)
         return 0;
 
+    uint64_t *probe = find_probe(0);
+    if (!probe) return 0;
     uint64_t *page[PROBE_FRAMES];
     for (unsigned i = 0; i < PROBE_FRAMES; ++i) {
         uint64_t frame = page_alloc(1);
         if (!frame || (frame & ~FRAME)) {
             if (frame && !page_free(frame, 1)) panic("invalid probe frame");
-            release_probe();
+            release_probe(probe);
             return 0;
         }
         probe[i] = frame;
@@ -143,8 +154,10 @@ static uint64_t build_probe(uint64_t active, const void *text, size_t length) {
 }
 
 static bool destroy_probe(uint64_t active, uint64_t root) {
-    if (!root || root != probe[ROOT] || active != kernel_root) return false;
-    release_probe();
+    if (!root || !kernel_root || active != kernel_root) return false;
+    uint64_t *probe = find_probe(root);
+    if (!probe) return false;
+    release_probe(probe);
     return true;
 }
 

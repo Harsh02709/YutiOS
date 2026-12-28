@@ -14,9 +14,12 @@ void *vm_alloc(size_t pages);       /* NULL for zero size or exhaustion */
 bool vm_free(void *base);           /* accepts only a live allocation start */
 uint64_t vm_translate(const void *address);  /* 0 outside live arena mappings */
 
-/* One trusted user image at a time. Create returns a physical PML4 or zero and
- * never switches CR3. Load this root only on the boot CPU, then restore
- * the original CR3 before destroy. No user-supplied binaries. */
+/* Each trusted image gets private tables, RX code and a writable NX stack.
+ * Create returns a physical PML4 or zero and never switches CR3. Create
+ * and destroy only under the original boot CR3, outside IRQ handlers.
+ * Stop scheduling a root before destruction. Its address can be reused.
+ * No user-supplied binaries. */
+#define VM_PROBE_LIMIT     2u
 #define VM_PROBE_CODE      UINT64_C(0x400000)
 #define VM_PROBE_STACK_TOP UINT64_C(0x404000)
 uint64_t vm_probe_create(const void *text, size_t length);

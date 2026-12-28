@@ -4,8 +4,53 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 from desktop import Desktop
+from shutdown import check_duet
+
+
+def sample_duet(guest, debugger, kernel_root):
+    guest.type("run duet")
+    guest.call("stop")
+    # Break before the C prologue. RDI still points to the interrupt frame
+    # even if the compiler moved the parameter in the optimized function.
+    cmd = debugger + ["-ex", "hbreak *program_tick"]
+    for _ in range(4):
+        cmd += ["-ex", "continue", "-ex", "set $frameptr=(struct interrupt_frame *)$rdi",
+                "-ex", 'printf "slice=%lx,%lx,%lx,%lx,%lx,%lx\\n",$cr3,$frameptr->vector,'
+                       '$frameptr->cs,$frameptr->ss,$frameptr->rip,$frameptr->rsp']
+    # The next desktop sample occurs after the synchronous launch returns.
+    cmd += ["-ex", "disable breakpoints", "-ex", "thbreak *activity_sample", "-ex", "continue",
+            "-ex", 'printf "desktop=%lx,%lx\\n",$cs,$cr3', "-ex", "detach"]
+    with subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as gdb:
+        try:
+            # Only GDB can resume this paused guest. Wait for its first
+            # continue so Enter cannot race the installation of the breakpoint.
+            end = time.monotonic() + 10
+            while not guest.call("query-status")["running"]:
+                if gdb.poll() is not None:
+                    raise AssertionError(gdb.communicate()[0])
+                if time.monotonic() >= end:
+                    raise TimeoutError("GDB did not resume the guest for duet")
+                time.sleep(0.02)
+            guest.key("ret")
+            output, _ = gdb.communicate(timeout=20)
+        except BaseException:
+            gdb.kill()
+            raise
+    assert gdb.returncode == 0, output
+    samples = [[int(n, 16) for n in row.split(",")] for row in
+               re.findall(r"slice=([0-9a-f,]+)", output)]
+    assert len(samples) == 4, output
+    for root, vector, cs, ss, rip, rsp in samples:
+        assert root and root != kernel_root and (vector, cs, ss) == (32, 0x33, 0x2b), output
+        assert 0x400000 <= rip < 0x401000 and 0x403000 <= rsp <= 0x404000, output
+    a, b, c, d = (sample[0] for sample in samples)
+    assert a != b and a == c and b == d, output
+    assert re.findall(r"desktop=([0-9a-f,]+)", output) == [f"8,{kernel_root:x}"], output
+    check_duet(guest, "bios-duet")
+    print("PASS four user PIT frames, alternating CR3 A/B/A/B and original desktop CR3 restored")
 
 
 def verify(iso):
@@ -14,8 +59,9 @@ def verify(iso):
         sock = Path(tmp) / "debugger"
         flags = ("-S", "-gdb", f"unix:{sock},server=on,wait=off")
         with Desktop(image, extra_args=flags, log_name="privilege.log") as guest:
-            cmd = ["gdb", "--batch", "-nx", "-iex", "set auto-load off",
-                   str(image.with_suffix(".elf")), "-ex", f"target remote {sock}"]
+            debugger = ["gdb", "--batch", "-nx", "-iex", "set auto-load off",
+                        str(image.with_suffix(".elf")), "-ex", f"target remote {sock}"]
+            cmd = debugger.copy()
             for location in ("probe_enter", "0x400000", "probe_trap", "scheduler_init"):
                 cmd += ["-ex", "thbreak *" + location, "-ex", "continue", "-ex",
                         'printf "sample=%lx,%lx,%lx,%lx,%lx\\n",$cs,$ss,$cr3,$rip,$rsp']
@@ -34,7 +80,7 @@ def verify(iso):
             guest.key("alt-2")
             guest.move(90, 240)
             guest.type("run other\n")
-            guest.expect_text("elf-refusal", "Only the bundled hello program")
+            guest.expect_text("elf-refusal", "Bundled programs: run hello, run duet or wc path")
             assert "user ELF exited" not in guest.log()
             for count in range(1, 4):
                 guest.type("run hello\n")
@@ -75,6 +121,11 @@ def verify(iso):
             assert guest.log().count("user ELF exited") == 7
             assert "full.txt" not in guest.log() and "one two three" not in guest.log()
             print("PASS seven ELF launches, refusal, empty and full wc inputs, isolation and shell return")
+            sample_duet(guest, debugger, before[2])
+            guest.type("run hello\n")
+            guest.wait("user ELF exited, frames recovered", 8)
+            guest.expect_text("elf-after-duet", "Hello from ring 3 at tick", region=last)
+            print("PASS single program launch after duet")
 
 
 if __name__ == "__main__":

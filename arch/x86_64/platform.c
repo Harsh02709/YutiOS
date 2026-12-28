@@ -138,7 +138,7 @@ void dispatch_interrupt(struct interrupt_frame *f) {
         out8(PIC_SLAVE, EOI);
     out8(PIC_MASTER, EOI);
     /* A terminated guest abandons this IRQ frame. Acknowledge it first. */
-    if (!irq && f->cs == USER_CS) program_tick();
+    if (!irq && f->cs == USER_CS) program_tick(f);
 }
 
 uint64_t irq_count(unsigned irq) {

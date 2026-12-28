@@ -26,7 +26,7 @@ $(error MODE must be release or debug)
 endif
 CSRC := $(wildcard kernel/*.c kernel/scheduler/*.c lib/*.c arch/x86_64/*.c memory/*.c drivers/*/*.c graphics/*.c desktop/*.c filesystem/*.c apps/*/*.c)
 ASM := $(wildcard arch/x86_64/*.asm arch/x86_64/assembly/*.asm)
-USER_APPS := hello wc
+USER_APPS := hello wc duet
 USER_OBJECTS := $(USER_APPS:%=$(OUT)/user/%.o)
 USER_ELFS := $(USER_APPS:%=$(OUT)/%.elf)
 USER_IMAGES := $(USER_APPS:%=$(OUT)/%-image.o)

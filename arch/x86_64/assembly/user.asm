@@ -7,8 +7,8 @@ kernel_sp: resq 1
 
 section .text
 global probe_enter, probe_leave
-; Single CPU, one trusted user image at a time. No kernel continuation on the
-; user stack. The shared higher half remains mapped in both CR3s.
+; Single CPU, one synchronous group at a time. IRQ0 can replace the user
+; frame and CR3. All roots share supervisor mappings for the kernel stack.
 ; RDI = private CR3, RSI = user RIP, RDX = user RSP.
 probe_enter:
     pushfq
