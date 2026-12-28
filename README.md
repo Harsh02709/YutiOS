@@ -1,21 +1,42 @@
-# Yuti OS 0.1
+# Yuti OS v0.1
 
-Yuti is an independent x86-64 operating system led by Harsh. Its C17 kernel
-boots through Limine, receives hardware interrupts, draws a desktop directly
-into the framebuffer and runs native applications. Development happens on
-[`finals`](https://github.com/Harsh02709/YutiOS/tree/finals). **QEMU only.**
+An x86-64 operating system built by Harsh with AI assistance. A C17 kernel
+boots through Limine, handles interrupts, draws every window into a
+framebuffer and runs eight desktop apps. **The target is an offline QEMU PC.**
 
-![Yuti desktop with the sketched eclipse wallpaper, captured in QEMU](docs/screenshots/desktop.png)
+[Boot the kit](docs/QUICKSTART.txt) · [Desktop tour](docs/DEMO.md) ·
+[Architecture](docs/ARCHITECTURE.md) · [Test evidence](TEST_RESULTS.md) ·
+[Limits](KNOWN_BUGS.md)
 
-The project connects low-level OS engineering to a working desktop. For
-example, a keystroke in Notes passes through the PS/2 driver and event queue.
-Saving the note updates a local inverted index. Search can then find the
-note by a word in its contents, even with QEMU networking disabled.
+![The Yuti launcher over a pencil sketch of a lake and an eclipse, captured in QEMU](docs/screenshots/desktop.png)
 
-## Build and try it
+## Follow one file through the OS
+
+Press **Alt+2** for Terminal. Run these commands in a fresh guest.
+
+```text
+run hello
+write sky.txt winter solstice
+letters sky.txt
+```
+
+The first program prints its privilege level and tick count. The next
+command creates a file and updates an inverted index. The last launches
+two user programs connected by a blocking pipe. They report **14 letters**
+and **10 distinct letters**.
+
+Press **Alt+3**, search for `solstice` and press **Enter**. In Notes,
+**Ctrl+I** calculates the same statistics. Select a few characters and
+repeat to analyze just the selection. The [code walkthrough](docs/CODE_WALKTHROUGH.md)
+traces the path from a keyboard interrupt to a search result.
+
+![Terminal shows the ring 3 greeting and letter counts beside a scientific calculation in degrees](docs/screenshots/calculator.png)
+
+## Build and run
 
 Use [Ubuntu or WSL2 prerequisites](docs/BUILD.md) or the
-[rootless Debian cloud instructions](docs/CLOUD.md).
+[rootless Debian instructions](docs/CLOUD.md). Development lives on
+[`finals`](https://github.com/Harsh02709/YutiOS/tree/finals).
 
 ```sh
 git clone --branch finals https://github.com/Harsh02709/YutiOS.git
@@ -23,23 +44,30 @@ cd YutiOS
 make setup
 make -j4
 make test
-make test-integration
 make run
 ```
 
-`make run` needs a graphical host. Headless tests save serial logs and
-framebuffer images in `build/debug/`. Press **Alt+2** to launch Terminal,
-try `sysinfo`, then follow the [demo](docs/DEMO.md). The default VM stores
-files in RAM. Restarting clears them.
+`make run` opens a graphical VM. The default guest keeps files in RAM
+until restart. For optional persistence use [Home snapshots](docs/STORAGE.md)
+on a dedicated 2 MiB virtual disk. Keep physical disks disconnected.
 
-To keep files across restarts, use `make run-home` on Linux or WSL2.
-Save the note in Home, then choose **Files → Storage → Save snapshot**.
-Only explicit snapshots reach the dedicated 2 MiB virtual disk.
-See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
+| To reproduce | Command |
+|---|---|
+| Headless desktop workflow, captures and shutdown | `make test-integration` |
+| Host and guest tests in both modes | `make -j4 verify` then `make -j4 MODE=release verify` |
+| [Record the desktop](docs/DEMO.md#record-a-guest-tour) with FFmpeg | `make MODE=release record` |
+| [Build a local kit](docs/BUILD.md#local-qemu-test-kit) from committed HEAD | `make package` |
 
-![Calculator and Terminal running in overlapping windows](docs/screenshots/calculator.png)
+## Inside the desktop
 
-## What runs today
+Open Settings with **Alt+7** and select **Wallpaper**. The three finishes
+use the same lake drawing. Midnight brings out the pencil lines against
+a dark sky. A saved preset can travel with a Home snapshot.
+
+![Midnight selected in the native wallpaper picker in QEMU](docs/screenshots/wallpaper.png)
+
+<details>
+<summary>Kernel, applications and keyboard shortcuts</summary>
 
 - An original higher-half ELF64 kernel, NASM interrupt entry, frame allocator,
   heap, PIT clock, PS/2 keyboard and mouse, RTC and serial diagnostics.
@@ -80,18 +108,18 @@ See the [storage guide](docs/STORAGE.md) or try `make test-storage` headlessly.
 - Click the top-bar time or use Alt+C for daily notes, a calendar,
   stopwatch splits, a countdown and a one-time alarm.
 
-![Scientific keypad at 800×600 with a degree calculation](docs/screenshots/scientific.png)
+</details>
 
-Run the complete suite with `make -j4 verify`. See [local test kits](docs/BUILD.md#local-qemu-test-kit) for `make package`. The [walkthrough](docs/CODE_WALKTHROUGH.md)
-traces a note from the keyboard through the filesystem to a search result.
-See the [learning path](docs/LEARNING_PATH.md) for exercises and source links.
+The graphical apps share kernel privilege. Five trusted ELFs run in ring 3
+with their own address spaces. The desktop waits during a launch. v0.1
+does not support third-party programs, guest networking or installation on
+physical machines. See the [security boundaries](docs/SECURITY.md).
 
 ## Engineering record
 
-[Architecture](docs/ARCHITECTURE.md) · [Development](docs/DEVELOPMENT.md) ·
-[Security](docs/SECURITY.md) · [Tests](docs/TESTING.md) ·
-[Evidence](TEST_RESULTS.md) · [Feature status](FEATURE_MATRIX.md) ·
-[Limitations](KNOWN_BUGS.md) · [Next task](NEXT_TASK.md) ·
+[Feature status](FEATURE_MATRIX.md) · [Verification](docs/TESTING.md) ·
+[Development](docs/DEVELOPMENT.md) · [Learning path](docs/LEARNING_PATH.md) ·
+[Interview guide](docs/INTERVIEW_GUIDE.md) · [Change log](CHANGELOG.md) ·
 [Checkpoint](checkpoints/LATEST.md)
 
 Harsh created and leads Yuti OS. Implementation, testing, documentation and

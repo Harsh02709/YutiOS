@@ -35,7 +35,10 @@ QEMU = sh scripts/qemu.sh -cdrom $(ISO) -serial stdio
 
 .PHONY: all setup kernel iso run debug clean test test-boot test-unit
 all: iso
-.PHONY: package
+.PHONY: package record
+record: iso
+	@command -v ffmpeg >/dev/null || { echo "Recording requires FFmpeg with libx264"; exit 1; }
+	python3 tests/record.py $(ISO)
 package:
 	python3 scripts/package.py
 setup:

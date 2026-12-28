@@ -1,9 +1,11 @@
 # Shared v0.1 checkpoint • finishing
 
-The desktop workflow has passed. Finish visual polish and the tested
-portfolio kit on finals, then stop. This applies to all four developers.
-See AGENTS.md. Current work covers wallpaper selection, desktop controls,
-Terminal colors, Search and presentation. Fetch before integration.
+The shared desktop polish is integrated at
+`141b3741ca9b7bac6ed7c52d867bf7d3c58d7b32`. The launcher, Settings,
+Terminal, Search, and the kit guide are in place. The optional recording
+and refreshed portfolio use this same release image. No more features are
+needed. The remaining step is to verify the combined build and local kit
+and record completion here. See AGENTS.md and NEXT_TASK.md.
 
 ## Yuti OS 0.1 • session 10 • finals • 2026-12-28T04:21:03Z
 

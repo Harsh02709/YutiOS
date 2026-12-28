@@ -1,4 +1,4 @@
-# 0.1 • unreleased
+# 0.1 • local QEMU kit
 
 - Established the permanent finals branch, master requirements and recovery protocol.
 - Added the first bootable kernel, low-level drivers, memory services, runtime,
@@ -54,3 +54,13 @@
   lost button and Alt releases after input queue overflow.
 - Verified blocked senders after early reader exit in a separate boot
   image. Added the unexpected QEMU monitor reply to startup errors.
+- Added three finishes for the lake sketch, keyboard and mouse selection
+  and v1-compatible preference loading. Distinguished the restore button
+  from maximize and aligned the power controls with launcher icons.
+- Kept Terminal input visible when editing and scrolling long lines.
+  Separated command, result and error colors from ordinary output.
+  Fixed the Search caret covering text, showed selected results and
+  clarified shortcuts for empty results and spelling suggestions.
+- Added a checksum-covered quick start and a reproducible recording
+  procedure. The optional `make record` drives an offline guest with
+  QMP and captures the actual screen using FFmpeg.

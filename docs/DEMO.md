@@ -26,6 +26,22 @@ For a second run, follow the [Home snapshot walkthrough](STORAGE.md).
 The optional storage test saves a note, reboots, reopens it through Search
 and recovers the older version after damaging the newer one.
 
+## Record a guest tour
+
+With FFmpeg and its libx264 encoder installed, run
+`make -j4 MODE=release record` from the configured checkout. The script
+saves `build/release/demo.mp4`, a silent 1280×720 capture at 12 frames
+per second. Run it separately from other tests in the same build folder.
+
+The [recorder](../tests/record.py) boots a new RAM-only guest and captures
+its framebuffer through QMP. It sends keyboard and mouse input to run
+`hello`, analyze the sample file from [the quick tour](QUICKSTART.txt),
+snap Calculator beside Terminal, search by content, inspect Notes, draw a
+mountain ridge in Paint and change the wallpaper. Text and pixel checks
+guard the main transitions. Timing follows the host and VM.
+
+![Notes analyzes the file created by the Terminal command](screenshots/note-analysis.png)
+
 ## Move text between apps
 
 1. Open Calculator, enter `12*345` and press Enter. Use **Copy** or Ctrl+C.
@@ -212,7 +228,10 @@ For a saved file, try `letters /docs/memory.txt` in Terminal. Try
 Open Settings with Alt+7. Use Tab or Down and Shift+Tab or Up to move
 between controls. Left and Right change the color. Enter or Space
 activates a control. Home selects the palette and End selects Storage.
-Esc returns from Storage. Ctrl+S in Preferences saves a preset in RAM.
+Esc returns from Storage. For the wallpaper picker, press Down once
+from Dock motion and press Enter. Choose Eclipse, Frost or Midnight with
+Left and Right. Esc returns to Preferences with that choice applied.
+Ctrl+S on either screen saves a preset in RAM.
 Ctrl+S in Storage explicitly snapshots Home when a disk is available.
 
 ![The Sage swatch with keyboard focus in QEMU](screenshots/settings-focus.png)
